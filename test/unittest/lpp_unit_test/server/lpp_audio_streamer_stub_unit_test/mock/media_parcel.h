@@ -15,7 +15,6 @@
 #ifndef MOCK_MEDIA_PARCEL_H
 #define MOCK_MEDIA_PARCEL_H
 
-#include "meta/meta.h"
 #include "meta/format.h"
 #include "message_parcel.h"
 
@@ -37,13 +36,13 @@ public:
         (void)format;
         return true;
     }
-    static bool MetaMarshalling(MessageParcel &parcel, const Media::Format &format)
+    static bool MetaMarshalling(MessageParcel &parcel, const Format &format)
     {
         (void)parcel;
         (void)format;
         return true;
     }
-    static bool MetaUnmarshalling(MessageParcel &parcel, Media::Format &format)
+    static bool MetaUnmarshalling(MessageParcel &parcel, Format &format)
     {
         (void)parcel;
         (void)format;
