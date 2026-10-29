@@ -54,7 +54,7 @@ ohos_unittest("lpp_video_streamer_server_unit_test") {
 
   if (player_framework_support_lowpower_av_sink) {
     sources += [
-      "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/common/lpp_common.cpp",
+      "../lpp_common_stub.cpp",
       "$MEDIA_PLAYER_ROOT_DIR/services/services/lpp_video_streamer/server/lpp_video_streamer_server.cpp",
       "lpp_video_streamer_server_unit_test.cpp",
     ]
