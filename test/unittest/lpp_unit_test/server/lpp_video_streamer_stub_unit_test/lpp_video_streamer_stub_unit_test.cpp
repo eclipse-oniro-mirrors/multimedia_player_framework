@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 #include "lpp_video_streamer_stub_unit_test.h"
+#include "media_parcel.h"
 
 namespace OHOS {
 namespace Media {

@@ -14,4 +14,7 @@
  */
 #ifndef MOCK_PARAM_WRAPPER_H
 #define MOCK_PARAM_WRAPPER_H
+
+#include "parameter.h"
+
 #endif // MOCK_PARAM_WRAPPER_H
