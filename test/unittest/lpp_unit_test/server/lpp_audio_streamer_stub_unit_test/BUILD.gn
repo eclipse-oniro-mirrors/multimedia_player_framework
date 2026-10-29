@@ -40,6 +40,7 @@ config("lpp_audio_streamer_stub_unit_test_config") {
     "$MEDIA_PLAYER_ROOT_DIR/services/services/lpp_audio_streamer/ipc",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/engine_intf",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/factory",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/ipc",
     "$MEDIA_PLAYER_ROOT_DIR/services/utils/include",
     "$MEDIA_PLAYER_ROOT_DIR/services/dfx",
   ]
@@ -56,6 +57,7 @@ ohos_unittest("lpp_audio_streamer_stub_unit_test") {
   if (player_framework_support_lowpower_av_sink) {
     sources += [
       "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/common/lpp_common.cpp",
+      "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/ipc/media_parcel.cpp",
       "$MEDIA_PLAYER_ROOT_DIR/services/services/lpp_audio_streamer/server/lpp_audio_streamer_server.cpp",
       "$MEDIA_PLAYER_ROOT_DIR/services/services/lpp_audio_streamer/ipc/lpp_audio_streamer_service_stub.cpp",
       "lpp_audio_streamer_stub_unit_test.cpp",
