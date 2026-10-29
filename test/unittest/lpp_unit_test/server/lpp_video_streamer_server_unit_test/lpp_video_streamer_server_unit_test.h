@@ -18,7 +18,6 @@
 #include <gmock/gmock.h>
 #include "gtest/gtest.h"
 #include "lpp_video_streamer_server.h"
-#include "mock_i_lpp_video_streamer.h"
 
 namespace OHOS {
 namespace Media {

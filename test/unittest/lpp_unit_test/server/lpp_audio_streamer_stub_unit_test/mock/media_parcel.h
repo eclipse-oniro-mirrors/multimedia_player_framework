@@ -15,11 +15,10 @@
 #ifndef MOCK_MEDIA_PARCEL_H
 #define MOCK_MEDIA_PARCEL_H
 
-#include "meta/format.h"
-#include "message_parcel.h"
-
 namespace OHOS {
+class MessageParcel;
 namespace Media {
+class Format;
 class MediaParcel {
 public:
     MediaParcel() = delete;
