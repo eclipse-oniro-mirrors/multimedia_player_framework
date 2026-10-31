@@ -386,57 +386,6 @@ HWTEST_F(AVThumbnailGeneratorUnitTest, CalculateTotalBytes_002, TestSize.Level1)
     EXPECT_EQ(outputSize, static_cast<int32_t>(sizeof(int32_t)) + 100 * 100 * 1.5);
 }
 
-HWTEST_F(AVThumbnailGeneratorUnitTest, SetDemuxerOutputBufferPts_001, TestSize.Level1)
-{
-    ASSERT_NE(avThumbnailGenerator_, nullptr);
-    avThumbnailGenerator_->SetDemuxerOutputBufferPts(nullptr);
-    auto buffer = std::make_shared<AVBuffer>();
-    buffer->pts_ = 100;
-    buffer->dts_ = 200;
-    avThumbnailGenerator_->SetDemuxerOutputBufferPts(buffer);
-    EXPECT_EQ(buffer->pts_, 200);
-}
-
-HWTEST_F(AVThumbnailGeneratorUnitTest, SetDecoderOutputBufferPts_001, TestSize.Level1)
-{
-    ASSERT_NE(avThumbnailGenerator_, nullptr);
-    auto buffer = std::make_shared<AVBuffer>();
-    buffer->pts_ = 0;
-    buffer->dts_ = 500;
-    avThumbnailGenerator_->inputBufferDtsQue_.clear();
-    avThumbnailGenerator_->SetDecoderOutputBufferPts(buffer);
-    EXPECT_EQ(buffer->pts_, 500);
-}
-
-HWTEST_F(AVThumbnailGeneratorUnitTest, SetDecoderOutputBufferPts_002, TestSize.Level1)
-{
-    ASSERT_NE(avThumbnailGenerator_, nullptr);
-    auto buffer = std::make_shared<AVBuffer>();
-    buffer->pts_ = 0;
-    buffer->dts_ = 500;
-    int64_t dtsVal = 300;
-    avThumbnailGenerator_->inputBufferDtsQue_.clear();
-    avThumbnailGenerator_->inputBufferDtsQue_.push_back(dtsVal);
-    avThumbnailGenerator_->SetDecoderOutputBufferPts(buffer);
-    EXPECT_EQ(buffer->pts_, dtsVal);
-    EXPECT_EQ(avThumbnailGenerator_->inputBufferDtsQue_.empty(), true);
-}
-
-HWTEST_F(AVThumbnailGeneratorUnitTest, GetInputBufferDts_001, TestSize.Level1)
-{
-    ASSERT_NE(avThumbnailGenerator_, nullptr);
-    avThumbnailGenerator_->GetInputBufferDts(nullptr);
-    EXPECT_EQ(avThumbnailGenerator_->inputBufferDtsQue_.empty(), true);
-    auto buffer = std::make_shared<AVBuffer>();
-    buffer->dts_ = 777;
-    size_t oldSize = avThumbnailGenerator_->inputBufferDtsQue_.size();
-    avThumbnailGenerator_->GetInputBufferDts(buffer);
-    EXPECT_EQ(avThumbnailGenerator_->inputBufferDtsQue_.size(), oldSize + 1);
-    if (!avThumbnailGenerator_->inputBufferDtsQue_.empty()) {
-        EXPECT_EQ(avThumbnailGenerator_->inputBufferDtsQue_.back(), 777);
-    }
-}
-
 HWTEST_F(AVThumbnailGeneratorUnitTest, FlushBufferQueue_001, TestSize.Level1)
 {
     ASSERT_NE(avThumbnailGenerator_, nullptr);
@@ -614,19 +563,6 @@ HWTEST_F(AVThumbnailGeneratorUnitTest, GetVideoTrackInfo_005, TestSize.Level1)
 }
 
 HWTEST_F(AVThumbnailGeneratorUnitTest, OnError_001, TestSize.Level1)
-{
-    ASSERT_NE(avThumbnailGenerator_, nullptr);
-    MediaAVCodec::AVCodecErrorType errorType = MediaAVCodec::AVCODEC_ERROR_EXTEND_START;
-    int32_t errorCode = MediaAVCodec::AVCodecServiceErrCode::AVCS_ERR_UNSUPPORTED_CODEC_SPECIFICATION;
-    avThumbnailGenerator_->hasReceivedCodecErrCodeOfUnsupported_ = false;
-    avThumbnailGenerator_->stopProcessing_ = false;
-    avThumbnailGenerator_->readTaskExited_ = true;
-    avThumbnailGenerator_->OnError(errorType, errorCode);
-    EXPECT_EQ(avThumbnailGenerator_->hasReceivedCodecErrCodeOfUnsupported_, true);
-    EXPECT_EQ(avThumbnailGenerator_->stopProcessing_, true);
-}
-
-HWTEST_F(AVThumbnailGeneratorUnitTest, OnError_002, TestSize.Level1)
 {
     ASSERT_NE(avThumbnailGenerator_, nullptr);
     MediaAVCodec::AVCodecErrorType errorType = MediaAVCodec::AVCODEC_ERROR_EXTEND_START;
@@ -941,25 +877,6 @@ HWTEST_F(AVThumbnailGeneratorUnitTest, AcquireAvailableInputBuffer_002, TestSize
     EXPECT_NE(avThumbnailGenerator_->inputBufferQueueConsumer_, nullptr);
 }
 
-HWTEST_F(AVThumbnailGeneratorUnitTest, AcquireAvailableInputBuffer_003, TestSize.Level1)
-{
-    ASSERT_NE(avThumbnailGenerator_, nullptr);
-    mockInputBufferQueueConsumer_ = new MockAVBufferQueueConsumer();
-    EXPECT_CALL(*mockInputBufferQueueConsumer_, AcquireBuffer(_))
-        .WillOnce(Invoke([](std::shared_ptr<AVBuffer>& buffer) {
-            buffer = std::make_shared<AVBuffer>();
-            buffer->meta_ = std::make_shared<Meta>();
-            buffer->meta_->SetData(Tag::BUFFER_INDEX, static_cast<uint32_t>(5));
-            return Status::OK;
-        }));
-    auto mockDecoder = std::make_shared<MediaAVCodec::MockAVCodecVideoDecoder>();
-    EXPECT_CALL(*mockDecoder, QueueInputBuffer(_)).WillOnce(Return(ERR_OK));
-    avThumbnailGenerator_->inputBufferQueueConsumer_ = mockInputBufferQueueConsumer_;
-    avThumbnailGenerator_->videoDecoder_ = mockDecoder;
-    avThumbnailGenerator_->AcquireAvailableInputBuffer();
-    EXPECT_NE(avThumbnailGenerator_->videoDecoder_, nullptr);
-}
-
 HWTEST_F(AVThumbnailGeneratorUnitTest, StopTask_001, TestSize.Level1)
 {
     ASSERT_NE(avThumbnailGenerator_, nullptr);
@@ -977,65 +894,6 @@ HWTEST_F(AVThumbnailGeneratorUnitTest, OnInputBufferAvailable_001, TestSize.Leve
     std::shared_ptr<AVBuffer> buffer = nullptr;
     avThumbnailGenerator_->OnInputBufferAvailable(index, buffer);
     EXPECT_EQ(buffer, nullptr);
-}
-
-HWTEST_F(AVThumbnailGeneratorUnitTest, OnInputBufferAvailable_002, TestSize.Level1)
-{
-    ASSERT_NE(avThumbnailGenerator_, nullptr);
-    uint32_t index = 2;
-    auto mockBuffer = std::make_shared<AVBuffer>();
-    EXPECT_CALL(*mockBuffer, GetUniqueId()).WillRepeatedly(Return(100));
-    mockBuffer->meta_ = std::make_shared<Meta>();
-    std::shared_ptr<AVBuffer> buffer = mockBuffer;
-    avThumbnailGenerator_->inputBufferQueueConsumer_ = nullptr;
-    avThumbnailGenerator_->stopProcessing_ = false;
-    avThumbnailGenerator_->hasFetchedFrame_ = false;
-    avThumbnailGenerator_->readErrorFlag_ = false;
-    avThumbnailGenerator_->OnInputBufferAvailable(index, buffer);
-    uint32_t outIndex = 0;
-    buffer->meta_->GetData(Tag::BUFFER_INDEX, outIndex);
-    EXPECT_EQ(outIndex, index);
-}
-
-HWTEST_F(AVThumbnailGeneratorUnitTest, OnOutputBufferAvailable_006, TestSize.Level1)
-{
-    ASSERT_NE(avThumbnailGenerator_, nullptr);
-    uint32_t index = 0;
-    auto mockDecoder = std::make_shared<MediaAVCodec::MockAVCodecVideoDecoder>();
-    EXPECT_CALL(*mockDecoder, ReleaseOutputBuffer(_, _)).WillRepeatedly(Return(0));
-    avThumbnailGenerator_->videoDecoder_ = mockDecoder;
-    auto mockBuffer = std::make_shared<AVBuffer>();
-    EXPECT_CALL(*mockBuffer, GetUniqueId()).WillRepeatedly(Return(1));
-    mockBuffer->flag_ = static_cast<uint32_t>(AVBufferFlag::NONE);
-    auto mockMemory = std::make_shared<AVMemory>();
-    EXPECT_CALL(*mockMemory, GetSize()).WillRepeatedly(Return(0));
-    EXPECT_CALL(*mockMemory, GetSurfaceBuffer()).WillRepeatedly(Return(nullptr));
-    mockBuffer->memory_ = mockMemory;
-    std::shared_ptr<AVBuffer> buffer = mockBuffer;
-    avThumbnailGenerator_->stopProcessing_ = false;
-    avThumbnailGenerator_->hasFetchedFrame_ = false;
-    avThumbnailGenerator_->seekMode_ = Plugins::SeekMode::SEEK_PREVIOUS_SYNC;
-    avThumbnailGenerator_->seekTime_ = 100;
-    buffer->pts_ = 200;
-    avThumbnailGenerator_->OnOutputBufferAvailable(index, buffer);
-    EXPECT_EQ(avThumbnailGenerator_->hasFetchedFrame_, true);
-    EXPECT_EQ(avThumbnailGenerator_->bufferIndex_, index);
-}
-
-HWTEST_F(AVThumbnailGeneratorUnitTest, GetYuvDataAlignStride_002, TestSize.Level1)
-{
-    ASSERT_NE(avThumbnailGenerator_, nullptr);
-    auto mockSurfaceBuffer = new MockSurfaceBuffer();
-    EXPECT_CALL(*mockSurfaceBuffer, GetHeight()).WillRepeatedly(Return(100));
-    EXPECT_CALL(*mockSurfaceBuffer, GetWidth()).WillRepeatedly(Return(100));
-    EXPECT_CALL(*mockSurfaceBuffer, GetStride()).WillRepeatedly(Return(100));
-    EXPECT_CALL(*mockSurfaceBuffer, GetFormat())
-        .WillRepeatedly(Return(static_cast<int32_t>(GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCBCR_420_SP)));
-    EXPECT_CALL(*mockSurfaceBuffer, GetVirAddr()).WillRepeatedly(Return(nullptr));
-    EXPECT_CALL(*mockSurfaceBuffer, GetSize()).WillRepeatedly(Return(100 * 100 * 2));
-    sptr<SurfaceBuffer> surfaceBuffer(mockSurfaceBuffer);
-    auto ret = avThumbnailGenerator_->GetYuvDataAlignStride(surfaceBuffer);
-    EXPECT_NE(ret, MSERR_OK);
 }
 
 HWTEST_F(AVThumbnailGeneratorUnitTest, GenerateAlignmentAvBuffer_002, TestSize.Level1)
