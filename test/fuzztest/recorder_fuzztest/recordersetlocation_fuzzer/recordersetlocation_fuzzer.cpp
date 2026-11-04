@@ -20,6 +20,7 @@
 #include "media_errors.h"
 #include "directory_ex.h"
 #include "recorder.h"
+#include "test_template.h"
 
 using namespace std;
 using namespace OHOS;
@@ -40,6 +41,7 @@ RecorderSetLocationFuzzer::~RecorderSetLocationFuzzer()
 bool RecorderSetLocationFuzzer::FuzzRecorderSetLocation(uint8_t *data, size_t size)
 {
     constexpr uint32_t recorderTime = 5;
+    constexpr uint32_t millisecondToMicrosecond = 1000;
     constexpr uint32_t setRotation = 90;
     RETURN_IF(TestRecorder::CreateRecorder(), false);
 
@@ -52,21 +54,27 @@ bool RecorderSetLocationFuzzer::FuzzRecorderSetLocation(uint8_t *data, size_t si
         TestRecorder::SetVideoSource(g_videoRecorderConfig);
         TestRecorder::SetOutputFormat(g_videoRecorderConfig);
         TestRecorder::CameraServicesForVideo(g_videoRecorderConfig);
+        g_baseFuzzData = data;
+        g_baseFuzzSize = size;
+        g_baseFuzzPos = 0;
 
-        float latitudeValue = *reinterpret_cast<float *>(data);
+        float latitudeValue = GetData<float>();
+        float longitudeValue = GetData<float>();
 
-        recorder->SetLocation(latitudeValue, 0);
+        recorder->SetLocation(latitudeValue, longitudeValue);
         recorder->SetOrientationHint(setRotation);
         TestRecorder::Prepare(g_videoRecorderConfig);
         RETURN_IF(TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig), false);
         TestRecorder::Start(g_videoRecorderConfig);
-        sleep(recorderTime);
+        usleep(recorderTime * millisecondToMicrosecond);
         TestRecorder::Stop(false, g_videoRecorderConfig);
         StopBuffer(PURE_VIDEO);
         TestRecorder::Reset(g_videoRecorderConfig);
         TestRecorder::Release(g_videoRecorderConfig);
     }
-    close(g_videoRecorderConfig.outputFd);
+    if (g_videoRecorderConfig.outputFd >= 0) {
+        close(g_videoRecorderConfig.outputFd);
+    }
     return true;
 }
 }

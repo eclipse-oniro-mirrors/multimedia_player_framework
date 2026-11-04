@@ -51,13 +51,14 @@ bool RecorderSetCaptureRateFouncFuzzer::FuzzRecorderSetCaptureRate(uint8_t *data
     g_baseFuzzData = data;
     g_baseFuzzSize = size;
     g_baseFuzzPos = 0;
+    g_videoRecorderConfig.audioSourceId = GetData<int32_t>();
     bool isHdr = GetData<bool>();
     bool temporalScale = GetData<bool>();
     bool qualityMode = GetData<bool>();
     bool enableBFrame = GetData<bool>();
     bool isWatermark = GetData<bool>();
     bool whenInterrupted = GetData<bool>();
-    int32_t amplitude;
+    int32_t amplitude = 0;
     TestRecorder::SetVideoIsHdr(g_videoRecorderConfig.audioSourceId, isHdr);
     TestRecorder::SetVideoEnableTemporalScale(g_videoRecorderConfig.audioSourceId, temporalScale);
     TestRecorder::SetVideoEnableStableQualityMode(g_videoRecorderConfig.audioSourceId, qualityMode);

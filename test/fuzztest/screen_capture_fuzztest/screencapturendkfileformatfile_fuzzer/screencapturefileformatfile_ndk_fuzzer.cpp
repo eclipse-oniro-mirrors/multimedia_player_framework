@@ -101,7 +101,14 @@ bool ScreenCaptureFileFormatFileNdkFuzzer::FuzzScreenCaptureFileFormatFileNdk(ui
         CFT_MPEG_4A,
         CFT_MPEG_4
     };
-    int32_t randomNum = fdp.ConsumeIntegralInRange<uint32_t>(0, fileformatList - 1);
+    constexpr int32_t dataTypeList = 3;
+    const OH_DataType dataType_[dataTypeList] {
+        OH_ORIGINAL_STREAM,
+        OH_ENCODED_STREAM,
+        OH_CAPTURE_FILE
+    };
+    int32_t randomNum = fdp.ConsumeIntegralInRange<int32_t>(0, fileformatList - 1);
+    config.dataType = dataType_[fdp.ConsumeIntegralInRange<int32_t>(0, dataTypeList - 1)];
     MEDIA_LOGI("FuzzTest ScreenCaptureFileFormatFileNdkFuzzer randomNum: %{public}d ", randomNum);
 
     OH_RecorderInfo recorderInfo;

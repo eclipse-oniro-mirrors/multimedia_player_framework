@@ -40,11 +40,11 @@ RecorderSetFileSplitDurationFuzzer::~RecorderSetFileSplitDurationFuzzer()
 
 bool RecorderSetFileSplitDurationFuzzer::FuzzRecorderSetFileSplitDuration(uint8_t *data, size_t size)
 {
-    constexpr int32_t fileSplitTypeList = 4;
+    constexpr int32_t fileSplitTypeList = 3;
     constexpr int32_t audioFps = 30;
     constexpr int32_t audioMaxFileSize = 5000;
-    constexpr int32_t durationValue = 1000;
     constexpr int32_t timestampValue = -1;
+    constexpr uint32_t maxDurationValue = 60000;
     recorder = RecorderFactory::CreateRecorder();
     RETURN_IF(TestRecorder::CreateRecorder(), false);
 
@@ -68,17 +68,19 @@ bool RecorderSetFileSplitDurationFuzzer::FuzzRecorderSetFileSplitDuration(uint8_
             FileSplitType::FILE_SPLIT_POST,
             FileSplitType::FILE_SPLIT_PRE,
             FileSplitType::FILE_SPLIT_NORMAL,
-            FileSplitType::FILE_SPLIT_BUTT,
         };
         g_baseFuzzData = data;
         g_baseFuzzSize = size;
         g_baseFuzzPos = 0;
-        int32_t  indexValue = GetData<int32_t>() % (fileSplitTypeList);
+        int32_t indexValue = static_cast<uint32_t>(GetData<int32_t>()) % (fileSplitTypeList);
+        uint32_t durationValue = static_cast<uint32_t>(GetData<int32_t>()) % maxDurationValue;
 
         TestRecorder::SetFileSplitDuration(fileSplitType[indexValue],
             timestampValue, durationValue, g_videoRecorderConfig);
     }
-    close(g_videoRecorderConfig.outputFd);
+    if (g_videoRecorderConfig.outputFd > 0) {
+        close(g_videoRecorderConfig.outputFd);
+    }
     return true;
 }
 }

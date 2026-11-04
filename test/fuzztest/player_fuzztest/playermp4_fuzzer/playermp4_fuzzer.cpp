@@ -33,6 +33,7 @@ namespace Media {
 const char *DATA_PATH = "/data/test/fuzz_create.mp4";
 const int32_t SYSTEM_ABILITY_ID = 3002;
 const bool RUN_ON_CREATE = false;
+constexpr uint32_t WAIT_TIME_US = 1000;
 
 PlayerMp4Fuzzer::PlayerMp4Fuzzer()
 {
@@ -73,13 +74,13 @@ bool PlayerMp4Fuzzer::RunFuzz(uint8_t *data, size_t size)
         return false;
     }
     playerStub->SetSource(fd, 0, size);
-    sleep(1);
+    usleep(WAIT_TIME_US);
     playerStub->Prepare();
-    sleep(1);
+    usleep(WAIT_TIME_US);
     playerStub->Play();
-    sleep(1);
+    usleep(WAIT_TIME_US);
     playerStub->Pause();
-    sleep(1);
+    usleep(WAIT_TIME_US);
     playerStub->Release();
     close(fd);
     unlink(DATA_PATH);

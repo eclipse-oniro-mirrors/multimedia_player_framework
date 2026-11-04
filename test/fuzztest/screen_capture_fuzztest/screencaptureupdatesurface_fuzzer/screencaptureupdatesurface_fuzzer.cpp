@@ -15,6 +15,7 @@
  
 #include <cmath>
 #include <iostream>
+#include <fuzzer/FuzzedDataProvider.h>
 #include "aw_common.h"
 #include "string_ex.h"
 #include "media_errors.h"
@@ -77,9 +78,13 @@ bool ScreenCaptureUpdateSurfaceFuzzer::FuzzScreenCaptureUpdateSurface(uint8_t *d
 
     std::shared_ptr<TestScreenCaptureCallbackTest> callbackobj = std::make_shared<TestScreenCaptureCallbackTest>();
 
+    FuzzedDataProvider fdp(data, size);
+    TestScreenCapture::SetMicrophoneEnabled(fdp.ConsumeBool());
+    TestScreenCapture::SetCanvasRotation(fdp.ConsumeBool());
     TestScreenCapture::SetScreenCaptureCallback(callbackobj);
     TestScreenCapture::Init(config);
     TestScreenCapture::StartScreenCapture();
+    TestScreenCapture::ResizeCanvas(fdp.ConsumeIntegral<int32_t>(), fdp.ConsumeIntegral<int32_t>());
     TestScreenCapture::UpdateSurface(nullptr);
     constexpr uint32_t recorderTime = 300000;
     usleep(recorderTime);

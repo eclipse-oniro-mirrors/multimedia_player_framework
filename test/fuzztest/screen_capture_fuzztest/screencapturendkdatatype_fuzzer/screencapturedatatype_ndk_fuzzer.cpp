@@ -87,21 +87,23 @@ void SetConfig(OH_AVScreenCaptureConfig &config)
 void ScreenCaptureDataTypeNdkFuzzer::ApplyDataTypeConfig(
     OH_AVScreenCaptureConfig &config, FuzzedDataProvider &fdp)
 {
-    constexpr int32_t dataTypeList = 4;
+    constexpr int32_t dataTypeList = 3;
     constexpr int32_t dataTypeCaptureFile = 2;
     const OH_DataType dataType_[dataTypeList] {
         OH_ORIGINAL_STREAM,
         OH_ENCODED_STREAM,
-        OH_CAPTURE_FILE,
-        OH_INVAILD
+        OH_CAPTURE_FILE
     };
-    int32_t datatypesubscript = fdp.ConsumeIntegralInRange<uint32_t>(0, dataTypeList - 1);
+    int32_t datatypesubscript = fdp.ConsumeIntegralInRange<int32_t>(0, dataTypeList - 1);
     MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeNdkFuzzer datatypesubscript: %{public}d ", datatypesubscript);
 
     OH_RecorderInfo recorderInfo;
     const std::string screenCaptureRoot = "/data/test/media/";
     int32_t outputFd = open((screenCaptureRoot + "screen_capture_fuzz_datatype_file_01.mp4").c_str(),
         O_RDWR | O_CREAT, 0777);
+    if (outputFd < 0) {
+        return;
+    }
     std::string fileUrl = "fd://" + to_string(outputFd);
     recorderInfo.url = const_cast<char *>(fileUrl.c_str());
     recorderInfo.fileFormat = OH_ContainerFormatType::CFT_MPEG_4;

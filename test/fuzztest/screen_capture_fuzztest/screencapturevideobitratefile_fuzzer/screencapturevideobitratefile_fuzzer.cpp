@@ -98,7 +98,7 @@ bool ScreenCaptureVideoBitRateFileFuzzer::FuzzScreenCaptureVideoBitRateFile(uint
     AVScreenCaptureConfig config;
     SetConfig(config);
 
-    uint32_t randomBitrate = fdp.ConsumeIntegral<uint32_t>();
+    int32_t randomBitrate = fdp.ConsumeIntegral<int32_t>();
     MEDIA_LOGI("FuzzTest ScreenCaptureVideoBitRateFileFuzzer randomBitrate: %{public}d ", randomBitrate);
     config.videoInfo.videoEncInfo.videoBitrate = randomBitrate;
 
@@ -106,6 +106,9 @@ bool ScreenCaptureVideoBitRateFileFuzzer::FuzzScreenCaptureVideoBitRateFile(uint
     const std::string screenCaptureRoot = "/data/test/media/";
     int32_t outputFd = open((screenCaptureRoot + "screen_capture_fuzz_videobitrate_file_01.mp4").c_str(),
         O_RDWR | O_CREAT, 0777);
+    if (outputFd < 0) {
+        return false;
+    }
     recorderInfo.url = "fd://" + to_string(outputFd);
     recorderInfo.fileFormat = "mp4";
     config.recorderInfo = recorderInfo;

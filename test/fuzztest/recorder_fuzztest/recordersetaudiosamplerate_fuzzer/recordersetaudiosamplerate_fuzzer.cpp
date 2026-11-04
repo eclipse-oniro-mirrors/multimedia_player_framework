@@ -43,6 +43,7 @@ bool RecorderSetAudioSampleRateFuzzer::FuzzRecorderSetAudioSampleRatee(uint8_t *
 {
     RETURN_IF(TestRecorder::CreateRecorder(), false);
     constexpr uint32_t recorderTime = 5;
+    constexpr uint32_t millisecondToMicrosecond = 1000;
     static VideoRecorderConfig_ g_videoRecorderConfig;
     g_videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
     g_videoRecorderConfig.videoFormat = MPEG4;
@@ -61,6 +62,7 @@ bool RecorderSetAudioSampleRateFuzzer::FuzzRecorderSetAudioSampleRatee(uint8_t *
         g_baseFuzzSize = size;
         g_baseFuzzPos = 0;
         g_videoRecorderConfig.audioSourceId = GetData<int32_t>();
+        g_videoRecorderConfig.sampleRate = GetData<int32_t>();
         
         TestRecorder::SetAudioSampleRate(g_videoRecorderConfig);
         TestRecorder::SetAudioChannels(g_videoRecorderConfig);
@@ -71,13 +73,15 @@ bool RecorderSetAudioSampleRateFuzzer::FuzzRecorderSetAudioSampleRatee(uint8_t *
         TestRecorder::Prepare(g_videoRecorderConfig);
         RETURN_IF(TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig), false);
         TestRecorder::Start(g_videoRecorderConfig);
-        sleep(recorderTime);
+        usleep(recorderTime * millisecondToMicrosecond);
         TestRecorder::Stop(false, g_videoRecorderConfig);
         StopBuffer(PURE_VIDEO);
         TestRecorder::Reset(g_videoRecorderConfig);
         TestRecorder::Release(g_videoRecorderConfig);
     }
-    close(g_videoRecorderConfig.outputFd);
+    if (g_videoRecorderConfig.outputFd >= 0) {
+        close(g_videoRecorderConfig.outputFd);
+    }
     return true;
 }
 }

@@ -15,11 +15,13 @@
 
 #include "playerfile_fuzzer.h"
 #include <iostream>
+#include <unistd.h>
 #include "string_ex.h"
 #include "media_errors.h"
 #include "directory_ex.h"
 #include "ui/rs_surface_node.h"
 #include "window_option.h"
+#include "fuzzer/FuzzedDataProvider.h"
 
 using namespace std;
 using namespace OHOS;
@@ -27,6 +29,9 @@ using namespace OHOS::Media;
 
 namespace OHOS {
 namespace Media {
+constexpr uint32_t WAIT_PREPARE_TIME_US = 3000;
+constexpr uint32_t WAIT_PLAY_TIME_US = 1000;
+
 PlayerFileFuzzer::PlayerFileFuzzer()
 {
 }
@@ -43,6 +48,7 @@ bool PlayerFileFuzzer::FuzzFile(const uint8_t* data, size_t size)
     }
     std::shared_ptr<TestPlayerCallback> cb = std::make_shared<TestPlayerCallback>();
     player_->SetPlayerCallback(cb);
+    FuzzedDataProvider fdp(data, size);
     const string path = "/data/test/media/fuzztest.mp4";
     int32_t retWrite = WriteDataToFile(path, data, size);
     if (retWrite != 0) {
@@ -56,12 +62,12 @@ bool PlayerFileFuzzer::FuzzFile(const uint8_t* data, size_t size)
     producerSurface = GetVideoSurface();
     player_->SetVideoSurface(producerSurface);
     player_->PrepareAsync();
-    sleep(3); // wait PrepareAsync success, sleep 3 s
+    usleep(WAIT_PREPARE_TIME_US); // wait PrepareAsync success, sleep 3 s
     player_->Play();
-    sleep(1);
+    usleep(WAIT_PLAY_TIME_US);
     player_->Pause();
-    player_->Seek(3000, SEEK_NEXT_SYNC); // seek 3000 ms
-    player_->SetVolume(0.5, 0.5); // leftVolume is  0.5, rightVolume is 0.5
+    player_->Seek(fdp.ConsumeIntegral<int32_t>(), SEEK_NEXT_SYNC);
+    player_->SetVolume(fdp.ConsumeFloatingPoint<float>(), fdp.ConsumeFloatingPoint<float>());
     int32_t time;
     player_->GetCurrentTime(time);
     std::vector<Format> videoTrack;

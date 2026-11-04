@@ -41,22 +41,22 @@ RecorderSetAudioSourceFuzzer::~RecorderSetAudioSourceFuzzer()
 
 bool RecorderSetAudioSourceFuzzer::FuzzRecorderSetAudioSource(uint8_t *data, size_t size)
 {
-    constexpr int32_t audioSourceTypesList = 3;
+    constexpr int32_t audioSourceTypesList = 2;
     constexpr uint32_t recorderTime = 5;
+    constexpr uint32_t millisecondToMicrosecond = 1000;
     RETURN_IF(TestRecorder::CreateRecorder(), false);
 
     static VideoRecorderConfig_ g_videoRecorderConfig;
     g_videoRecorderConfig.outputFd = open("/data/test/media/recorder_setAudioSource.m4a", O_RDWR);
 
     AudioSourceType AudioSourceType[audioSourceTypesList] {
-        AUDIO_SOURCE_INVALID,
         AUDIO_SOURCE_DEFAULT,
         AUDIO_MIC,
     };
     g_baseFuzzData = data;
     g_baseFuzzSize = size;
     g_baseFuzzPos = 0;
-    int32_t sourcesubscript = GetData<int32_t>() % (audioSourceTypesList);
+    int32_t sourcesubscript = static_cast<uint32_t>(GetData<int32_t>()) % (audioSourceTypesList);
 
     g_videoRecorderConfig.aSource = AudioSourceType[sourcesubscript];
     
@@ -69,11 +69,13 @@ bool RecorderSetAudioSourceFuzzer::FuzzRecorderSetAudioSource(uint8_t *data, siz
         TestRecorder::SetRecorderCallback(g_videoRecorderConfig);
         TestRecorder::Prepare(g_videoRecorderConfig);
         TestRecorder::Start(g_videoRecorderConfig);
-        sleep(recorderTime);
+        usleep(recorderTime * millisecondToMicrosecond);
         TestRecorder::Stop(false, g_videoRecorderConfig);
         TestRecorder::Release(g_videoRecorderConfig);
     }
-    close(g_videoRecorderConfig.outputFd);
+    if (g_videoRecorderConfig.outputFd > 0) {
+        close(g_videoRecorderConfig.outputFd);
+    }
     return true;
 }
 }

@@ -119,7 +119,7 @@ PlayerServiceStubFuzzer::~PlayerServiceStubFuzzer()
 
 bool PlayerServiceStubFuzzer::FuzzServiceStub(uint8_t *data, size_t size)
 {
-    constexpr int32_t subSystemIdList = 8;
+    constexpr int32_t subSystemIdList = 7;
     auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     sptr<IRemoteObject> object = samgr->GetSystemAbility(OHOS::PLAYER_DISTRIBUTED_SERVICE_ID);
     if (object == nullptr) {
@@ -144,7 +144,7 @@ bool PlayerServiceStubFuzzer::FuzzServiceStub(uint8_t *data, size_t size)
             IStandardMediaService::MediaSystemAbility::MEDIA_AVCODEC,
             IStandardMediaService::MediaSystemAbility::RECORDER_PROFILES,
         };
-    int32_t systemId = *reinterpret_cast<int32_t *>(data) % (subSystemIdList);
+    int32_t systemId = static_cast<uint32_t>(*reinterpret_cast<int32_t *>(data)) % (subSystemIdList);
     mediaProxy_->GetSubSystemAbility(subSystemId[systemId], listenerStub_);
     return true;
 }

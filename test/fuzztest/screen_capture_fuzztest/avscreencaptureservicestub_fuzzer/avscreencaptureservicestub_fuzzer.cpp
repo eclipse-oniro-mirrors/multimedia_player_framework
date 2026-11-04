@@ -69,7 +69,7 @@ void AvScreenCaptureServiceStubFuzzer::FuzzSetCaptureAreaHighlightStub(
     if (lineColor > MAX_LINE_COLOR_RGB && lineColor < MIN_LINE_COLOR_ARGB) {
         return;
     }
-    int32_t mode = 0;
+    int32_t mode = GetData<int32_t>();
     MessageParcel msg;
     msg.WriteInterfaceToken(screencaptureStub->GetDescriptor());
     msg.WriteUint32(lineThickness);
@@ -93,7 +93,7 @@ void AvScreenCaptureServiceStubFuzzer::FuzzSetCapturePresentPickerStub(
 void AvScreenCaptureServiceStubFuzzer::FuzzSetCapturePickerModeStub(
     sptr<IRemoteStub<IStandardScreenCaptureService>> screencaptureStub)
 {
-    int32_t mode = 0;
+    int32_t mode = GetData<int32_t>();
     MessageParcel msg;
     msg.WriteInterfaceToken(screencaptureStub->GetDescriptor());
     msg.WriteInt32(mode);

@@ -28,6 +28,8 @@ using namespace Media;
  
 namespace OHOS {
 namespace Media {
+constexpr uint32_t MAX_DISPLAY_COUNT = 16;
+
 ScreenCaptureMultiDisplayIdNdkFuzzer::ScreenCaptureMultiDisplayIdNdkFuzzer()
 {
 }
@@ -35,8 +37,6 @@ ScreenCaptureMultiDisplayIdNdkFuzzer::ScreenCaptureMultiDisplayIdNdkFuzzer()
 ScreenCaptureMultiDisplayIdNdkFuzzer::~ScreenCaptureMultiDisplayIdNdkFuzzer()
 {
 }
- 
-const uint32_t MIN_DISPLAY_COUNT = 1000;
  
 void SetConfig(OH_AVScreenCaptureConfig &config)
 {
@@ -80,15 +80,27 @@ bool ScreenCaptureMultiDisplayIdNdkFuzzer::ScreenCaptureMultiDisplayIdNdk(uint8_
     screenCapture = OH_AVScreenCapture_Create();
     OH_AVScreenCaptureConfig config;
     SetConfig(config);
+    constexpr uint32_t captureModeList = 4;
+    const OH_CaptureMode captureMode[captureModeList] {
+        OH_CAPTURE_HOME_SCREEN,
+        OH_CAPTURE_SPECIFIED_SCREEN,
+        OH_CAPTURE_SPECIFIED_WINDOW,
+        OH_CAPTURE_VIRTUAL_EXTENDED_SCREEN
+    };
+    constexpr uint32_t dataTypeList = 3;
+    const OH_DataType dataType_[dataTypeList] {
+        OH_ORIGINAL_STREAM,
+        OH_ENCODED_STREAM,
+        OH_CAPTURE_FILE
+    };
+    config.captureMode = captureMode[GetData<uint32_t>() % captureModeList];
+    config.dataType = dataType_[GetData<uint32_t>() % dataTypeList];
     OH_AVScreenCapture_Init(screenCapture, config);
     OH_AVScreenCapture_StartScreenCapture(screenCapture);
 
     vector<uint64_t> displayIds;
-    size_t count = GetData<size_t>() % MIN_DISPLAY_COUNT;
-    if (count == 0) {
-        count = 1;
-    }
-    for (size_t i = 0; i < count; i++) {
+    uint32_t count = static_cast<uint32_t>(GetData<uint32_t>()) % MAX_DISPLAY_COUNT + 1;
+    for (uint32_t i = 0; i < count; i++) {
         displayIds.emplace_back(GetData<uint64_t>());
     }
     OH_MultiDisplayCapability capability;

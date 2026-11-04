@@ -30,6 +30,7 @@ using namespace Media;
 namespace OHOS {
 namespace Media {
 
+static const int32_t PICKER_MODE_MAX_INDEX = 6;
 static const int32_t AUDIO_BIT_RATE = 48000;
 static const int32_t AUDIO_CHANNELS = 2;
 static const int32_t AUDIO_SAMPLE_RATE = 16000;
@@ -37,7 +38,6 @@ static const int32_t VIDEO_BIT_RATE = 2000000;
 static const int32_t VIDEO_FRAME_RATE = 30;
 static const int32_t VIDEO_FRAME_HEIGHT = 1280;
 static const int32_t VIDEO_FRAME_WIDTH = 720;
-static const int32_t MAX_VIDEO_FRAME_RATE = 60;
 static const int32_t RECT_X = 0;
 static const int32_t RECT_Y = 0;
 static const int32_t RECT_W = 5;
@@ -162,16 +162,24 @@ int FuzzScreenCaptureConconcurrentTestOne(FuzzedDataProvider &provider, int code
             break;
         }
         case SET_RECORDER_INFO: {
-            screenCaptureServer_->SetRecorderInfo(recorderInfo_);
+            RecorderInfo recorderInfo;
+            recorderInfo.url = "fd://" + std::to_string(provider.ConsumeIntegral<int32_t>());
+            recorderInfo.fileFormat = "mp4";
+            screenCaptureServer_->SetRecorderInfo(recorderInfo);
             break;
         }
         case SET_OUTPUT_FILE: {
             int outputFd = open("/data/test/media/screen_capture_fuzz_add_sa_concurrent_file_01.mp4", O_RDWR);
-            screenCaptureServer_->SetOutputFile(outputFd);
+            if (outputFd >= 0) {
+                screenCaptureServer_->SetOutputFile(outputFd);
+            }
             break;
         }
         case INIT_AUDIO_ENC_INFO: {
-            screenCaptureServer_->InitAudioEncInfo(audioEncInfo_);
+            AudioEncInfo audioEncInfo;
+            audioEncInfo.audioBitrate = provider.ConsumeIntegral<int32_t>();
+            audioEncInfo.audioCodecformat = AudioCodecFormat::AAC_LC;
+            screenCaptureServer_->InitAudioEncInfo(audioEncInfo);
             break;
         }
         default:
@@ -271,7 +279,8 @@ int FuzzScreenCaptureConconcurrentTestFour(FuzzedDataProvider &provider, int cod
             break;
         }
         case RESIZE_CANVAS: {
-            screenCaptureServer_->ResizeCanvas(VIDEO_FRAME_WIDTH, VIDEO_FRAME_HEIGHT);
+            screenCaptureServer_->ResizeCanvas(provider.ConsumeIntegral<int32_t>(),
+                provider.ConsumeIntegral<int32_t>());
             break;
         }
         case SKIP_PRIVACY: {
@@ -280,7 +289,7 @@ int FuzzScreenCaptureConconcurrentTestFour(FuzzedDataProvider &provider, int cod
             break;
         }
         case SET_MAX_FRAME_RATE: {
-            screenCaptureServer_->SetMaxVideoFrameRate(MAX_VIDEO_FRAME_RATE);
+            screenCaptureServer_->SetMaxVideoFrameRate(provider.ConsumeIntegral<int32_t>());
             break;
         }
         default:
@@ -351,7 +360,8 @@ int FuzzScreenCaptureConconcurrentTestSix(FuzzedDataProvider &provider, int code
             break;
         }
         case SET_PICKER_MODE: {
-            screenCaptureServer_->SetPickerMode(PickerMode::SCREEN_ONLY);
+            screenCaptureServer_->SetPickerMode(
+                static_cast<PickerMode>(provider.ConsumeIntegralInRange<int32_t>(0, PICKER_MODE_MAX_INDEX)));
             break;
         }
         default:

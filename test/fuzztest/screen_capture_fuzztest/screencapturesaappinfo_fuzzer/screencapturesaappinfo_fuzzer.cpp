@@ -61,8 +61,8 @@ void SetConfig(AVScreenCaptureConfig &config, FuzzedDataProvider &fdp)
     };
 
     config = {
-        .captureMode = static_cast<CaptureMode>(fdp.ConsumeIntegral<uint32_t>()),
-        .dataType = static_cast<DataType>(fdp.ConsumeIntegral<uint32_t>()),
+        .captureMode = static_cast<CaptureMode>(fdp.ConsumeIntegralInRange<uint32_t>(0, 1)),
+        .dataType = static_cast<DataType>(fdp.ConsumeIntegralInRange<uint32_t>(0, 1)),
         .audioInfo = audioinfo,
         .videoInfo = videoinfo,
     };
@@ -78,7 +78,7 @@ bool ScreenCaptureSaAppInfoFuzzer::FuzzScreenCaptureSaAppInfo(uint8_t *data, siz
     OHOS::AudioStandard::AppInfo appInfo;
     appInfo.appTokenId = IPCSkeleton::GetCallingTokenID();
     appInfo.appFullTokenId = IPCSkeleton::GetCallingFullTokenID();
-    appInfo.appUid = IPCSkeleton::GetCallingUid();
+    appInfo.appUid = fdp.ConsumeIntegral<uint32_t>();
     appInfo.appPid = fdp.ConsumeIntegral<int32_t>();
 
     bool retFlags = TestScreenCapture::CreateScreenCapture(appInfo);

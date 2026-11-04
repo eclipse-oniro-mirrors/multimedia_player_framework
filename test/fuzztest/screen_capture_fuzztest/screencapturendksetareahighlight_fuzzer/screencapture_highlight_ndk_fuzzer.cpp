@@ -38,6 +38,7 @@ ScreenCaptureSetAreaHighlightNdkFuzzer::~ScreenCaptureSetAreaHighlightNdkFuzzer(
 
 const uint32_t MAX_LINE_THICKNESS = 8;
 const uint32_t MIN_LINE_THICKNESS = 1;
+constexpr uint32_t MAX_EXCLUDED_WINDOW_COUNT = 8;
 
 void SetConfig(OH_AVScreenCaptureConfig &config)
 {
@@ -69,8 +70,45 @@ void SetConfig(OH_AVScreenCaptureConfig &config)
     };
 }
 
-constexpr uint32_t MAX_LINE_COLOR_RGB = 0x00ffffff;
-constexpr uint32_t MIN_LINE_COLOR_ARGB = 0xff000000;
+void ApplyHighlightPickerConfig(OH_AVScreenCapture *screenCapture, OH_AVScreenCaptureConfig &config)
+{
+    OH_AVScreenCaptureHighlightConfig highlightConfig;
+    constexpr uint32_t highlightModeList = 2;
+    const OH_ScreenCaptureHighlightMode highlightMode[highlightModeList] {
+        OH_HIGHLIGHT_MODE_CLOSED,
+        OH_HIGHLIGHT_MODE_CORNER_WRAP
+    };
+    highlightConfig.mode = highlightMode[GetData<uint32_t>() % highlightModeList];
+    highlightConfig.lineThickness = GetData<uint32_t>() % MAX_LINE_THICKNESS + MIN_LINE_THICKNESS;
+    highlightConfig.lineColor = GetData<uint32_t>();
+
+    OH_AVScreenCapture_SetMicrophoneEnabled(screenCapture, GetData<bool>());
+    OH_AVScreenCapture_SetCaptureAreaHighlight(screenCapture, highlightConfig);
+    OH_AVScreenCaptureCallback callback;
+    callback.onError = TestScreenCaptureNdkCallback::OnError;
+    callback.onAudioBufferAvailable = TestScreenCaptureNdkCallback::OnAudioBufferAvailable;
+    callback.onVideoBufferAvailable = TestScreenCaptureNdkCallback::OnVideoBufferAvailable;
+    OH_AVScreenCapture_SetCallback(screenCapture, callback);
+    OH_AVScreenCapture_Init(screenCapture, config);
+
+    constexpr uint32_t pickerModeList = 7;
+    const OH_CapturePickerMode pickerMode[pickerModeList] {
+        OH_CAPTURE_PICKER_MODE_WINDOW_ONLY,
+        OH_CAPTURE_PICKER_MODE_SCREEN_ONLY,
+        OH_CAPTURE_PICKER_MODE_SCREEN_AND_WINDOW,
+        OH_CAPTURE_PICKER_MODE_APP_ONLY,
+        OH_CAPTURE_PICKER_MODE_WINDOW_AND_APP,
+        OH_CAPTURE_PICKER_MODE_SCREEN_AND_APP,
+        OH_CAPTURE_PICKER_MODE_SCREEN_WINDOW_AND_APP
+    };
+    OH_AVScreenCapture_SetPickerMode(screenCapture, pickerMode[GetData<uint32_t>() % pickerModeList]);
+    std::vector<int32_t> excludedWindows;
+    uint32_t windowCount = GetData<uint32_t>() % MAX_EXCLUDED_WINDOW_COUNT + 1;
+    for (uint32_t i = 0; i < windowCount; i++) {
+        excludedWindows.push_back(GetData<int32_t>());
+    }
+    OH_AVScreenCapture_ExcludePickerWindows(screenCapture, excludedWindows.data(), excludedWindows.size());
+}
 
 bool ScreenCaptureSetAreaHighlightNdkFuzzer::FuzzScreenCaptureSetAreahighlightNdk(uint8_t *data, size_t size)
 {
@@ -84,28 +122,7 @@ bool ScreenCaptureSetAreaHighlightNdkFuzzer::FuzzScreenCaptureSetAreahighlightNd
 
     OH_AVScreenCaptureConfig config;
     SetConfig(config);
-    
-    OH_AVScreenCaptureHighlightConfig highlightConfig;
-    highlightConfig.mode = OH_HIGHLIGHT_MODE_CLOSED;
-    highlightConfig.lineThickness = GetData<uint32_t>() % MAX_LINE_THICKNESS + MIN_LINE_THICKNESS;
-    uint32_t lineColor = GetData<uint32_t>();
-    if (lineColor > MAX_LINE_COLOR_RGB  && lineColor < MIN_LINE_COLOR_ARGB) {
-        return false;
-    }
-    highlightConfig.lineColor = lineColor;
-
-    OH_AVScreenCapture_SetMicrophoneEnabled(screenCapture, true);
-    OH_AVScreenCapture_SetCaptureAreaHighlight(screenCapture, highlightConfig);
-    OH_AVScreenCaptureCallback callback;
-    callback.onError = TestScreenCaptureNdkCallback::OnError;
-    callback.onAudioBufferAvailable = TestScreenCaptureNdkCallback::OnAudioBufferAvailable;
-    callback.onVideoBufferAvailable = TestScreenCaptureNdkCallback::OnVideoBufferAvailable;
-    OH_AVScreenCapture_SetCallback(screenCapture, callback);
-    OH_AVScreenCapture_Init(screenCapture, config);
-
-    OH_AVScreenCapture_SetPickerMode(screenCapture, OH_CapturePickerMode::OH_CAPTURE_PICKER_MODE_WINDOW_ONLY);
-    std::vector<int32_t> excludedWindows = {101, 102, 103};
-    OH_AVScreenCapture_ExcludePickerWindows(screenCapture, excludedWindows.data(), excludedWindows.size());
+    ApplyHighlightPickerConfig(screenCapture, config);
 
     OH_AVScreenCapture_StartScreenCapture(screenCapture);
     constexpr uint32_t recorderTime = 300000;
