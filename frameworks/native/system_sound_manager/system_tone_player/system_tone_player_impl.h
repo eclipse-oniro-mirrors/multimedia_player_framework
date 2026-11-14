@@ -56,8 +56,6 @@ private:
     int32_t CreatePlayerWithOptions(const AudioHapticPlayerOptions &options);
     void DeletePlayer(const int32_t &streamId);
     void DeleteAllPlayer();
-    std::string GetHapticUriInHapticDir(const std::string &audioUri, const std::string &ringtonePath,
-        const std::string& hapticsPath);
     void GetHapticUriInHapticDir(const std::string &audioUri,
         std::map<ToneHapticsFeature, std::string> &hapticsUriMap);
     void GetHapticUriInAudioDir(const std::string &audioUri, std::map<ToneHapticsFeature,
@@ -86,7 +84,6 @@ private:
     std::unordered_map<int32_t, std::shared_ptr<SystemTonePlayerCallback>> callbackMap_;
     int32_t streamId_ = 0;
     std::string configuredUri_ = "";
-    std::string defaultNonSyncHapticUri_ = "";
     std::shared_ptr<AbilityRuntime::Context> context_;
     SystemSoundManagerImpl &systemSoundMgr_;
     SystemToneType systemToneType_;

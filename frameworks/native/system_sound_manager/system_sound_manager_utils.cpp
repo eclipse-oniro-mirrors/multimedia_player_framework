@@ -16,6 +16,7 @@
 #include "system_sound_manager_utils.h"
 
 #include <fstream>
+#include <sys/stat.h>
 
 #include "ringtone_proxy_uri.h"
 #include "system_sound_log.h"
@@ -55,6 +56,12 @@ const int32_t RINGTONEPARA_SIZE = 64;
 const int32_t INVALID_DATASHARE = -2;
 const int32_t OPEN_FAILED = -3;
 const int32_t QUERY_FAILED = -4;
+
+const std::string SystemSoundManagerUtils::AUDIO_FORMAT_STR = ".ogg";
+const std::string SystemSoundManagerUtils::HAPTIC_FORMAT_STR = ".json";
+const std::string SystemSoundManagerUtils::RINGTONE_PATH = "/media/audio/";
+const std::string SystemSoundManagerUtils::STANDARD_HAPTICS_PATH = "/media/haptics/standard/synchronized/";
+const std::string SystemSoundManagerUtils::FDHEAD = "fd://";
 
 int32_t SystemSoundManagerUtils::GetCurrentUserId()
 {
@@ -248,6 +255,31 @@ std::string SystemSoundManagerUtils::ExtractDisplayName(const std::string &uri)
         }
     }
     return displayName;
+}
+
+bool SystemSoundManagerUtils::IsFileExisting(const std::string &fileUri)
+{
+    struct stat buffer;
+    return (stat(fileUri.c_str(), &buffer) == 0);
+}
+
+std::string SystemSoundManagerUtils::GetHapticUriInHapticDir(const std::string &audioUri,
+    const std::string &ringtonePath, const std::string &hapticsPath)
+{
+    std::string hapticUri = audioUri;
+    size_t pos = hapticUri.find(ringtonePath);
+    if (pos == std::string::npos) {
+        return "";
+    }
+    hapticUri.replace(pos, ringtonePath.size(), hapticsPath);
+    if (hapticUri.length() > AUDIO_FORMAT_STR.length() &&
+        hapticUri.rfind(AUDIO_FORMAT_STR) == hapticUri.length() - AUDIO_FORMAT_STR.length()) {
+        hapticUri.replace(hapticUri.rfind(AUDIO_FORMAT_STR), AUDIO_FORMAT_STR.length(), HAPTIC_FORMAT_STR);
+        if (IsFileExisting(hapticUri)) {
+            return hapticUri;
+        }
+    }
+    return "";
 }
 
 MediaTrace::MediaTrace(const std::string &funcName)

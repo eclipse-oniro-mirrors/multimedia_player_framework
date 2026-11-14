@@ -857,10 +857,10 @@ ToneAttrs SystemSoundManagerImpl::GetAlarmToneAttrs(const DatabaseTool &database
     return toneAttrs;
 }
 
-std::string SystemSoundManagerImpl::GetDefaultHapticsUri(const DatabaseTool &databaseTool)
+std::string SystemSoundManagerImpl::GetHapticsUriFromTonefile(const DatabaseTool &databaseTool)
 {
     CHECK_AND_RETURN_RET_LOG(databaseTool.isInitialized && databaseTool.dataShareHelper != nullptr, "",
-        "GetDefaultHapticsUri: The database tool is not ready!");
+        "GetHapticsUriFromTonefile: The database tool is not ready!");
     DataShare::DatashareBusinessError businessError;
     DataShare::DataSharePredicates queryPredicates;
     queryPredicates.EqualTo(RINGTONE_COLUMN_MIME_TYPE, DEFAULT_HAPTIC_QUERY_FLAG);
@@ -2012,6 +2012,11 @@ int32_t SystemSoundManagerImpl::GetDefaultToneHapticsSettings(
     settings.hapticsUri = GetFirstNonSyncedHapticsUri();
     if (!settings.hapticsUri.empty()) {
         settings.mode = ToneHapticsMode::NON_SYNC;
+        return SUCCESS;
+    }
+    settings.hapticsUri = GetHapticsUriFromTonefile();
+        if (!settings.hapticsUri.empty()) {
+        settings.mode = ToneHapticsMode::NONE;
         return SUCCESS;
     }
     return IO_ERROR;

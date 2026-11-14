@@ -15,7 +15,6 @@
 
 #include "ringtone_player_impl.h"
 
-#include <sys/stat.h>
 #include "directory_ex.h"
 #include "ringtone_proxy_uri.h"
 #include "config_policy_utils.h"
@@ -38,11 +37,6 @@ namespace Media {
 const int32_t ERRCODE_IOERROR = 5400103;
 const float HIGH_VOL = 1.0f;
 const float LOW_VOL = 0.0f;
-const std::string AUDIO_FORMAT_STR = ".ogg";
-const std::string HAPTIC_FORMAT_STR = ".json";
-const std::string RINGTONE_PATH = "/media/audio/";
-const std::string STANDARD_HAPTICS_PATH = "/media/haptics/standard/synchronized/";
-const std::string FDHEAD = "fd://";
 
 RingtonePlayerImpl::RingtonePlayerImpl(const shared_ptr<Context> &context,
     SystemSoundManagerImpl &sysSoundMgr, RingtoneType type, AudioStandard::StreamUsage usage)
@@ -137,34 +131,10 @@ RingtonePlayerImpl::~RingtonePlayerImpl()
     ReleaseDatabaseTool();
 }
 
-bool RingtonePlayerImpl::IsFileExisting(const std::string &fileUri)
-{
-    struct stat buffer;
-    return (stat(fileUri.c_str(), &buffer) == 0);
-}
-
-std::string RingtonePlayerImpl::GetHapticUriInHapticDir(const std::string &audioUri,
-    const std::string &ringtonePath, const std::string& hapticsPath)
-{
-    string hapticUri = audioUri;
-    size_t pos = hapticUri.find(ringtonePath);
-    if (pos == string::npos) {
-        return "";
-    }
-    hapticUri.replace(pos, ringtonePath.size(), hapticsPath);
-    if (hapticUri.length() > AUDIO_FORMAT_STR.length() &&
-        hapticUri.rfind(AUDIO_FORMAT_STR) == hapticUri.length() - AUDIO_FORMAT_STR.length()) {
-        hapticUri.replace(hapticUri.rfind(AUDIO_FORMAT_STR), AUDIO_FORMAT_STR.length(), HAPTIC_FORMAT_STR);
-        if (IsFileExisting(hapticUri)) {
-            return hapticUri;
-        }
-    }
-    return "";
-}
-
 std::string RingtonePlayerImpl::GetHapticUriInHapticDir(const std::string &audioUri)
 {
-    std::string hapticUri = GetHapticUriInHapticDir(audioUri, RINGTONE_PATH, STANDARD_HAPTICS_PATH);
+    std::string hapticUri = SystemSoundManagerUtils::GetHapticUriInHapticDir(audioUri,
+        SystemSoundManagerUtils::RINGTONE_PATH, SystemSoundManagerUtils::STANDARD_HAPTICS_PATH);
     if (hapticUri.empty()) {
         MEDIA_LOGW("Failed to find the vibration json file for audioUri.");
     }
@@ -174,14 +144,16 @@ std::string RingtonePlayerImpl::GetHapticUriInHapticDir(const std::string &audio
 std::string RingtonePlayerImpl::GetHapticUriInAudioDir(const std::string &audioUri)
 {
     std::string hapticUri = "";
-    if (audioUri.length() > AUDIO_FORMAT_STR.length() &&
-        audioUri.rfind(AUDIO_FORMAT_STR) == audioUri.length() - AUDIO_FORMAT_STR.length()) {
+    if (audioUri.length() > SystemSoundManagerUtils::AUDIO_FORMAT_STR.length() &&
+        audioUri.rfind(SystemSoundManagerUtils::AUDIO_FORMAT_STR) ==
+        audioUri.length() - SystemSoundManagerUtils::AUDIO_FORMAT_STR.length()) {
         // the end of audio uri is ".ogg"
         hapticUri = audioUri;
-        hapticUri.replace(hapticUri.rfind(AUDIO_FORMAT_STR), AUDIO_FORMAT_STR.length(), HAPTIC_FORMAT_STR);
+        hapticUri.replace(hapticUri.rfind(SystemSoundManagerUtils::AUDIO_FORMAT_STR),
+            SystemSoundManagerUtils::AUDIO_FORMAT_STR.length(), SystemSoundManagerUtils::HAPTIC_FORMAT_STR);
     }
 
-    if (hapticUri == "" || !IsFileExisting(hapticUri)) {
+    if (hapticUri == "" || !SystemSoundManagerUtils::IsFileExisting(hapticUri)) {
         MEDIA_LOGW("Failed to find the vibration json file for audioUri.");
     }
 
@@ -281,14 +253,14 @@ int32_t RingtonePlayerImpl::RegisterSource(const std::string &audioUri, const st
     string newAudioUri;
     if (isMockMode_) {
         newAudioUri = systemSoundMgr_.OpenMockAudioUri(audioUri);
-        CHECK_AND_RETURN_RET_LOG(newAudioUri.find(FDHEAD) != std::string::npos, -1,
+        CHECK_AND_RETURN_RET_LOG(newAudioUri.find(SystemSoundManagerUtils::FDHEAD) != std::string::npos, -1,
             "Failed to open mock ringtone file.");
     } else {
         newAudioUri = systemSoundMgr_.OpenAudioUri(databaseTool_, audioUri);
     }
     string newHapticUri = systemSoundMgr_.OpenHapticsUri(databaseTool_, hapticUri);
 
-    if (newAudioUri.find(FDHEAD) == std::string::npos && newAudioUri != NO_RING_SOUND) {
+    if (newAudioUri.find(SystemSoundManagerUtils::FDHEAD) == std::string::npos && newAudioUri != NO_RING_SOUND) {
         MEDIA_LOGW("Failed to open ringtone file, select to open default ringtone and play.");
         std::string uri = "";
         std::shared_ptr<ToneAttrs> ringtoneAttrs = systemSoundMgr_.GetDefaultRingtoneAttrs(context_, type_);
@@ -300,14 +272,14 @@ int32_t RingtonePlayerImpl::RegisterSource(const std::string &audioUri, const st
 
     int32_t sourceId = audioHapticManager_->RegisterSource(newAudioUri, newHapticUri);
 
-    if (newAudioUri.find(FDHEAD) != std::string::npos) {
-        int32_t fd = atoi(newAudioUri.substr(FDHEAD.size()).c_str());
+    if (newAudioUri.find(SystemSoundManagerUtils::FDHEAD) != std::string::npos) {
+        int32_t fd = atoi(newAudioUri.substr(SystemSoundManagerUtils::FDHEAD.size()).c_str());
         if (fd > 0) {
             fdsan_close_with_tag(fd, FD_SYSTEM_SOUND_AUDIO_URI_TAG);
         }
     }
-    if (newHapticUri.find(FDHEAD) != std::string::npos) {
-        int32_t fd = atoi(newHapticUri.substr(FDHEAD.size()).c_str());
+    if (newHapticUri.find(SystemSoundManagerUtils::FDHEAD) != std::string::npos) {
+        int32_t fd = atoi(newHapticUri.substr(SystemSoundManagerUtils::FDHEAD.size()).c_str());
         if (fd > 0) {
             fdsan_close_with_tag(fd, FD_SYSTEM_SOUND_HAPTICS_URI_TAG);
         }

@@ -63,11 +63,8 @@ private:
         AudioStandard::StreamUsage usage = AudioStandard::StreamUsage::STREAM_USAGE_VOICE_RINGTONE);
     bool NeedToVibrate(const ToneHapticsSettings &settings);
     int32_t StartForNoRing(const HapticStartupMode startupMode = HapticStartupMode::DEFAULT);
-    std::string GetHapticUriInHapticDir(const std::string &audioUri, const std::string &ringtonePath,
-        const std::string& hapticsPath);
     std::string GetHapticUriInHapticDir(const std::string &audioUri);
     std::string GetHapticUriInAudioDir(const std::string &audioUri);
-    bool IsFileExisting(const std::string &fileUri);
     ToneHapticsType ConvertToToneHapticsType(RingtoneType type);
     HapticsMode ConvertToHapticsMode(ToneHapticsMode toneHapticsMode);
     ToneHapticsSettings GetHapticSettings(std::string &audioUri, bool &muteHaptics);
