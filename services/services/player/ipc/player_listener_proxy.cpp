@@ -28,12 +28,12 @@ namespace Media {
 PlayerListenerProxy::PlayerListenerProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardPlayerListener>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 PlayerListenerProxy::~PlayerListenerProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void PlayerListenerProxy::OnError(int32_t errorCode, const std::string &errorMsg)
@@ -80,11 +80,11 @@ void PlayerListenerProxy::OnInfo(PlayerOnInfoType type, int32_t extra, const For
     data.WriteInt32(extra);
     MediaParcel::Marshalling(data, infoBody);
     std::string info = infoBody.Stringify();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " send on info type: %{public}d extra %{public}d, format %{public}s",
-            FAKE_POINTER(this), type, extra, info.c_str());
+    MEDIA_LOGD("%{public}" PRIu64 " send on info type: %{public}d extra %{public}d, format %{public}s",
+            uniqueId_, type, extra, info.c_str());
     int error = SendRequest(PlayerListenerMsg::ON_INFO, data, reply, option);
-    CHECK_AND_RETURN_LOG(error == MSERR_OK, "0x%{public}06" PRIXPTR " on info failed, error: %{public}d",
-        FAKE_POINTER(this), error);
+    CHECK_AND_RETURN_LOG(error == MSERR_OK, "%{public}" PRIu64 " on info failed, error: %{public}d",
+        uniqueId_, error);
 }
 
 void PlayerListenerProxy::SetFreezeFlag(bool isFrozen)
@@ -99,12 +99,12 @@ void PlayerListenerProxy::SetInterruptListenerFlag(bool isRegistered)
 
 PlayerListenerCallback::PlayerListenerCallback(const sptr<IStandardPlayerListener> &listener) : listener_(listener)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 PlayerListenerCallback::~PlayerListenerCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void PlayerListenerCallback::OnError(int32_t errorCode, const std::string &errorMsg)

@@ -85,7 +85,7 @@ AVPlayerImpl::AVPlayerImpl()
 
     playerCb_ = std::make_shared<AVPlayerCallback>(this);
     (void)player_->SetPlayerCallback(playerCb_);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Constructor success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Constructor success", uniqueId_);
 }
 
 int64_t AVPlayerImpl::GetImplPtr()
@@ -123,7 +123,7 @@ void AVPlayerImpl::SetUrl(optional_view<string> url)
     }
     MEDIA_LOGD("SetUrl url: %{private}s", url_.c_str());
     SetSource(url_);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " SetUrl Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " SetUrl Out", uniqueId_);
 }
 
 optional<ohos::multimedia::audio::AudioEffectMode> AVPlayerImpl::GetAudioEffectMode()
@@ -211,8 +211,8 @@ string AVPlayerImpl::GetState()
     MEDIA_LOGD("TaiheGetState In");
 
     std::string curState = GetCurrentState();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheGetState curState: %{public}s ",
-        FAKE_POINTER(this), curState.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheGetState curState: %{public}s ",
+        uniqueId_, curState.c_str());
     MEDIA_LOGD("TaiheGetState Out");
     return curState;
 }
@@ -247,8 +247,8 @@ int32_t AVPlayerImpl::GetCurrentTime()
     }
     std::string curState = GetCurrentState();
     if (currentTime != -1) {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheGetCurrentTime Out, state %{public}s, time: %{public}d",
-            FAKE_POINTER(this), curState.c_str(), currentTime);
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheGetCurrentTime Out, state %{public}s, time: %{public}d",
+            uniqueId_, curState.c_str(), currentTime);
     }
     return currentTime;
 }
@@ -561,7 +561,7 @@ void AVPlayerImpl::SetSurface(const std::string &surfaceStr)
     }
 
     auto task = std::make_shared<TaskHandler<void>>([this, surface]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " SetSurface Task", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " SetSurface Task", uniqueId_);
         if (player_ != nullptr) {
             (void)player_->SetVideoSurface(surface);
         }
@@ -609,7 +609,7 @@ void AVPlayerImpl::SetSurfaceId(optional_view<string> surfaceId)
         surface_ = std::string(surfaceId.value());
     }
     SetSurface(surface_);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSetSurfaceID Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheSetSurfaceID Out", uniqueId_);
     return;
 }
 
@@ -647,7 +647,7 @@ void AVPlayerImpl::SetLoop(bool loop)
         }
     });
     (void)taskQue_->EnqueueTask(task);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSetLoop Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheSetLoop Out", uniqueId_);
     return;
 }
 
@@ -737,15 +737,15 @@ void AVPlayerImpl::SetSpeed(PlaybackSpeed speed)
     }
 
     auto task = std::make_shared<TaskHandler<void>>([this, mode]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Speed Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Speed Task In", uniqueId_);
         if (player_ != nullptr) {
             (void)player_->SetPlaybackSpeed(static_cast<PlaybackRateMode>(mode));
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Speed Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Speed Task Out", uniqueId_);
     });
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSetSpeed EnqueueTask In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheSetSpeed EnqueueTask In", uniqueId_);
     (void)taskQue_->EnqueueTask(task);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSetSpeed Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheSetSpeed Out", uniqueId_);
     return;
 }
 
@@ -776,21 +776,21 @@ PlayerSeekMode AVPlayerImpl::TransferSeekMode(int32_t mode)
 void AVPlayerImpl::SeekEnqueueTask(AVPlayerImpl *taihePlayer, int32_t time, int32_t mode)
 {
     auto task = std::make_shared<TaskHandler<void>>([taihePlayer, time, mode]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSeek Task In", FAKE_POINTER(taihePlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheSeek Task In", taihePlayer->uniqueId_);
         if (taihePlayer->player_ != nullptr) {
             (void)taihePlayer->player_->Seek(time, taihePlayer->TransferSeekMode(mode));
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSeek Task Out", FAKE_POINTER(taihePlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheSeek Task Out", taihePlayer->uniqueId_);
     });
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSeek EnqueueTask In", FAKE_POINTER(taihePlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheSeek EnqueueTask In", taihePlayer->uniqueId_);
     (void)taihePlayer->taskQue_->EnqueueTask(task);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSeek Out", FAKE_POINTER(taihePlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheSeek Out", taihePlayer->uniqueId_);
 }
 
 void AVPlayerImpl::SeekToDefaultPositionEnqueueTask(AVPlayerImpl *taihePlayer)
 {
     auto task = std::make_shared<TaskHandler<void>>([taihePlayer]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSeekToDefaultPosition Task In", FAKE_POINTER(taihePlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheSeekToDefaultPosition Task In", taihePlayer->uniqueId_);
         CHECK_AND_RETURN_LOG(taihePlayer->player_ != nullptr, "player is nullptr");
         std::vector<Plugins::SeekRange> ranges;
         int64_t time = 0;
@@ -803,11 +803,11 @@ void AVPlayerImpl::SeekToDefaultPositionEnqueueTask(AVPlayerImpl *taihePlayer)
         }
         (void)taihePlayer->player_->Seek(time, taihePlayer->TransferSeekMode(SEEK_PREVIOUS_SYNC));
         (void)taihePlayer->player_->SeekToDefaultPosition();
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSeekToDefaultPosition Task Out", FAKE_POINTER(taihePlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheSeekToDefaultPosition Task Out", taihePlayer->uniqueId_);
     });
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSeekToDefaultPosition EnqueueTask In", FAKE_POINTER(taihePlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheSeekToDefaultPosition EnqueueTask In", taihePlayer->uniqueId_);
     (void)taihePlayer->taskQue_->EnqueueTask(task);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSeekToDefaultPosition EnqueueTask Out", FAKE_POINTER(taihePlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheSeekToDefaultPosition EnqueueTask Out", taihePlayer->uniqueId_);
 }
 
 void AVPlayerImpl::Seek(int32_t timeMs, optional_view<SeekMode> mode)
@@ -910,7 +910,7 @@ bool AVPlayerImpl::IsSeekContinuousSupported()
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::GetTrackDescriptionTask(const std::unique_ptr<AVPlayerContext> &Ctx)
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this, &trackInfo = Ctx->trackInfoVec_]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " GetTrackDescription Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " GetTrackDescription Task In", uniqueId_);
         std::unique_lock<std::mutex> lock(taskMutex_);
         trackInfo.clear();
         if (IsControllable()) {
@@ -921,7 +921,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::GetTrackDescriptionTask(cons
             return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
                            "current state unsupport get track description");
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " GetTrackDescription Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " GetTrackDescription Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task);
@@ -933,9 +933,9 @@ array<map<string, MediaDescriptionValue>> AVPlayerImpl::GetTrackDescriptionSync(
     MediaTrace trace("AVPlayer::get trackDescription");
     MEDIA_LOGI("GetTrackDescription In");
     std::unique_ptr<AVPlayerContext> context = std::make_unique<AVPlayerContext>();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " GetTrackDescription EnqueueTask In", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " GetTrackDescription EnqueueTask In", uniqueId_);
     context->asyncTask = GetTrackDescriptionTask(context);
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " GetTrackDescription EnqueueTask Out", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " GetTrackDescription EnqueueTask Out", uniqueId_);
     auto result = context->asyncTask->GetResult();
     std::vector<map<string, MediaDescriptionValue>> tdResult;
     if (!result.HasResult()) {
@@ -995,7 +995,7 @@ bool AVPlayerImpl::CheckSupportPlaybackCommandSync(::ohos::multimedia::media::Pl
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::StopTask()
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Stop Task In", uniqueId_);
         std::unique_lock<std::mutex> lock(taskMutex_);
         if (IsControllable()) {
             int32_t ret = player_->Stop();
@@ -1012,7 +1012,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::StopTask()
                 "current state is not prepared/playing/paused/completed, unsupport stop operation");
         }
 
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Stop Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task);
@@ -1327,15 +1327,15 @@ void AVPlayerImpl::SelectTrackSync(int32_t index, optional_view<SwitchMode> mode
     HandleSelectTrack(index, mode);
 
     auto task = std::make_shared<TaskHandler<void>>([this, index = index_, mode = mode_]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSelectTrack Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheSelectTrack Task In", uniqueId_);
         if (player_ != nullptr) {
             (void)player_->SelectTrack(index, TransferSwitchMode(mode));
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSelectTrack Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheSelectTrack Task Out", uniqueId_);
     });
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSelectTrack EnqueueTask In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheSelectTrack EnqueueTask In", uniqueId_);
     (void)taskQue_->EnqueueTask(task);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSelectTrack Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheSelectTrack Out", uniqueId_);
     MEDIA_LOGI("SelectTrack Out");
 }
 
@@ -1522,12 +1522,12 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::GetTrackSelectionFilterTask(
                                                                             &promiseCtx)
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this, &trackFilter = promiseCtx->trackFilter_]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " GetTrackSelectionFilterTask Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " GetTrackSelectionFilterTask Task In", uniqueId_);
         std::unique_lock<std::mutex> lock(taskMutex_);
         auto state = GetCurrentState();
         if (state != AVPlayerState::STATE_RELEASED) {
             (void)player_->GetTrackSelectionFilter(trackFilter);
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " GetTrackSelectionFilterTask Task Out", FAKE_POINTER(this));
+            MEDIA_LOGI("%{public}" PRIu64 " GetTrackSelectionFilterTask Task Out", uniqueId_);
             return TaskRet(MSERR_EXT_API9_OK, "Success");
         } else {
             return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
@@ -1555,8 +1555,8 @@ int32_t AVPlayerImpl::GetPlaybackPosition()
     }
     (void)player_->GetPlaybackPosition(playbackPosition);
     if (playbackPosition != 0) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " JsGetPlaybackPosition Out, state %{public}s, time: %{public}d",
-            FAKE_POINTER(this), curState.c_str(), playbackPosition);
+        MEDIA_LOGD("%{public}" PRIu64 " JsGetPlaybackPosition Out, state %{public}s, time: %{public}d",
+            uniqueId_, curState.c_str(), playbackPosition);
     }
     return playbackPosition;
 }
@@ -1577,8 +1577,8 @@ int64_t AVPlayerImpl::GetCurrentPresentationTimestamp()
     }
     (void)player_->GetCurrentPresentationTimestamp(currentPresentation);
     if (currentPresentation != 0) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " JsGettCurrentPresentationTimestamp Out, time: (%{public}" PRIu64 ")",
-            FAKE_POINTER(this), currentPresentation);
+        MEDIA_LOGD("%{public}" PRIu64 " JsGettCurrentPresentationTimestamp Out, time: (%{public}" PRIu64 ")",
+            uniqueId_, currentPresentation);
     }
     return currentPresentation;
 }
@@ -1597,15 +1597,15 @@ void AVPlayerImpl::SetBitrate(int32_t bitrate)
         return;
     }
     auto task = std::make_shared<TaskHandler<void>>([this, bitrate]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " SelectBitrate Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " SelectBitrate Task In", uniqueId_);
         if (player_ != nullptr) {
             player_->SelectBitRate(static_cast<uint32_t>(bitrate));
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " SelectBitrate Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " SelectBitrate Task Out", uniqueId_);
     });
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " SelectBitrate EnqueueTask In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " SelectBitrate EnqueueTask In", uniqueId_);
     (void)taskQue_->EnqueueTask(task);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " SelectBitrate Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " SelectBitrate Out", uniqueId_);
 }
 
 void AVPlayerImpl::SetPlaybackRate(double rate)
@@ -1631,17 +1631,17 @@ void AVPlayerImpl::SetPlaybackRate(double rate)
     }
 
     auto task = std::make_shared<TaskHandler<void>>([this, rate]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSetRate Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheSetRate Task In", uniqueId_);
         if (player_ != nullptr) {
             (void)player_->SetPlaybackRate(static_cast<float>(rate));
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSetRate Task OUT", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheSetRate Task OUT", uniqueId_);
     });
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSetRate EnqueueTask In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheSetRate EnqueueTask In", uniqueId_);
     if (player_ != nullptr) {
         (void)taskQue_->EnqueueTask(task);
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheSetRate Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheSetRate Out", uniqueId_);
     return;
 }
 
@@ -1659,7 +1659,7 @@ double AVPlayerImpl::GetPlaybackRateSync()
     float rate = RATE_DEFAULT_VALUE;
     int32_t ret = player_->GetPlaybackRate(rate);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, emptyRate, "failed to GetPlaybackRate");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheGetRate Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheGetRate Out", uniqueId_);
     return static_cast<double>(rate);
 }
 
@@ -1749,10 +1749,10 @@ void AVPlayerImpl::SetPlaybackRangeSync(int32_t startTimeMs, int32_t endTimeMs,
         set_business_error(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "unsupport set playback range operation in list mode");
     } else {
         promiseCtx->asyncTask = EqueueSetPlayRangeTask(startTimeMs, endTimeMs, modeTmp);
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " taiheSetPlaybackRange EnqueueTask Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " taiheSetPlaybackRange EnqueueTask Out", uniqueId_);
     }
     promiseCtx->CheckTaskResult();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " taiheSetPlaybackRange Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " taiheSetPlaybackRange Out", uniqueId_);
 }
 
 #ifdef SUPPORT_AVPLAYER_DRM
@@ -1811,7 +1811,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::EqueueSetPlayRangeTask(int32
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this, start, end, mode]() {
         std::unique_lock<std::mutex> lock(taskMutex_);
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " taiheSetPlaybackRange Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " taiheSetPlaybackRange Task In", uniqueId_);
         if (player_ != nullptr) {
             auto ret = player_->SetPlayRangeWithMode(start, end, TransferSeekMode(mode));
             if (ret != MSERR_OK) {
@@ -1819,7 +1819,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::EqueueSetPlayRangeTask(int32
                 return TaskRet(errCode, "failed to setPlaybackRange");
             }
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " taiheSetPlaybackRange Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " taiheSetPlaybackRange Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task);
@@ -2232,9 +2232,9 @@ uintptr_t AVPlayerImpl::StopSync(uintptr_t cb)
         context->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is not prepared/playing/paused/completed, unsupport stop operation");
     } else {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop EnqueueTask In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheStop EnqueueTask In", uniqueId_);
         context->asyncTask = StopTask();
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop EnqueueTask Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheStop EnqueueTask Out", uniqueId_);
     }
     MEDIA_LOGI("Wait TaiheStop Task Start");
 
@@ -2246,7 +2246,7 @@ uintptr_t AVPlayerImpl::StopSync(uintptr_t cb)
     }).detach();
     
     MEDIA_LOGI("Wait TaiheStop Task End");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheStop Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheStop Out", uniqueId_);
     return reinterpret_cast<uintptr_t>(context->promise_);
 }
 
@@ -2266,7 +2266,7 @@ bool AVPlayerImpl::IsSystemApp()
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PlayTask()
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Play Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Play Task In", uniqueId_);
         std::unique_lock<std::mutex> lock(taskMutex_);
         auto state = GetCurrentState();
         if (state == AVPlayerState::STATE_PREPARED ||
@@ -2296,7 +2296,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PlayTask()
                 "current state is not prepared/paused/completed, unsupport play operation");
         }
 
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Play Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Play Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task);
@@ -2332,7 +2332,7 @@ uintptr_t AVPlayerImpl::PlaySync(uintptr_t cb)
     } else {
         context->asyncTask = PlayTask();
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePlay EnqueueTask In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaihePlay EnqueueTask In", uniqueId_);
     context->ConfigContextEnv(cb);
     
     std::thread([context]() {
@@ -2340,7 +2340,7 @@ uintptr_t AVPlayerImpl::PlaySync(uintptr_t cb)
         context->CompleteCallback();
     }).detach();
     
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePlay Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaihePlay Out", uniqueId_);
     return reinterpret_cast<uintptr_t>(context->promise_);
 }
 
@@ -2368,7 +2368,7 @@ void AVPlayerImpl::ResetUserParameters()
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::ResetTask()
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Reset Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Reset Task In", uniqueId_);
         PauseListenCurrentResource(); // Pause event listening for the current resource
         ResetUserParameters();
         {
@@ -2389,7 +2389,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::ResetTask()
                 stateChangeCond_.wait(lock, [this]() { return stopWait_.load() || avplayerExit_; });
             }
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Reset Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Reset Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task, true); // CancelNotExecutedTask
@@ -2419,9 +2419,9 @@ uintptr_t AVPlayerImpl::ResetSync(uintptr_t cb)
         context->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is released, unsupport reset operation");
     } else {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheReset EnqueueTask In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheReset EnqueueTask In", uniqueId_);
         context->asyncTask = ResetTask();
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheReset EnqueueTask Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " TaiheReset EnqueueTask Out", uniqueId_);
         if (dataSrcCb_ != nullptr) {
             dataSrcCb_->ClearCallbackReference();
             dataSrcCb_ = nullptr;
@@ -2435,13 +2435,13 @@ uintptr_t AVPlayerImpl::ResetSync(uintptr_t cb)
         context->CompleteCallback();
     }).detach();
     
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheReset Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheReset Out", uniqueId_);
     return reinterpret_cast<uintptr_t>(context->promise_);
 }
 
 void AVPlayerImpl::StopTaskQue()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " StopTaskQue In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " StopTaskQue In", uniqueId_);
     {
         std::unique_lock<std::mutex> lock(taskMutex_);
         avplayerExit_ = true;
@@ -2451,7 +2451,7 @@ void AVPlayerImpl::StopTaskQue()
     std::unique_lock<std::mutex> lock(mutex_);
     taskQueStoped_ = true;
     stopTaskQueCond_.notify_all();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " StopTaskQue Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " StopTaskQue Out", uniqueId_);
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::ReleaseTask()
@@ -2459,7 +2459,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::ReleaseTask()
     std::shared_ptr<TaskHandler<TaskRet>> task = nullptr;
     if (!isReleased_.load()) {
         task = std::make_shared<TaskHandler<TaskRet>>([this]() {
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " Release Task In", FAKE_POINTER(this));
+            MEDIA_LOGI("%{public}" PRIu64 " Release Task In", uniqueId_);
             PauseListenCurrentResource(); // Pause event listening for the current resource
             ResetUserParameters();
 
@@ -2474,7 +2474,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::ReleaseTask()
             if (playerCb_ != nullptr) {
                 playerCb_->Release();
             }
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " Release Task Out", FAKE_POINTER(this));
+            MEDIA_LOGI("%{public}" PRIu64 " Release Task Out", uniqueId_);
             std::thread([this] () -> void { StopTaskQue(); }).detach();
             return TaskRet(MSERR_EXT_API9_OK, "Success");
         });
@@ -2482,7 +2482,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::ReleaseTask()
         isReleased_.store(true);
         (void)taskQue_->EnqueueTask(task, true); // CancelNotExecutedTask
         if (taskQue_->IsTaskExecuting()) {
-            MEDIA_LOGW("0x%{public}06" PRIXPTR " Cancel Executing Task, ReleaseTask Report Error", FAKE_POINTER(this));
+            MEDIA_LOGW("%{public}" PRIu64 " Cancel Executing Task, ReleaseTask Report Error", uniqueId_);
             NotifyState(PlayerStates::PLAYER_STATE_ERROR);
         }
     }
@@ -2506,9 +2506,9 @@ uintptr_t AVPlayerImpl::ReleaseSync(uintptr_t cb)
     MEDIA_LOGI("TaiheRelease In");
     std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheRelease EnqueueTask In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheRelease EnqueueTask In", uniqueId_);
     context->asyncTask = ReleaseTask();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheRelease EnqueueTask Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheRelease EnqueueTask Out", uniqueId_);
     if (dataSrcCb_ != nullptr) {
         dataSrcCb_->ClearCallbackReference();
         dataSrcCb_ = nullptr;
@@ -2519,14 +2519,14 @@ uintptr_t AVPlayerImpl::ReleaseSync(uintptr_t cb)
         context->CheckTaskResult();
         context->CompleteCallback();
     }).detach();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheRelease Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheRelease Out", uniqueId_);
     return reinterpret_cast<uintptr_t>(context->promise_);
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PauseTask()
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Pause Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Pause Task In", uniqueId_);
         std::unique_lock<std::mutex> lock(taskMutex_);
         auto state = GetCurrentState();
         if (state == AVPlayerState::STATE_PLAYING) {
@@ -2544,7 +2544,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PauseTask()
                 "current state is not playing, unsupport pause operation");
         }
 
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Pause Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Pause Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task);
@@ -2572,9 +2572,9 @@ uintptr_t AVPlayerImpl::PauseSync(uintptr_t cb)
         context->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is not playing, unsupport pause operation");
     } else {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePause EnqueueTask In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " TaihePause EnqueueTask In", uniqueId_);
         context->asyncTask = PauseTask();
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePause EnqueueTask Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " TaihePause EnqueueTask Out", uniqueId_);
     }
     context->ConfigContextEnv(cb);
 
@@ -2583,14 +2583,14 @@ uintptr_t AVPlayerImpl::PauseSync(uintptr_t cb)
         context->CompleteCallback();
     }).detach();
     
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePause Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaihePause Out", uniqueId_);
     return reinterpret_cast<uintptr_t>(context->promise_);
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PrepareTask()
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Prepare Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Prepare Task In", uniqueId_);
         std::unique_lock<std::mutex> lock(taskMutex_);
         auto state = GetCurrentState();
         if (state == AVPlayerState::STATE_INITIALIZED ||
@@ -2614,7 +2614,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerImpl::PrepareTask()
             return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
                 "current state is not stopped or initialized, unsupport prepare operation");
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Prepare Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Prepare Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task);
@@ -2653,9 +2653,9 @@ uintptr_t AVPlayerImpl::PrepareSync(uintptr_t cb)
             "In list playback mode, StreamUsage only supports STREAM_USAGE_MUSIC, STREAM_USAGE_MOVIE,"
             "STREAM_USAGE_GAME, or STREAM_USAGE_AUDIOBOOK.");
     } else {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePrepare EnqueueTask In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " TaihePrepare EnqueueTask In", uniqueId_);
         context->asyncTask = PrepareTask();
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePrepare EnqueueTask Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " TaihePrepare EnqueueTask Out", uniqueId_);
     }
     context->ConfigContextEnv(cb);
     
@@ -2664,7 +2664,7 @@ uintptr_t AVPlayerImpl::PrepareSync(uintptr_t cb)
         context->CompleteCallback();
     }).detach();
   
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaihePrepare Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaihePrepare Out", uniqueId_);
     return reinterpret_cast<uintptr_t>(context->promise_);
 }
 
@@ -2729,7 +2729,7 @@ void AVPlayerImpl::OnError(callback_view<void(uintptr_t)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference("error", autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnError callbackName: error success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnError callbackName: error success", uniqueId_);
     return;
 }
 
@@ -2748,8 +2748,8 @@ void AVPlayerImpl::OnMediaKeySystemInfoUpdate(callback_view<void(array_view<Medi
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_DRM_INFO_UPDATE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR
-        " TaiheOnMediaKeySystemInfoUpdate callbackName: mediaKeySystemInfoUpdate success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64
+        " TaiheOnMediaKeySystemInfoUpdate callbackName: mediaKeySystemInfoUpdate success", uniqueId_);
     return;
 }
 
@@ -2767,7 +2767,7 @@ void AVPlayerImpl::OnStateChange(callback_view<void(string_view, ohos::multimedi
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_STATE_CHANGE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnStateChange callbackName: stateChange success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnStateChange callbackName: stateChange success", uniqueId_);
     return;
 }
 
@@ -2786,8 +2786,8 @@ void AVPlayerImpl::OnAudioInterrupt(callback_view<void(::ohos::multimedia::audio
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_AUDIO_INTERRUPT, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnAudioInterrupt callbackName: audioInterrupt success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnAudioInterrupt callbackName: audioInterrupt success",
+        uniqueId_);
     return;
 }
 void AVPlayerImpl::OnAudioOutputDeviceChangeWithInfo(callback_view<void(
@@ -2806,8 +2806,8 @@ void AVPlayerImpl::OnAudioOutputDeviceChangeWithInfo(callback_view<void(
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_AUDIO_DEVICE_CHANGE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR
-        " TaiheOnAudioOutputDeviceChangeWithInfo callbackName: audioOutputDeviceChange success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64
+        " TaiheOnAudioOutputDeviceChangeWithInfo callbackName: audioOutputDeviceChange success", uniqueId_);
     return;
 }
 
@@ -2825,7 +2825,7 @@ void AVPlayerImpl::OnEndOfStream(callback_view<void(uintptr_t)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_END_OF_STREAM, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnEndOfStream callbackName: endOfStream success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnEndOfStream callbackName: endOfStream success", uniqueId_);
     return;
 }
 
@@ -2844,8 +2844,8 @@ void AVPlayerImpl::OnStartRenderFrame(callback_view<void(uintptr_t)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_START_RENDER_FRAME, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnStartRenderFrame callbackName: startRenderFrame success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnStartRenderFrame callbackName: startRenderFrame success",
+        uniqueId_);
     return;
 }
 
@@ -2864,7 +2864,7 @@ void AVPlayerImpl::OnSeekDone(callback_view<void(int32_t)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_SEEK_DONE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnSeekDone callbackName: seekDone success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnSeekDone callbackName: seekDone success", uniqueId_);
     return;
 }
 
@@ -2883,8 +2883,8 @@ void AVPlayerImpl::OnDurationUpdate(callback_view<void(int32_t)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_DURATION_UPDATE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnDurationUpdate callbackName: durationUpdate success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnDurationUpdate callbackName: durationUpdate success",
+        uniqueId_);
     return;
 }
 
@@ -2903,7 +2903,7 @@ void AVPlayerImpl::OnTimeUpdate(callback_view<void(int32_t)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_TIME_UPDATE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnTimeUpdate callbackName: timeUpdate success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnTimeUpdate callbackName: timeUpdate success", uniqueId_);
     return;
 }
 
@@ -2922,7 +2922,7 @@ void AVPlayerImpl::OnVolumeChange(callback_view<void(double)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_VOLUME_CHANGE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnVolumeChange callbackName: volumeChange success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnVolumeChange callbackName: volumeChange success", uniqueId_);
     return;
 }
 
@@ -2941,7 +2941,7 @@ void AVPlayerImpl::OnSpeedDone(callback_view<void(int32_t)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_SPEED_DONE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnSpeedDone callbackName: speedDone success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnSpeedDone callbackName: speedDone success", uniqueId_);
     return;
 }
 
@@ -2960,7 +2960,7 @@ void AVPlayerImpl::OnBitrateDone(callback_view<void(int32_t)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_BITRATE_DONE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnBitrateDone callbackName: bitrateDone success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnBitrateDone callbackName: bitrateDone success", uniqueId_);
     return;
 }
 
@@ -2979,8 +2979,8 @@ void AVPlayerImpl::OnAvailableBitrates(callback_view<void(array_view<int32_t>)> 
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_AVAILABLE_BITRATES, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnAvailableBitrates callbackName: availableBitrates success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnAvailableBitrates callbackName: availableBitrates success",
+        uniqueId_);
     return;
 }
 void AVPlayerImpl::OnAmplitudeUpdate(callback_view<void(array_view<double>)> callback)
@@ -3002,8 +3002,8 @@ void AVPlayerImpl::OnAmplitudeUpdate(callback_view<void(array_view<double>)> cal
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_AMPLITUDE_UPDATE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnAmplitudeUpdate callbackName: amplitudeUpdate success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnAmplitudeUpdate callbackName: amplitudeUpdate success",
+        uniqueId_);
     return;
 }
 
@@ -3022,8 +3022,8 @@ void AVPlayerImpl::OnBufferingUpdate(callback_view<void(ohos::multimedia::media:
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_BUFFERING_UPDATE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnBufferingUpdate callbackName: bufferingUpdate success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnBufferingUpdate callbackName: bufferingUpdate success",
+        uniqueId_);
     return;
 }
 
@@ -3042,8 +3042,8 @@ void AVPlayerImpl::OnVideoSizeChange(callback_view<void(int32_t, int32_t)> callb
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_VIDEO_SIZE_CHANGE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnVideoSizeChange callbackName: videoSizeChange success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnVideoSizeChange callbackName: videoSizeChange success",
+        uniqueId_);
     return;
 }
 
@@ -3062,7 +3062,7 @@ void AVPlayerImpl::OnTrackChange(callback_view<void(int32_t, bool)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_TRACKCHANGE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnTrackChange callbackName: trackChange success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnTrackChange callbackName: trackChange success", uniqueId_);
     return;
 }
 
@@ -3081,8 +3081,8 @@ void AVPlayerImpl::OnSubtitleUpdate(callback_view<void(::ohos::multimedia::media
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_SUBTITLE_UPDATE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnSubtitleUpdate callbackName: subtitleUpdate success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnSubtitleUpdate callbackName: subtitleUpdate success",
+        uniqueId_);
     return;
 }
 
@@ -3102,8 +3102,8 @@ void AVPlayerImpl::OnPlaybackRateDone(callback_view<void(double)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_RATE_DONE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnPlaybackRateDone callbackName: playbackRateDone success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnPlaybackRateDone callbackName: playbackRateDone success",
+        uniqueId_);
     return;
 }
 
@@ -3122,8 +3122,8 @@ void AVPlayerImpl::OnSuperResolutionChanged(callback_view<void(bool)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_SUPER_RESOLUTION_CHANGED, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnSuperResolutionChanged callbackName: superResolutionChanged success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnSuperResolutionChanged callbackName: superResolutionChanged success",
+        uniqueId_);
     return;
 }
 
@@ -3143,8 +3143,8 @@ void AVPlayerImpl::OnTrackInfoUpdate(callback_view<void(array_view<map<string, M
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_TRACK_INFO_UPDATE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnTrackInfoUpdate callbackName: trackInfoUpdate success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnTrackInfoUpdate callbackName: trackInfoUpdate success",
+        uniqueId_);
     return;
 }
 
@@ -3175,8 +3175,8 @@ void AVPlayerImpl::OnSeiMessageReceived(array_view<int32_t> payloadTypes,
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_SEI_MESSAGE_INFO, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnSeiMessageReceived callbackName: seiMessageReceived success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnSeiMessageReceived callbackName: seiMessageReceived success",
+        uniqueId_);
     return;
 }
 
@@ -3197,8 +3197,8 @@ void AVPlayerImpl::OnMetricsEvent(callback_view<void(
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_METRICS, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR
-        " TaiheOnMetricsEvent callbackName: metricsEvent success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64
+        " TaiheOnMetricsEvent callbackName: metricsEvent success", uniqueId_);
     return;
 }
 
@@ -3546,13 +3546,13 @@ void AVPlayerImpl::OffSeiMessageReceived(optional_view<array<int32_t>> payloadTy
             std::vector<int32_t> payloadTypeVec(payloadTypes.value().begin(), payloadTypes.value().end());
             SeiMessageCallbackOff(callbackName, payloadTypeVec);
             ClearCallbackReference(callbackName);
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " OffSeiMessageReceived success", FAKE_POINTER(this));
+            MEDIA_LOGI("%{public}" PRIu64 " OffSeiMessageReceived success", uniqueId_);
             return;
         }
     } else {
         SeiMessageCallbackOff(callbackName, {});
         ClearCallbackReference(callbackName);
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " OffSeiMessageReceived success", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " OffSeiMessageReceived success", uniqueId_);
         return;
     }
 
@@ -3592,7 +3592,7 @@ void AVPlayerImpl::OnTimedMetaData(callback_view<void(
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_TIMED_META_DATA, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "TaiheOnTimedMetaData callbackName: timedMetaData success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "TaiheOnTimedMetaData callbackName: timedMetaData success", uniqueId_);
 }
 
 void AVPlayerImpl::OffTimedMetaData(optional_view<callback<void(
@@ -3724,7 +3724,7 @@ void AVPlayerImpl::NotifyState(OHOS::Media::PlayerStates state)
     std::lock_guard<std::mutex> lock(taskMutex_);
     if (state_ != state) {
         state_ = state;
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " notify %{public}s", FAKE_POINTER(this), GetCurrentState().c_str());
+        MEDIA_LOGI("%{public}" PRIu64 " notify %{public}s", uniqueId_, GetCurrentState().c_str());
         stopWait_ = true;
         stateChangeCond_.notify_all();
     }
@@ -3845,7 +3845,7 @@ void AVPlayerImpl::EnqueueNetworkTask(const std::string url)
             stateChangeCond_.wait(lock, [this]() {
                 return stopWait_.load() || avplayerExit_;
             });
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " Set source network out", FAKE_POINTER(this));
+            MEDIA_LOGI("%{public}" PRIu64 " Set source network out", uniqueId_);
         }
     });
     (void)taskQue_->EnqueueTask(task);
@@ -4138,8 +4138,8 @@ void AVPlayerImpl::OnPlaybackContentChanged(callback_view<void(string_view data)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SaveCallbackReference(AVPlayerEvent::EVENT_PLAYBACK_CONTENT_CHANGE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnPlaybackContentChanged callbackName: playbackContentChange success",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnPlaybackContentChanged callbackName: playbackContentChange success",
+        uniqueId_);
 }
 
 void AVPlayerImpl::OffPlaybackContentChanged(optional_view<callback<void(string_view data)>> callback)

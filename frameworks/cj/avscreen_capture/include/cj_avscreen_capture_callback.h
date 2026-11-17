@@ -48,6 +48,7 @@ protected:
         (void)isReady;
     }
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::mutex mutex_;
     std::function<void(AVScreenCaptureStateCode)> onstatechangefunc;
     std::function<void(int32_t, const char *)> onerrorfunc;

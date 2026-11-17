@@ -19,6 +19,7 @@
 #include "i_standard_media_data_source.h"
 #include "media_death_recipient.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -33,6 +34,7 @@ public:
     int32_t GetSize(int64_t &size) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     class BufferCache;
     std::unique_ptr<BufferCache> BufferCache_;
     std::shared_ptr<IMediaDataSource> dataSrc_ = nullptr;

@@ -126,13 +126,13 @@ AVMetadataHelperCallback::AVMetadataHelperCallback(napi_env env, AVMetadataHelpe
 {
     onInfoFuncs_[HELPER_INFO_TYPE_STATE_CHANGE] =
         [this](const int32_t extra, const Format &infoBody) { OnStateChangeCb(extra, infoBody); };
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 AVMetadataHelperCallback::~AVMetadataHelperCallback()
 {
     helper_ = nullptr;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void AVMetadataHelperCallback::setHelper(const std::shared_ptr<AVMetadataHelper> &helper)

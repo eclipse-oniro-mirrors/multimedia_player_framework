@@ -21,6 +21,7 @@
 #include <chrono>
 #include "task_queue.h"
 #include "app_state_listener.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -48,6 +49,7 @@ public:
     void HandleOnRemoteDied(const wptr<IRemoteObject> &object);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     struct AppPlayerInfo {
         std::vector<MemManageRecall> memRecallStructVec;
         int32_t appState;

@@ -44,13 +44,13 @@ InCallObserver &InCallObserver::GetInstance()
 InCallObserver::InCallObserver()
 {
     Init();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 InCallObserver::~InCallObserver()
 {
     UnRegisterObserver();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 bool InCallObserver::IsInCall(bool refreshState)
@@ -74,7 +74,7 @@ bool InCallObserver::RegisterInCallObserverCallBack(std::weak_ptr<InCallObserver
             static_cast<int32_t>(inCallObserverCallBacks_.size()));
         return true;
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "InCallObserver CallBack is null", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "InCallObserver CallBack is null", uniqueId_);
     return false;
 }
 
@@ -87,7 +87,7 @@ void InCallObserver::UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserv
     for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end();) {
         auto iterCallback = iter->lock();
         if (iterCallback == unregisterCallBack || iterCallback == nullptr) {
-            MEDIA_LOGD("0x%{public}06" PRIXPTR "UnregisterInCallObserverCallBack", FAKE_POINTER(iterCallback.get()));
+            MEDIA_LOGD("%{public}" PRIu64 "UnregisterInCallObserverCallBack", iterCallback->uniqueId_);
             iter = inCallObserverCallBacks_.erase(iter);
         } else {
             iter++;
@@ -109,7 +109,7 @@ bool InCallObserver::OnCallStateUpdated(bool inCall)
     bool ret = true;
     for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end(); iter++) {
         auto callbackPtr = iter->lock();
-        MEDIA_LOGD("0x%{public}06" PRIXPTR "OnCallStateUpdated", FAKE_POINTER(callbackPtr.get()));
+        MEDIA_LOGD("%{public}" PRIu64 "OnCallStateUpdated", callbackPtr->uniqueId_);
         if (callbackPtr) {
             ret &= callbackPtr->OnTelCallStateUpdated(inCall);
             MEDIA_LOGD("OnCallStateUpdated OnTelCallStateUpdated ret: %{public}d.", ret);
@@ -120,7 +120,7 @@ bool InCallObserver::OnCallStateUpdated(bool inCall)
 
 bool InCallObserver::Init()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " InCallObserver Init, Register Observer", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " InCallObserver Init, Register Observer", uniqueId_);
     UnRegisterObserver();
     RegisterObserver();
     return true;

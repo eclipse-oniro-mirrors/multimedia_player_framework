@@ -102,6 +102,7 @@ private:
     napi_env env_ = nullptr;
     std::shared_ptr<AVMediaSourceTmp> mediaSource_ {nullptr};
     std::shared_ptr<MediaSourceLoaderCallback> mediaSourceLoaderCb_ {nullptr};
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 } // Media
 } // OHOS

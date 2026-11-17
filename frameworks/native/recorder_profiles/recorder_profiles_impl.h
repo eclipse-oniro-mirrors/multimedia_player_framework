@@ -18,6 +18,7 @@
 #include <mutex>
 #include "nocopyable.h"
 #include "i_recorder_profiles_service.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -32,6 +33,7 @@ public:
     static RecorderProfiles& GetInstance();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<IRecorderProfilesService> recorderProfilesService_ = nullptr;
     RecorderProfilesImpl();
     int32_t Init();

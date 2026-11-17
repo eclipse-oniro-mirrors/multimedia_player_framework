@@ -19,6 +19,7 @@
 #include <mutex>
 #include "meta/format.h"
 #include "recorder_profiles_xml_parser.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -30,6 +31,7 @@ public:
     std::vector<RecorderProfilesData> GetCapabilityDataArray() const;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     bool isParsered_ = false;
     RecorderProfilesAbilitySingleton();
     bool ParseRecorderProfilesXml();

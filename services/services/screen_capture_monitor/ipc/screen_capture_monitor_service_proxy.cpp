@@ -27,12 +27,12 @@ namespace Media {
 ScreenCaptureMonitorServiceProxy::ScreenCaptureMonitorServiceProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardScreenCaptureMonitorService>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 ScreenCaptureMonitorServiceProxy::~ScreenCaptureMonitorServiceProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t ScreenCaptureMonitorServiceProxy::SetListenerObject(const sptr<IRemoteObject> &object)

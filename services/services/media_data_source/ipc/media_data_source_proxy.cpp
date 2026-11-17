@@ -69,12 +69,12 @@ private:
 MediaDataCallback::MediaDataCallback(const sptr<IStandardMediaDataSource> &ipcProxy)
     : callbackProxy_(ipcProxy)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 MediaDataCallback::~MediaDataCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 
@@ -111,12 +111,12 @@ int32_t MediaDataCallback::GetSize(int64_t &size)
 MediaDataSourceProxy::MediaDataSourceProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardMediaDataSource>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 MediaDataSourceProxy::~MediaDataSourceProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t MediaDataSourceProxy::ReadAt(const std::shared_ptr<AVSharedMemory> &mem, uint32_t length, int64_t pos,

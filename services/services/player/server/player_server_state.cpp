@@ -129,8 +129,8 @@ int32_t PlayerServer::BaseState::MessageSeekDone(int32_t extra)
 {
     int32_t ret = MSERR_OK;
     (void)server_.taskMgr_.MarkTaskDone("seek done");
-    MediaTrace::TraceEnd("PlayerServer::Seek", FAKE_POINTER(&server_));
-    MediaTrace::TraceEnd("PlayerServer::track", FAKE_POINTER(&server_));
+    MediaTrace::TraceEnd("PlayerServer::Seek", server_.instanceId_);
+    MediaTrace::TraceEnd("PlayerServer::track", server_.instanceId_);
     if (server_.disableNextSeekDone_ && extra == 0) {
         ret = MSERR_UNSUPPORT;
     }
@@ -142,28 +142,28 @@ int32_t PlayerServer::BaseState::MessageTrackDone(int32_t extra)
 {
     (void)extra;
     (void)server_.taskMgr_.MarkTaskDone("track done");
-    MediaTrace::TraceEnd("PlayerServer::track", FAKE_POINTER(&server_));
+    MediaTrace::TraceEnd("PlayerServer::track", server_.instanceId_);
     return MSERR_OK;
 }
 
 int32_t PlayerServer::BaseState::MessageTrackInfoUpdate()
 {
     (void)server_.taskMgr_.MarkTaskDone("addsubtitle done");
-    MediaTrace::TraceEnd("PlayerServer::AddSubSource", FAKE_POINTER(&server_));
+    MediaTrace::TraceEnd("PlayerServer::AddSubSource", server_.instanceId_);
     return MSERR_OK;
 }
 
 int32_t PlayerServer::BaseState::MessageSpeedDone()
 {
     (void)server_.taskMgr_.MarkTaskDone("speed done");
-    MediaTrace::TraceEnd("PlayerServer::SetPlaybackSpeed", FAKE_POINTER(&server_));
+    MediaTrace::TraceEnd("PlayerServer::SetPlaybackSpeed", server_.instanceId_);
     return MSERR_OK;
 }
 
 int32_t PlayerServer::BaseState::MessageRateDone()
 {
     (void)server_.taskMgr_.MarkTaskDone("rate done");
-    MediaTrace::TraceEnd("PlayerServer::SetPlaybackRate", FAKE_POINTER(&server_));
+    MediaTrace::TraceEnd("PlayerServer::SetPlaybackRate", server_.instanceId_);
     return MSERR_OK;
 }
 
@@ -173,12 +173,12 @@ int32_t PlayerServer::BaseState::MessageStateChange(int32_t extra)
         HandlePlaybackComplete(extra);
     } else {
         HandleStateChange(extra);
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Callback State change, currentState is %{public}s",
-            FAKE_POINTER(this), server_.GetStatusDescription(extra).c_str());
+        MEDIA_LOGI("%{public}" PRIu64 " Callback State change, currentState is %{public}s",
+            uniqueId_, server_.GetStatusDescription(extra).c_str());
     }
 
     if (extra == PLAYER_STOPPED && server_.disableStoppedCb_) {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Callback State change disable StoppedCb", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Callback State change disable StoppedCb", uniqueId_);
         server_.disableStoppedCb_ = false;
         return MSERR_UNSUPPORT;
     }
@@ -270,7 +270,7 @@ int32_t PlayerServer::PreparingState::Stop()
 void PlayerServer::PreparingState::HandleStateChange(int32_t newState)
 {
     if (newState == PLAYER_PREPARED || newState == PLAYER_STATE_ERROR) {
-        MediaTrace::TraceEnd("PlayerServer::PrepareAsync", FAKE_POINTER(&server_));
+        MediaTrace::TraceEnd("PlayerServer::PrepareAsync", server_.instanceId_);
         if (newState == PLAYER_STATE_ERROR) {
             server_.lastOpStatus_ = PLAYER_STATE_ERROR;
             server_.ChangeState(server_.initializedState_);
@@ -325,11 +325,11 @@ int32_t PlayerServer::PreparedState::SetPlayRangeWithMode(int64_t start, int64_t
 void PlayerServer::PreparedState::HandleStateChange(int32_t newState)
 {
     if (newState == PLAYER_STARTED) {
-        MediaTrace::TraceEnd("PlayerServer::Play", FAKE_POINTER(&server_));
+        MediaTrace::TraceEnd("PlayerServer::Play", server_.instanceId_);
         server_.ChangeState(server_.playingState_);
         (void)server_.taskMgr_.MarkTaskDone("prepared->started done");
     } else if (newState == PLAYER_STOPPED) {
-        MediaTrace::TraceEnd("PlayerServer::Stop", FAKE_POINTER(&server_));
+        MediaTrace::TraceEnd("PlayerServer::Stop", server_.instanceId_);
         server_.ChangeState(server_.stoppedState_);
         (void)server_.taskMgr_.MarkTaskDone("prepared->stopped done");
     } else if (newState == PLAYER_STATE_ERROR) {
@@ -413,11 +413,11 @@ int32_t PlayerServer::PlayingState::SeekContinous(int64_t mSeconds, int64_t batc
 void PlayerServer::PlayingState::HandleStateChange(int32_t newState)
 {
     if (newState == PLAYER_PAUSED) {
-        MediaTrace::TraceEnd("PlayerServer::Pause", FAKE_POINTER(&server_));
+        MediaTrace::TraceEnd("PlayerServer::Pause", server_.instanceId_);
         server_.ChangeState(server_.pausedState_);
         (void)server_.taskMgr_.MarkTaskDone("started->paused done");
     } else if (newState == PLAYER_STOPPED) {
-        MediaTrace::TraceEnd("PlayerServer::Stop", FAKE_POINTER(&server_));
+        MediaTrace::TraceEnd("PlayerServer::Stop", server_.instanceId_);
         server_.ChangeState(server_.stoppedState_);
         (void)server_.taskMgr_.MarkTaskDone("started->stopped done");
     }
@@ -524,11 +524,11 @@ int32_t PlayerServer::PausedState::SetPlayRangeWithMode(int64_t start, int64_t e
 void PlayerServer::PausedState::HandleStateChange(int32_t newState)
 {
     if (newState == PLAYER_STARTED) {
-        MediaTrace::TraceEnd("PlayerServer::Play", FAKE_POINTER(&server_));
+        MediaTrace::TraceEnd("PlayerServer::Play", server_.instanceId_);
         server_.ChangeState(server_.playingState_);
         (void)server_.taskMgr_.MarkTaskDone("paused->started done");
     } else if (newState == PLAYER_STOPPED) {
-        MediaTrace::TraceEnd("PlayerServer::Stop", FAKE_POINTER(&server_));
+        MediaTrace::TraceEnd("PlayerServer::Stop", server_.instanceId_);
         server_.ChangeState(server_.stoppedState_);
         (void)server_.taskMgr_.MarkTaskDone("paused->stopped done");
     }
@@ -620,11 +620,11 @@ int32_t PlayerServer::PlaybackCompletedState::UnFreeze()
 void PlayerServer::PlaybackCompletedState::HandleStateChange(int32_t newState)
 {
     if (newState == PLAYER_STARTED) {
-        MediaTrace::TraceEnd("PlayerServer::Play", FAKE_POINTER(&server_));
+        MediaTrace::TraceEnd("PlayerServer::Play", server_.instanceId_);
         server_.ChangeState(server_.playingState_);
         (void)server_.taskMgr_.MarkTaskDone("completed->started done");
     } else if (newState == PLAYER_STOPPED) {
-        MediaTrace::TraceEnd("PlayerServer::Stop", FAKE_POINTER(&server_));
+        MediaTrace::TraceEnd("PlayerServer::Stop", server_.instanceId_);
         server_.ChangeState(server_.stoppedState_);
         server_.lastOpStatus_ = PLAYER_STOPPED;
         (void)server_.taskMgr_.MarkTaskDone("completed->stopped done");

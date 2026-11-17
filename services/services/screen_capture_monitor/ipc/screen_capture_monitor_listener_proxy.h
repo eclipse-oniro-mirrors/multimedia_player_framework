@@ -20,6 +20,7 @@
 #include "media_death_recipient.h"
 #include "screen_capture_monitor.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -48,6 +49,7 @@ public:
     void OnScreenCaptureFinished(int32_t pid) override;
     void OnScreenCaptureDied() override;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<ScreenCaptureMonitorListenerProxy> delegator_;
 };
 }

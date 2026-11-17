@@ -25,12 +25,12 @@ namespace OHOS {
 namespace Media {
 ScreenCaptureListenerStub::ScreenCaptureListenerStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 ScreenCaptureListenerStub::~ScreenCaptureListenerStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t ScreenCaptureListenerStub::OnCaptureContentChangedStub(MessageParcel &data, MessageParcel &reply)
@@ -81,7 +81,7 @@ int32_t ScreenCaptureListenerStub::OnPrivacyProtectStub(MessageParcel &data, Mes
 int ScreenCaptureListenerStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
     MessageOption &option)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances OnRemoteRequest code:%{public}u", FAKE_POINTER(this), code);
+    MEDIA_LOGD("%{public}" PRIu64 " Instances OnRemoteRequest code:%{public}u", uniqueId_, code);
     auto remoteDescriptor = data.ReadInterfaceToken();
     if (ScreenCaptureListenerStub::GetDescriptor() != remoteDescriptor) {
         MEDIA_LOGE("Invalid descriptor");

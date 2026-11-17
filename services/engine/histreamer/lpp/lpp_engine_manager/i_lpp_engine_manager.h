@@ -28,6 +28,7 @@
 #include "osal/task/mutex.h"
 #include "common/log.h"
 #include "media_errors.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -49,6 +50,7 @@ public:
     void RemoveLppAudioInstance(const std::string &key);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     ILppEngineManager();
     ~ILppEngineManager();
     std::mutex audioMapMutex_;

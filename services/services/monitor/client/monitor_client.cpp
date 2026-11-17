@@ -80,7 +80,7 @@ bool MonitorClient::IsVaildProxy()
 
 int32_t MonitorClient::StartClick(MonitorClientObject *obj)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " StartClick", FAKE_POINTER(obj));
+    MEDIA_LOGI("%{public}" PRIu64 " StartClick", obj->uniqueId_);
     {
         std::lock_guard<std::mutex> lock(mutex_);
         CHECK_AND_RETURN_RET_LOG(objSet_.count(obj) == 0, MSERR_OK, "It has already been activated");
@@ -110,7 +110,7 @@ int32_t MonitorClient::StartClick(MonitorClientObject *obj)
 
 int32_t MonitorClient::StopClick(MonitorClientObject *obj)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " StopClick", FAKE_POINTER(obj));
+    MEDIA_LOGI("%{public}" PRIu64 " StopClick", obj->uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(objSet_.count(obj), MSERR_OK, "Not started");
 
@@ -149,7 +149,7 @@ void MonitorClient::ClickThread()
             CHECK_AND_RETURN_LOG(!clientDestroy_, "clientDestroy, Normal exit");
 
             if (objSet_.empty()) {
-                MEDIA_LOGI("0x%{public}06" PRIXPTR " objSet empty.", FAKE_POINTER(this));
+                MEDIA_LOGI("%{public}" PRIu64 " objSet empty.", uniqueId_);
                 break;
             }
             if (!isVaildProxy_) {
@@ -164,7 +164,7 @@ void MonitorClient::ClickThread()
 
     CHECK_AND_RETURN_LOG(IsVaildProxy(), "Proxy is invaild!");
     CHECK_AND_RETURN_LOG(monitorProxy_->DisableMonitor() == MSERR_OK, "failed to DisableMonitor");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " ClickThread End", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " ClickThread End", uniqueId_);
 }
 
 void MonitorClient::ClickThreadCtrl()

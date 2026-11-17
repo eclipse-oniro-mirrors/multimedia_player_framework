@@ -72,12 +72,12 @@ const int16_t MAX_TRACK_COUNT = 32767;
 AVMetadataHelperServiceProxy::AVMetadataHelperServiceProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardAVMetadataHelperService>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 AVMetadataHelperServiceProxy::~AVMetadataHelperServiceProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t AVMetadataHelperServiceProxy::DestroyStub()

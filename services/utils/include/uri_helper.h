@@ -23,6 +23,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -77,6 +78,7 @@ public:
     static bool IsFileUrl(const std::string &url);
     static bool StrToLong(const std::string_view& str, int64_t& value);
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     void FormatMeForUri(const std::string_view &uri) noexcept;
     void FormatMeForFd() noexcept;
     bool ParseFdUri(std::string_view uri);

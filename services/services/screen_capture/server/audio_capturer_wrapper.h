@@ -30,6 +30,7 @@
 #include "screen_capture.h"
 #include "screen_capture_server_base.h"
 #include "securec.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -147,6 +148,7 @@ public:
     }
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::weak_ptr<AudioCapturerWrapper> wrapper_;
 };
 } // namespace Media

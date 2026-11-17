@@ -18,6 +18,7 @@
 
 #include "i_standard_media_reply.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -33,6 +34,7 @@ public:
     sptr<IRemoteObject> WaitForAsyncSubSystemAbility(uint32_t timeoutMs);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::mutex asyncRemoteObjRecvMtx_;
     std::condition_variable asyncRemoteObjRecvCv_;
     bool cvWaitExitFlag_ = false;

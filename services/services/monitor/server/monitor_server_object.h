@@ -18,6 +18,7 @@
 
 #include <mutex>
 #include "refbase.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -40,6 +41,7 @@ protected:
 
     std::mutex monitorMutex_;
     bool alarmed_ = false;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 } // namespace Media
 } // namespace OHOS

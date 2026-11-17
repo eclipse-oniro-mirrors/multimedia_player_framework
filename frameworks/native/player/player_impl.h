@@ -22,6 +22,7 @@
 #include "i_player_service.h"
 #include "hitrace/tracechain.h"
 #include "common/fdsan_fd.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -202,6 +203,7 @@ public:
     void OnInfo(PlayerOnInfoType type, int32_t extra, const Format &infoBody);
     void OnError(int32_t errorCode, const std::string &errorMsg);
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<PlayerCallback> playerCb_;
     std::weak_ptr<PlayerImpl> player_;
     std::mutex playerImplCbMutex_;

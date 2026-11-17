@@ -72,7 +72,7 @@ LppAudioStreamerServer::LppAudioStreamerServer()
 
 LppAudioStreamerServer::~LppAudioStreamerServer()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t LppAudioStreamerServer::CreateStreamerEngine()

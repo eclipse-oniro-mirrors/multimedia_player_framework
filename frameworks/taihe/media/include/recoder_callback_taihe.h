@@ -18,6 +18,7 @@
 #include "recorder.h"
 #include "media_ani_common.h"
 #include "event_handler.h"
+#include "media_log.h"
 namespace ANI {
 namespace Media {
 using namespace OHOS::Media;
@@ -47,6 +48,7 @@ protected:
     void OnAudioCaptureChange(const OHOS::Media::AudioRecorderChangeInfo &audioRecorderChangeInfo) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     struct RecordTaiheCallback {
         std::weak_ptr<AutoRef> autoRef;
         std::string callbackName = "unknown";

@@ -21,6 +21,7 @@
 #include "media_ani_common.h"
 #include "loading_request.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace ANI {
 namespace Media {
@@ -58,6 +59,7 @@ public:
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::mutex mutex_;
     std::map<std::string, std::shared_ptr<AutoRef>> refMap_;
     std::shared_ptr<MediaDataSourceLoaderTaiheCallback> taiheCb_ = nullptr;

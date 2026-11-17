@@ -739,7 +739,7 @@ int32_t AVMetadataHelperImpl::Init()
 
 AVMetadataHelperImpl::AVMetadataHelperImpl()
 {
-    MEDIA_LOGD("AVMetadataHelperImpl:0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("AVMetadataHelperImpl:%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 AVMetadataHelperImpl::~AVMetadataHelperImpl()
@@ -748,13 +748,13 @@ AVMetadataHelperImpl::~AVMetadataHelperImpl()
         (void)MediaServiceFactory::GetInstance().DestroyAVMetadataHelperService(avMetadataHelperService_);
         avMetadataHelperService_ = nullptr;
     }
-    MEDIA_LOGD("AVMetadataHelperImpl:0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("AVMetadataHelperImpl:%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t AVMetadataHelperImpl::SetHelperCallback(const std::shared_ptr<HelperCallback> &callback)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("AVMetadataHelperImpl:0x%{public}06" PRIXPTR " SetHelperCallback in", FAKE_POINTER(this));
+    MEDIA_LOGD("AVMetadataHelperImpl:%{public}" PRIu64 " SetHelperCallback in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperService_ != nullptr, MSERR_SERVICE_DIED,
         "metadata helper service does not exist..");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, MSERR_INVALID_VAL, "callback is nullptr");
@@ -888,7 +888,7 @@ int32_t AVMetadataHelperImpl::SetSource(int32_t fd, int64_t offset, int64_t size
 int32_t AVMetadataHelperImpl::SetSource(const std::shared_ptr<IMediaDataSource> &dataSrc)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("AVMetadataHelperImpl:0x%{public}06" PRIXPTR " SetSource in(dataSrc)", FAKE_POINTER(this));
+    MEDIA_LOGD("AVMetadataHelperImpl:%{public}" PRIu64 " SetSource in(dataSrc)", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(avMetadataHelperService_ != nullptr, MSERR_NO_MEMORY,
         "avmetadatahelper service does not exist..");
     CHECK_AND_RETURN_RET_LOG(dataSrc != nullptr, MSERR_INVALID_VAL, "failed to create data source");
@@ -1219,12 +1219,12 @@ int32_t AVMetadataHelperImpl::GetFrameIndexByTime(uint64_t time, uint32_t &index
 void AVMetadataHelperImpl::Release()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Release", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Release", uniqueId_);
     CHECK_AND_RETURN_LOG(avMetadataHelperService_ != nullptr, "avmetadatahelper service does not exist.");
     avMetadataHelperService_->Release();
     (void)MediaServiceFactory::GetInstance().DestroyAVMetadataHelperService(avMetadataHelperService_);
     avMetadataHelperService_ = nullptr;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Release out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Release out", uniqueId_);
 }
 
 bool AVMetadataHelperImpl::IsFileUri(const std::string& uri)

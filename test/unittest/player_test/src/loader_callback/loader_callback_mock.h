@@ -18,6 +18,7 @@
 
 #include "loading_request.h"
 #include "task_queue.h"
+#include "media_log.h"
 namespace OHOS {
 namespace Media {
 
@@ -30,6 +31,7 @@ public:
     void Close(int64_t uuid);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::map<int64_t, std::shared_ptr<LoadingRequest>> requests_;
     FILE *file_ = nullptr;
     TaskQueue taskQue_;

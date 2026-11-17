@@ -20,6 +20,7 @@
 #include <memory>
 #include <queue>
 #include <surface.h>
+#include "media_log.h"
 
 namespace OHOS::Media {
 enum class SCBufferMessageType { EXIT, NOTIFY };
@@ -46,6 +47,7 @@ public:
     void SetCallback(const std::shared_ptr<ScreenCaptureCallBack> &screenCaptureCb);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     void NotifyThreadRun();
 
     std::mutex notifyMtx_;

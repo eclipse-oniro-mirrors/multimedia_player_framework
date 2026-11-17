@@ -33,12 +33,12 @@ const std::string CLASS_NAME = "LoadingRequest";
 thread_local napi_ref MediaSourceLoadingRequestNapi::constructor_ = nullptr;
 MediaSourceLoadingRequestNapi::MediaSourceLoadingRequestNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " ctor", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " ctor", uniqueId_);
 }
 
 MediaSourceLoadingRequestNapi::~MediaSourceLoadingRequestNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " dtor", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " dtor", uniqueId_);
 }
 
 napi_value MediaSourceLoadingRequestNapi::Init(napi_env env, napi_value exports)
@@ -103,7 +103,7 @@ napi_value MediaSourceLoadingRequestNapi::Constructor(napi_env env, napi_callbac
     }
 
     RequestContainer::GetInstance().Erase(requestId);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Constructor success", FAKE_POINTER(jsRequest));
+    MEDIA_LOGI("%{public}" PRIu64 " Constructor success", jsRequest->uniqueId_);
     return jsThis;
 }
 

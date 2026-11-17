@@ -25,6 +25,7 @@
 #include "transcoder.h"
 #include "pixel_map_napi.h"
 #include "buffer/avbuffer.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -292,6 +293,7 @@ public:
     ~MediaJsAVTransCoderConfig() = default;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<AVTransCoderConfig> value_ = nullptr;
 };
 

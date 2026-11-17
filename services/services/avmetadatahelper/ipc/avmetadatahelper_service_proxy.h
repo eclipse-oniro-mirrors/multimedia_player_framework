@@ -17,6 +17,7 @@
 #define AVMETADATAHELPER_SERVICE_PROXY_H
 
 #include "i_standard_avmetadatahelper_service.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -52,6 +53,7 @@ public:
     int32_t GetTimeByFrameIndex(uint32_t index, uint64_t &time) override;
     int32_t GetFrameIndexByTime(uint64_t time, uint32_t &index) override;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<AVMetadataHelperServiceProxy> delegator_;
 };
 } // namespace Media

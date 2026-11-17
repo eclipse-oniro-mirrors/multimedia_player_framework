@@ -27,6 +27,7 @@
 #include "audio_info.h"
 #include "audio_effect.h"
 #include "task_queue.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -89,6 +90,7 @@ public:
     std::shared_ptr<Player> GetPlayerInstance() const;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static napi_value Constructor(napi_env env, napi_callback_info info);
     static void Destructor(napi_env env, void *nativeObject, void *finalize);
     /**

@@ -28,12 +28,12 @@ using namespace Plugins;
 MediaSourceLoadingRequestCallback::MediaSourceLoadingRequestCallback(
     const sptr<IStandardMediaSourceLoadingRequest> &ipcProxy) : callbackProxy_(ipcProxy)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Callback Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Callback Instances create", uniqueId_);
 }
 
 MediaSourceLoadingRequestCallback::~MediaSourceLoadingRequestCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Callback Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Callback Instances destroy", uniqueId_);
 }
 
 int32_t MediaSourceLoadingRequestCallback::RespondData(int64_t uuid, int64_t offset,
@@ -68,12 +68,12 @@ void MediaSourceLoadingRequestCallback::Release()
 MediaSourceLoadingRequestProxy::MediaSourceLoadingRequestProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardMediaSourceLoadingRequest>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 MediaSourceLoadingRequestProxy::~MediaSourceLoadingRequestProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t MediaSourceLoadingRequestProxy::RespondData(int64_t uuid, int64_t offset,

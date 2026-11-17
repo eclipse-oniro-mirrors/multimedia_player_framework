@@ -27,12 +27,12 @@ namespace Media {
 DolbyPassthroughStub::DolbyPassthroughStub(IsAudioPassthrough callback, GetDolbyList getDolbyList)
     : callback_(callback), getDolbyList_(getDolbyList)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 DolbyPassthroughStub::~DolbyPassthroughStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int DolbyPassthroughStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,

@@ -87,13 +87,13 @@ std::shared_ptr<IPlayerService> PlayerServer::Create()
 
 PlayerServer::PlayerServer()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
-    instanceId_ = FAKE_POINTER(this);
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", instanceId_);
+
 }
 
 PlayerServer::~PlayerServer()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", instanceId_);
 }
 
 int32_t PlayerServer::Init()
@@ -123,8 +123,8 @@ int32_t PlayerServer::Init()
     apiVersion_ = GetApiInfo(appUid_, appName_);
 
     PlayerServerStateMachine::Init(idleState_);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create 0x%{public}06" PRIXPTR,
-        FAKE_POINTER(this), FAKE_POINTER(GetCurrState().get()));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create %{public}" PRIu64,
+        instanceId_, instanceId_);
 
     std::string bootState = system::GetParameter("bootevent.boot.completed", "false");
     isBootCompleted_.store(bootState == "true");
@@ -135,9 +135,9 @@ int32_t PlayerServer::Init()
         std::weak_ptr<PlayerServer> server = std::static_pointer_cast<PlayerServer>(shared_from_this());
         commonEventReceiver_ = std::make_shared<PlayerServerCommonEventReceiver>(server);
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Dump Info: lastOpStatus: %{public}s, lastErrMsg: %{public}s, "
+    MEDIA_LOGI("%{public}" PRIu64 "Dump Info: lastOpStatus: %{public}s, lastErrMsg: %{public}s, "
         "speedMode: %{public}d, looping: %{public}s, effectMode: %{public}d, leftVolume: %{public}f, "
-        "rightVolume: %{public}f", FAKE_POINTER(this), lastOpStatus_?"true":"false",
+        "rightVolume: %{public}f", instanceId_, lastOpStatus_?"true":"false",
         lastErrMsg_.c_str(), config_.speedMode, config_.looping?"true":"false", config_.effectMode,
         config_.leftVolume, config_.rightVolume);
     return MSERR_OK;
@@ -156,7 +156,7 @@ int32_t PlayerServer::SetSource(const std::string &url)
     std::lock_guard<std::mutex> lock(mutex_);
     MediaTrace trace("PlayerServer::SetSource url");
     CHECK_AND_RETURN_RET_LOG(!url.empty(), MSERR_INVALID_VAL, "url is empty");
-    MEDIA_LOGW("0x%{public}06" PRIXPTR " KPI-TRACE: PlayerServer SetSource in(url)", FAKE_POINTER(this));
+    MEDIA_LOGW("%{public}" PRIu64 " KPI-TRACE: PlayerServer SetSource in(url)", instanceId_);
     if (url.find("http") != std::string::npos) {
         int32_t permissionResult = MediaPermission::CheckNetWorkPermission(appUid_, appPid_, appTokenId_);
         if (permissionResult != Security::AccessToken::PERMISSION_GRANTED) {
@@ -312,7 +312,7 @@ int32_t PlayerServer::AddSubSource(const std::string &url)
     }
 
     MEDIA_LOGD("PlayerServer AddSubSource in(url).");
-    MediaTrace::TraceBegin("PlayerServer::AddSubSource", FAKE_POINTER(this));
+    MediaTrace::TraceBegin("PlayerServer::AddSubSource", instanceId_);
     (void)playerEngine_->AddSubSource(url);
 
     return MSERR_OK;
@@ -332,7 +332,7 @@ int32_t PlayerServer::AddSubSource(int32_t fd, int64_t offset, int64_t size)
     CHECK_AND_RETURN_RET_LOG(uriHelper->AccessCheck(UriHelper::URI_READ), MSERR_INVALID_VAL, "Failed to read the fd");
 
     MEDIA_LOGD("PlayerServer AddSubSource in(fd)");
-    MediaTrace::TraceBegin("PlayerServer::AddSubSource", FAKE_POINTER(this));
+    MediaTrace::TraceBegin("PlayerServer::AddSubSource", instanceId_);
     (void)playerEngine_->AddSubSource(uriHelper->FormattedUri());
     subUriHelpers_.emplace_back(uriHelper);
 
@@ -432,7 +432,7 @@ int32_t PlayerServer::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSee
         return MSERR_INVALID_OPERATION;
     }
     auto setPlayRangeTask = std::make_shared<TaskHandler<void>>([this, start, end, mode]() {
-        MediaTrace::TraceBegin("PlayerServer::SetPlayRange", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::SetPlayRange", instanceId_);
         auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
         (void)currState->SetPlayRangeWithMode(start, end, mode);
     });
@@ -447,7 +447,7 @@ int32_t PlayerServer::HandleSetPlayRange(int64_t start, int64_t end, PlayerSeekM
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_INVALID_OPERATION, "playerEngine_ is nullptr");
     int32_t ret = playerEngine_->SetPlayRangeWithMode(start, end, mode);
     taskMgr_.MarkTaskDone("HandleSetPlayRange done");
-    MediaTrace::TraceEnd("PlayerServer::SetPlayRange", FAKE_POINTER(this));
+    MediaTrace::TraceEnd("PlayerServer::SetPlayRange", instanceId_);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_OPERATION, "Engine SetPlayRangeWithMode Failed!");
     return MSERR_OK;
 }
@@ -478,7 +478,7 @@ int32_t PlayerServer::OnPrepare(bool sync)
     isInterruptNeeded_ = false;
     playerEngine_->SetInterruptState(false);
     auto preparedTask = std::make_shared<TaskHandler<int32_t>>([this]() {
-        MediaTrace::TraceBegin("PlayerServer::PrepareAsync", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::PrepareAsync", instanceId_);
 #ifdef SUPPORT_VIDEO
         {
             std::lock_guard<std::mutex> lock(surfaceMutex_);
@@ -528,7 +528,7 @@ int32_t PlayerServer::HandlePrepare()
         (void)playerEngine_->SetLooping(config_.looping);
     }
     if (config_.speedMode != SPEED_FORWARD_1_00_X) {
-        MediaTrace::TraceBegin("PlayerServer::SetPlaybackSpeed", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::SetPlaybackSpeed", instanceId_);
         auto rateTask = std::make_shared<TaskHandler<void>>([this]() {
             int ret = playerEngine_->SetPlaybackSpeed(config_.speedMode);
             CHECK_AND_RETURN_LOG(ret == MSERR_OK, "Engine SetPlaybackSpeed Failed!");
@@ -542,7 +542,7 @@ int32_t PlayerServer::HandlePrepare()
     }
 
     if (config_.effectMode != OHOS::AudioStandard::AudioEffectMode::EFFECT_DEFAULT) {
-        MediaTrace::TraceBegin("PlayerServer::SetAudioEffectMode", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::SetAudioEffectMode", instanceId_);
         auto effectTask = std::make_shared<TaskHandler<void>>([this]() {
             int ret = playerEngine_->SetAudioEffectMode(config_.effectMode);
             taskMgr_.MarkTaskDone("SetAudioEffectMode done");
@@ -583,7 +583,7 @@ int32_t PlayerServer::OnPlay()
     }
 
     auto playingTask = std::make_shared<TaskHandler<void>>([this]() {
-        MediaTrace::TraceBegin("PlayerServer::Play", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::Play", instanceId_);
         auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
         (void)currState->Play();
     });
@@ -624,7 +624,7 @@ int32_t PlayerServer::BackGroundChangeState(PlayerStates state, bool isBackGroun
 int32_t PlayerServer::Pause()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer Pause in", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " PlayerServer Pause in", instanceId_);
     if (lastOpStatus_ == PLAYER_PAUSED) {
         MEDIA_LOGE("Can not Pause, currentState is %{public}s", GetStatusDescription(lastOpStatus_).c_str());
         return MSERR_OK;
@@ -639,10 +639,10 @@ int32_t PlayerServer::Pause()
 int32_t PlayerServer::OnPause(bool isSystemOperation)
 {
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer OnPause in", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " PlayerServer OnPause in", instanceId_);
 
     auto pauseTask = std::make_shared<TaskHandler<void>>([this, isSystemOperation]() {
-        MediaTrace::TraceBegin("PlayerServer::Pause", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::Pause", instanceId_);
         auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
         (void)currState->Pause(isSystemOperation);
     });
@@ -684,7 +684,7 @@ int32_t PlayerServer::Freeze()
 int32_t PlayerServer::OnFreeze()
 {
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer OnFreeze in", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " PlayerServer OnFreeze in", instanceId_);
     auto freezeTask = std::make_shared<TaskHandler<void>>([this]() {
         MediaTrace Trace("PlayerServer::Freeze");
         MEDIA_LOGI("PlayerServer::OnFreeze start");
@@ -755,7 +755,7 @@ int32_t PlayerServer::UnFreeze()
 int32_t PlayerServer::OnUnFreeze()
 {
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer OnUnFreeze in", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " PlayerServer OnUnFreeze in", instanceId_);
     auto unFreezeTask = std::make_shared<TaskHandler<void>>([this]() {
         MediaTrace Trace("PlayerServer::UnFreeze");
         MEDIA_LOGI("PlayerServer::OnUnFreeze start");
@@ -803,7 +803,7 @@ int32_t PlayerServer::HandleLiteUnFreeze()
 int32_t PlayerServer::HandlePauseDemuxer()
 {
     MEDIA_LOGI("KPI-TRACE: PlayerServer HandlePauseDemuxer in");
-    MediaTrace::TraceBegin("PlayerServer::HandlePauseDemuxer", FAKE_POINTER(this));
+    MediaTrace::TraceBegin("PlayerServer::HandlePauseDemuxer", instanceId_);
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_INVALID_OPERATION, "playerEngine_ is nullptr");
     int32_t ret = playerEngine_->PauseDemuxer();
     taskMgr_.MarkTaskDone("PauseDemuxer done");
@@ -814,7 +814,7 @@ int32_t PlayerServer::HandlePauseDemuxer()
 int32_t PlayerServer::HandleResumeDemuxer()
 {
     MEDIA_LOGI("KPI-TRACE: PlayerServer HandleResumeDemuxer in");
-    MediaTrace::TraceBegin("PlayerServer::HandleResumeDemuxer", FAKE_POINTER(this));
+    MediaTrace::TraceBegin("PlayerServer::HandleResumeDemuxer", instanceId_);
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_INVALID_OPERATION, "playerEngine_ is nullptr");
     TryFlvLiveRestartLink();
     int32_t ret = playerEngine_->ResumeDemuxer();
@@ -829,7 +829,7 @@ int32_t PlayerServer::Stop()
 
     if (lastOpStatus_ == PLAYER_PREPARED || lastOpStatus_ == PLAYER_STARTED ||
         lastOpStatus_ == PLAYER_PLAYBACK_COMPLETE || lastOpStatus_ == PLAYER_PAUSED) {
-        MediaTrace::TraceBegin("PlayerServer::Stop", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::Stop", instanceId_);
         disableStoppedCb_ = false;
         return OnStop(false);
     }
@@ -1051,7 +1051,7 @@ int32_t PlayerServer::Seek(int64_t mSeconds, PlayerSeekMode mode)
     }
     mSeconds = std::max(int64_t {0}, mSeconds);
     auto seekTask = std::make_shared<TaskHandler<void>>([this, mSeconds, mode]() {
-        MediaTrace::TraceBegin("PlayerServer::Seek", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::Seek", instanceId_);
         MEDIA_LOGI("PlayerServer::Seek start");
         auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
         (void)currState->Seek(mSeconds, mode);
@@ -1374,7 +1374,7 @@ int32_t PlayerServer::SetPlaybackSpeed(PlaybackRateMode mode)
     }
 
     auto rateTask = std::make_shared<TaskHandler<void>>([this, mode]() {
-        MediaTrace::TraceBegin("PlayerServer::SetPlaybackSpeed", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::SetPlaybackSpeed", instanceId_);
         auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
         (void)currState->SetPlaybackSpeed(mode);
     });
@@ -1410,7 +1410,7 @@ int32_t PlayerServer::SetPlaybackRate(float rate)
     }
 
     auto rateTask = std::make_shared<TaskHandler<void>>([this, rate]() {
-        MediaTrace::TraceBegin("PlayerServer::SetPlaybackRate", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::SetPlaybackRate", instanceId_);
         auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
         (void)currState->SetPlaybackRate(rate);
     });
@@ -1435,7 +1435,7 @@ int32_t PlayerServer::HandleSetPlaybackSpeed(PlaybackRateMode mode)
         Format format;
         OnInfoNoChangeStatus(INFO_TYPE_SPEEDDONE, mode, format);
         taskMgr_.MarkTaskDone("set speed mode is same");
-        MediaTrace::TraceEnd("PlayerServer::SetPlaybackSpeed", FAKE_POINTER(this));
+        MediaTrace::TraceEnd("PlayerServer::SetPlaybackSpeed", instanceId_);
         return MSERR_OK;
     }
 
@@ -1456,7 +1456,7 @@ int32_t PlayerServer::HandleSetPlaybackRate(float rate)
         (void)format.PutFloatValue(PlayerKeys::PLAYER_PLAYBACK_RATE, rate);
         OnInfoNoChangeStatus(INFO_TYPE_RATEDONE, rate, format);
         taskMgr_.MarkTaskDone("set speed rate is same");
-        MediaTrace::TraceEnd("PlayerServer::SetPlaybackRate", FAKE_POINTER(this));
+        MediaTrace::TraceEnd("PlayerServer::SetPlaybackRate", instanceId_);
         return MSERR_OK;
     }
 
@@ -1535,7 +1535,7 @@ void PlayerServer::HandleEos()
 {
     if (config_.looping.load()) {
         auto seekTask = std::make_shared<TaskHandler<void>>([this]() {
-            MediaTrace::TraceBegin("PlayerServer::Seek", FAKE_POINTER(this));
+            MediaTrace::TraceBegin("PlayerServer::Seek", instanceId_);
             disableNextSeekDone_ = true;
             auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
             if (playerEngine_ != nullptr) {
@@ -1573,7 +1573,7 @@ void PlayerServer::PreparedHandleEos()
 
 void PlayerServer::HandleInterruptEvent(const Format &infoBody)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " HandleInterruptEvent in ", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " HandleInterruptEvent in ", instanceId_);
     int32_t hintType = -1;
     int32_t forceType = -1;
     int32_t eventType = -1;
@@ -1590,7 +1590,7 @@ void PlayerServer::HandleInterruptEvent(const Format &infoBody)
 
 void PlayerServer::HandleAudioDeviceChangeEvent(const Format &infoBody)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " HandleAudioDeviceChangeEvent in ", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " HandleAudioDeviceChangeEvent in ", instanceId_);
     int32_t reason = -1;
     (void)infoBody.GetIntValue(PlayerKeys::AUDIO_DEVICE_CHANGE_REASON, reason);
     if (!deviceChangeCallbackflag_ &&
@@ -1713,8 +1713,8 @@ bool PlayerServer::IsPlaying()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (lastOpStatus_ == PLAYER_STATE_ERROR) {
-        MEDIA_LOGE("0x%{public}06" PRIXPTR " Can not judge IsPlaying, currentState is PLAYER_STATE_ERROR",
-            FAKE_POINTER(this));
+        MEDIA_LOGE("%{public}" PRIu64 " Can not judge IsPlaying, currentState is PLAYER_STATE_ERROR",
+            instanceId_);
         return false;
     }
 
@@ -1866,7 +1866,7 @@ int32_t PlayerServer::SelectTrack(int32_t index, PlayerSwitchMode mode)
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
 
     auto task = std::make_shared<TaskHandler<void>>([this, index, mode]() {
-        MediaTrace::TraceBegin("PlayerServer::track", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::track", instanceId_);
         CHECK_AND_RETURN(IsEngineStarted());
         int32_t ret = playerEngine_->SelectTrack(index, mode);
         taskMgr_.MarkTaskDone("SelectTrack done");
@@ -1887,7 +1887,7 @@ int32_t PlayerServer::DeselectTrack(int32_t index)
     CHECK_AND_RETURN_RET_LOG(playerEngine_ != nullptr, MSERR_NO_MEMORY, "playerEngine_ is nullptr");
 
     auto task = std::make_shared<TaskHandler<void>>([this, index]() {
-        MediaTrace::TraceBegin("PlayerServer::track", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::track", instanceId_);
         CHECK_AND_RETURN(IsEngineStarted());
         int32_t ret = playerEngine_->DeselectTrack(index);
         taskMgr_.MarkTaskDone("DeselectTrack done");
@@ -1986,9 +1986,9 @@ void PlayerServer::OnError(PlayerErrorType errorType, int32_t errorCode, const s
 void PlayerServer::OnErrorMessage(int32_t errorCode, const std::string &errorMsg)
 {
     if (static_cast<MediaServiceExtErrCodeAPI9>(errorCode) == MSERR_EXT_API9_IO) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " PlayerServer OnErrorMessage Error in", FAKE_POINTER(this));
+        MEDIA_LOGD("%{public}" PRIu64 " PlayerServer OnErrorMessage Error in", instanceId_);
         auto pauseTask = std::make_shared<TaskHandler<void>>([this, errorCode, errorMsg]() {
-            MediaTrace::TraceBegin("PlayerServer::PauseIoError", FAKE_POINTER(this));
+            MediaTrace::TraceBegin("PlayerServer::PauseIoError", instanceId_);
             MEDIA_LOGI("PlayerServer::PauseIoError start");
             auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
             (void)currState->Pause(true);
@@ -1996,7 +1996,7 @@ void PlayerServer::OnErrorMessage(int32_t errorCode, const std::string &errorMsg
             MEDIA_LOGI("PlayerServer::PauseIoError end");
         });
         taskMgr_.LaunchTask(pauseTask, PlayerServerTaskType::STATE_CHANGE, "pause");
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer OnErrorMessage IO Error out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " PlayerServer OnErrorMessage IO Error out", instanceId_);
         return;
     } else if (errorCode == MSERR_DEMUXER_BUFFER_NO_MEMORY) {
         auto pauseTask = std::make_shared<TaskHandler<void>>([this, errorCode, errorMsg]() {
@@ -2088,8 +2088,8 @@ void PlayerServer::InnerOnInfo(PlayerOnInfoType type, int32_t extra, const Forma
             playerCb_->OnInfo(type, extra, infoBody);
         }
     } else {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " playerCb_ != nullptr %{public}d, ret %{public}d",
-            FAKE_POINTER(this), playerCb_ != nullptr, ret);
+        MEDIA_LOGD("%{public}" PRIu64 " playerCb_ != nullptr %{public}d, ret %{public}d",
+            instanceId_, playerCb_ != nullptr, ret);
     }
 }
 
@@ -2141,41 +2141,41 @@ void PlayerServer::OnBufferingUpdate(PlayerOnInfoType type, int32_t extra, const
 
 void PlayerServer::OnNotifyBufferingStart()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " PlayerServer OnNotifyBufferingStart in", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " PlayerServer OnNotifyBufferingStart in", instanceId_);
     auto pauseTask = std::make_shared<TaskHandler<void>>([this]() {
-        MediaTrace::TraceBegin("PlayerServer::PauseDemuxer", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::PauseDemuxer", instanceId_);
         MEDIA_LOGI("PauseDemuxer start");
         auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
         (void)currState->PauseDemuxer();
         MEDIA_LOGI("PauseDemuxer end");
     });
     taskMgr_.LaunchTask(pauseTask, PlayerServerTaskType::LIGHT_TASK, "PauseDemuxer");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer OnNotifyBufferingStart out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " PlayerServer OnNotifyBufferingStart out", instanceId_);
     UpdateFlvLivePauseTime();
     return;
 }
 
 void PlayerServer::OnNotifyBufferingEnd()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " PlayerServer OnNotifyBufferingEnd in", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " PlayerServer OnNotifyBufferingEnd in", instanceId_);
     auto playingTask = std::make_shared<TaskHandler<void>>([this]() {
-        MediaTrace::TraceBegin("PlayerServer::ResumeDemuxer", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::ResumeDemuxer", instanceId_);
         MEDIA_LOGI("ResumeDemuxer start");
         auto currState = std::static_pointer_cast<BaseState>(GetCurrState());
         (void)currState->ResumeDemuxer();
         MEDIA_LOGI("ResumeDemuxer end");
     });
     taskMgr_.LaunchTask(playingTask, PlayerServerTaskType::LIGHT_TASK, "ResumeDemuxer");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer OnNotifyBufferingEnd out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " PlayerServer OnNotifyBufferingEnd out", instanceId_);
     return;
 }
 
 void PlayerServer::OnFlvAutoSelectBitRate(uint32_t bitRate)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " PlayerServer OnFlvAutoSelectBitRate in", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " PlayerServer OnFlvAutoSelectBitRate in", instanceId_);
     CHECK_AND_RETURN(playerEngine_ != nullptr);
     auto autoSelectBitRateTask = std::make_shared<TaskHandler<void>>([this, bitRate]() {
-        MediaTrace::TraceBegin("PlayerServer::OnFlvAutoSelectBitRate", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServer::OnFlvAutoSelectBitRate", instanceId_);
         if (playerEngine_ == nullptr) {
             MEDIA_LOGI("OnFlvAutoSelectBitRate task end, playerEngine_ is null");
             taskMgr_.MarkTaskDone("flv auto select bitrate ignore");
@@ -2187,7 +2187,7 @@ void PlayerServer::OnFlvAutoSelectBitRate(uint32_t bitRate)
         CHECK_AND_RETURN_LOG(ret == MSERR_OK, "flv auto select bit rate failed");
     });
     taskMgr_.LaunchTask(autoSelectBitRateTask, PlayerServerTaskType::LIGHT_TASK, "AutoSelectBitRateTask");
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " PlayerServer OnFlvAutoSelectBitRate out", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " PlayerServer OnFlvAutoSelectBitRate out", instanceId_);
     return;
 }
 
@@ -2287,8 +2287,8 @@ void PlayerServerStateMachine::ChangeState(const std::shared_ptr<PlayerServerSta
             MEDIA_LOGD("exit state %{public}s", currState_->name_.c_str());
             currState_->StateExit();
         }
-        MEDIA_LOGI("instance: 0x%{public}06" PRIXPTR " change state to %{public}s",
-            FAKE_POINTER(this), state->name_.c_str());
+        MEDIA_LOGI("instance: %{public}" PRIu64 " change state to %{public}s",
+            instanceId_, state->name_.c_str());
         currState_ = state;
     }
     state->StateEnter();
@@ -2302,8 +2302,8 @@ std::shared_ptr<PlayerServerState> PlayerServerStateMachine::GetCurrState()
 
 void PlayerServer::OnCommonEventReceived(const std::string &event)
 {
-    MEDIA_LOGI("instance: 0x%{public}06" PRIXPTR " receive event %{public}s",
-            FAKE_POINTER(this), event.c_str());
+    MEDIA_LOGI("instance: %{public}" PRIu64 " receive event %{public}s",
+            instanceId_, event.c_str());
     if (event == EventFwk::CommonEventSupport::COMMON_EVENT_USER_BACKGROUND) {
         std::weak_ptr<PlayerServer> server = std::static_pointer_cast<PlayerServer>(shared_from_this());
         auto pauseTask = std::make_shared<TaskHandler<void>>([server]() {
@@ -2357,7 +2357,7 @@ int32_t PlayerServer::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMut
 
 int32_t PlayerServer::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
 {
-    MediaTrace::TraceBegin("PlayerServer::SetPlaybackStrategy", FAKE_POINTER(this));
+    MediaTrace::TraceBegin("PlayerServer::SetPlaybackStrategy", instanceId_);
     std::lock_guard<std::mutex> lock(mutex_);
     bool isValidState = lastOpStatus_ == PLAYER_INITIALIZED || lastOpStatus_ == PLAYER_STOPPED;
     CHECK_AND_RETURN_RET_LOG(isValidState, MSERR_INVALID_STATE,
@@ -2371,7 +2371,7 @@ int32_t PlayerServer::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
 
 int32_t PlayerServer::SetTrackSelectionFilter(AVPlayTrackSelectionFilter trackFilter)
 {
-    MediaTrace::TraceBegin("PlayerServer::SetTrackSelectionFilter", FAKE_POINTER(this));
+    MediaTrace::TraceBegin("PlayerServer::SetTrackSelectionFilter", instanceId_);
     MEDIA_LOGD("SetTrackSelectionFilter");
     std::lock_guard<std::mutex> lock(mutex_);
     config_.trackSelectionFilter_ = trackFilter;
@@ -2384,7 +2384,7 @@ int32_t PlayerServer::SetTrackSelectionFilter(AVPlayTrackSelectionFilter trackFi
 int32_t PlayerServer::GetTrackSelectionFilter(AVPlayTrackSelectionFilter &trackFilter)
 {
     MEDIA_LOGD("GetTrackSelectionFilter");
-    MediaTrace::TraceBegin("PlayerServer::GetTrackSelectionFilter", FAKE_POINTER(this));
+    MediaTrace::TraceBegin("PlayerServer::GetTrackSelectionFilter", instanceId_);
     std::lock_guard<std::mutex> lock(mutex_);
     trackFilter = config_.trackSelectionFilter_;
     return MSERR_OK;
@@ -2392,7 +2392,7 @@ int32_t PlayerServer::GetTrackSelectionFilter(AVPlayTrackSelectionFilter &trackF
 
 int32_t PlayerServer::SetSuperResolution(bool enabled)
 {
-    MediaTrace::TraceBegin("PlayerServer::SetSuperResolution", FAKE_POINTER(this));
+    MediaTrace::TraceBegin("PlayerServer::SetSuperResolution", instanceId_);
     std::lock_guard<std::mutex> lock(mutex_);
     bool isValidState = lastOpStatus_ == PLAYER_INITIALIZED || lastOpStatus_ == PLAYER_PREPARED ||
                         lastOpStatus_ == PLAYER_STARTED || lastOpStatus_ == PLAYER_PAUSED ||
@@ -2410,7 +2410,7 @@ int32_t PlayerServer::SetSuperResolution(bool enabled)
 
 int32_t PlayerServer::SetVideoWindowSize(int32_t width, int32_t height)
 {
-    MediaTrace::TraceBegin("PlayerServer::SetVideoWindowSize", FAKE_POINTER(this));
+    MediaTrace::TraceBegin("PlayerServer::SetVideoWindowSize", instanceId_);
     std::lock_guard<std::mutex> lock(mutex_);
     bool isValidState = lastOpStatus_ == PLAYER_INITIALIZED || lastOpStatus_ == PLAYER_PREPARED ||
                         lastOpStatus_ == PLAYER_STARTED || lastOpStatus_ == PLAYER_PAUSED ||
@@ -2607,7 +2607,7 @@ int32_t PlayerServer::SetReopenFd(int32_t fd)
  
 int32_t PlayerServer::EnableCameraPostprocessing()
 {
-    MediaTrace::TraceBegin("PlayerServer::EnableCameraPostprocessing", FAKE_POINTER(this));
+    MediaTrace::TraceBegin("PlayerServer::EnableCameraPostprocessing", instanceId_);
     std::lock_guard<std::mutex> lock(mutex_);
     bool isValidState = lastOpStatus_ == PLAYER_INITIALIZED;
     CHECK_AND_RETURN_RET_LOG(isValidState, MSERR_INVALID_STATE,
@@ -2623,7 +2623,7 @@ int32_t PlayerServer::EnableCameraPostprocessing()
 
 int32_t PlayerServer::SetCameraPostprocessing(bool isOpen)
 {
-    MediaTrace::TraceBegin("PlayerServer::SetCameraPostprocessing", FAKE_POINTER(this));
+    MediaTrace::TraceBegin("PlayerServer::SetCameraPostprocessing", instanceId_);
     std::lock_guard<std::mutex> lock(mutex_);
     bool isSupportOpenPostProcess = lastOpStatus_ == PLAYER_PREPARED || lastOpStatus_ == PLAYER_PAUSED ||
         lastOpStatus_ == PLAYER_PLAYBACK_COMPLETE;

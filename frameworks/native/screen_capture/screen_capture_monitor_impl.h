@@ -19,6 +19,7 @@
 #include "screen_capture_monitor.h"
 #include "nocopyable.h"
 #include "i_screen_capture_monitor_service.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -34,6 +35,7 @@ public:
     bool IsSystemScreenRecorderWorking();
     int32_t Init() override;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t InitInner();
     std::mutex mutex_;
     std::shared_ptr<IScreenCaptureMonitorService> screenCaptureMonitorService_ = nullptr;

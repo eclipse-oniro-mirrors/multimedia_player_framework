@@ -35,7 +35,7 @@ namespace Media {
 AVMetadataHelperCallback::~AVMetadataHelperCallback()
 {
     helper_ = nullptr;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void AVMetadataHelperCallback::setHelper(const std::shared_ptr<OHOS::Media::AVMetadataHelper> &helper)

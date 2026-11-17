@@ -62,12 +62,12 @@ int32_t ScreenCaptureControllerImpl::GetAVScreenCaptureConfigurableParameters(
 
 ScreenCaptureControllerImpl::ScreenCaptureControllerImpl()
 {
-    MEDIA_LOGD("ScreenCaptureControllerImpl:0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureControllerImpl:%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 ScreenCaptureControllerImpl::~ScreenCaptureControllerImpl()
 {
-    MEDIA_LOGD("ScreenCaptureControllerImpl:0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureControllerImpl:%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 } // namespace Media

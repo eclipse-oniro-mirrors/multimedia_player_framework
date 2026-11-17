@@ -17,6 +17,7 @@
 #define APP_STATE_LISTENER_H
 
 #include "app_state_subscriber.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -36,6 +37,7 @@ public:
     void ForceReclaim(int32_t pid, int32_t uid) override;
     void OnTrim(Memory::SystemMemoryLevel level) override;
     void OnRemoteDied(const wptr<IRemoteObject> &object) override;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 }
 }

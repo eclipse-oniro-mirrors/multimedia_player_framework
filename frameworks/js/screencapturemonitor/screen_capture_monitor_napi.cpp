@@ -38,12 +38,12 @@ static void SignError(ScreenCaptureMonitorAsyncContext *asyncCtx, int32_t code, 
 
 ScreenCaptureMonitorNapi::ScreenCaptureMonitorNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances create", uniqueId_);
 }
 
 ScreenCaptureMonitorNapi::~ScreenCaptureMonitorNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances destroy", uniqueId_);
 }
 
 napi_value ScreenCaptureMonitorNapi::Init(napi_env env, napi_value exports)

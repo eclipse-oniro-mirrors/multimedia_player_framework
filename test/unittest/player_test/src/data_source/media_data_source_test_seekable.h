@@ -19,6 +19,7 @@
 #include <string>
 #include "media_data_source_test.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -34,6 +35,7 @@ public:
     int32_t ReadAt(uint32_t length, const std::shared_ptr<AVSharedMemory> &mem) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t Init();
     std::string uri_;
     FILE *fd_ = nullptr;

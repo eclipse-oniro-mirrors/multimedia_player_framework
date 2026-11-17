@@ -60,12 +60,12 @@ const int32_t CAMERA_SHOT_TYPE = 1; // CameraShotType VIDEO
 #endif
 AVRecorderCallback::AVRecorderCallback(napi_env env) : env_(env)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances create", uniqueId_);
 }
 
 AVRecorderCallback::~AVRecorderCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances destroy", uniqueId_);
 }
 
 void AVRecorderCallback::SaveCallbackReference(const std::string &name, std::weak_ptr<AutoRef> ref)

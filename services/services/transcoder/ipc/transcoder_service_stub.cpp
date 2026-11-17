@@ -47,7 +47,7 @@ sptr<TransCoderServiceStub> TransCoderServiceStub::Create()
 
 TransCoderServiceStub::TransCoderServiceStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 TransCoderServiceStub::~TransCoderServiceStub()
@@ -58,7 +58,7 @@ TransCoderServiceStub::~TransCoderServiceStub()
         (void)transCoderServer_->Release();
         transCoderServer_ = nullptr;
     }
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t TransCoderServiceStub::Init()

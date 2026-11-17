@@ -18,6 +18,7 @@
 
 #include "i_standard_media_service.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -42,6 +43,7 @@ public:
 
     int32_t GetLppCapacity(LppAvCapabilityInfo &lppAvCapability) override;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     bool IsGetSubSystemAbilityASync() const;
     static inline BrokerDelegator<MediaServiceProxy> delegator_;
 };

@@ -33,7 +33,7 @@ namespace Media {
 MockLoaderCallback::MockLoaderCallback()
     : taskQue_("MockLoaderCallback")
 {
-    MEDIA_LOGD("MockLoaderCallback:0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("MockLoaderCallback:%{public}" PRIu64 " Instances create", uniqueId_);
     (void)taskQue_.Start();
 }
 
@@ -44,7 +44,7 @@ MockLoaderCallback::~MockLoaderCallback()
         file_ = nullptr;
     }
     (void)taskQue_.Stop();
-    MEDIA_LOGD("MockLoaderCallback:0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("MockLoaderCallback:%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int64_t MockLoaderCallback::Open(std::shared_ptr<LoadingRequest> &request)

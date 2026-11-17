@@ -237,6 +237,7 @@ struct PlayerObject : public OH_AVPlayer {
     std::multimap<std::vector<uint8_t>, std::vector<uint8_t>> localDrmInfos_;
     std::atomic<bool> isReleased_ = false;
     OH_AVPlayerVideoOutput* videoOutput_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 #ifdef SUPPORT_AVPLAYER_DRM
@@ -464,6 +465,7 @@ private:
     std::map<uint32_t, OnInfoFunc> onInfoFuncs_;
     struct AVPlayerCallback callback_ = { .onInfo = nullptr, .onError = nullptr };
     Player_MediaKeySystemInfoCallback drmsysteminfocallback_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class NativeAVDataSource : public OHOS::Media::IMediaDataSource {
@@ -527,7 +529,7 @@ void PlayerObject::PauseListenCurrentResource()
 
 NativeAVPlayerCallback::NativeAVPlayerCallback(OH_AVPlayer *player, AVPlayerCallback callback) : player_(player),
     callback_(callback) {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " callback create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " callback create", uniqueId_);
     onInfoFuncs_ = {
         { INFO_TYPE_SEEKDONE,
             [this](const int32_t extra, const Format &infoBody) { OnSeekDoneCb(extra, infoBody); } },
@@ -592,8 +594,8 @@ void NativeAVPlayerCallback::OnInfo(PlayerOnInfoType type, int32_t extra, const 
         if (onInfoFuncs_.count(type) > 0) {
             onInfoFuncs_[type](extra, infoBody);
         } else {
-            MEDIA_LOGD("0x%{public}06" PRIXPTR " OnInfo: no member func, type %{public}d extra %{public}d",
-                FAKE_POINTER(this), type, extra);
+            MEDIA_LOGD("%{public}" PRIu64 " OnInfo: no member func, type %{public}d extra %{public}d",
+                uniqueId_, type, extra);
         }
         return;
     }
@@ -802,7 +804,7 @@ void NativeAVPlayerCallback::OnSeekDoneCb(const int32_t extra, const Format &inf
     (void)infoBody;
     CHECK_AND_RETURN_LOG(isSourceLoaded_.load(), "OnSeekDoneCb current source is unready");
     int32_t currentPositon = extra;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " seekDone %{public}d", FAKE_POINTER(this), currentPositon);
+    MEDIA_LOGI("%{public}" PRIu64 " seekDone %{public}d", uniqueId_, currentPositon);
 
     OHOS::sptr<OH_AVFormat> avFormat = new (std::nothrow) OH_AVFormat();
     CHECK_AND_RETURN_LOG(avFormat != nullptr, "OnSeekDoneCb OH_AVFormat create failed");
@@ -856,7 +858,7 @@ void NativeAVPlayerCallback::OnEosCb(const int32_t extra, const Format &infoBody
     (void)infoBody;
     CHECK_AND_RETURN_LOG(isSourceLoaded_.load(), "OnEosCb current source is unready");
     int32_t isLooping = extra;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " EOS is called, isloop: %{public}d", FAKE_POINTER(this), isLooping);
+    MEDIA_LOGI("%{public}" PRIu64 " EOS is called, isloop: %{public}d", uniqueId_, isLooping);
 
     infoCallback_->OnInfo(player_, AV_INFO_TYPE_EOS, nullptr);
 }
@@ -951,7 +953,7 @@ void NativeAVPlayerCallback::OnVideoSizeChangedCb(const int32_t extra, const For
     int32_t height = 0;
     (void)infoBody.GetIntValue(PlayerKeys::PLAYER_WIDTH, width);
     (void)infoBody.GetIntValue(PlayerKeys::PLAYER_HEIGHT, height);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " sizeChange w %{public}d h %{public}d", FAKE_POINTER(this), width, height);
+    MEDIA_LOGI("%{public}" PRIu64 " sizeChange w %{public}d h %{public}d", uniqueId_, width, height);
 
     OHOS::sptr<OH_AVFormat> avFormat = new (std::nothrow) OH_AVFormat();
     CHECK_AND_RETURN_LOG(avFormat != nullptr, "OnVideoSizeChangedCb OH_AVFormat create failed");
@@ -1045,7 +1047,7 @@ void NativeAVPlayerCallback::OnDurationUpdateCb(const int32_t extra, const Forma
     (void)infoBody;
     CHECK_AND_RETURN_LOG(isSourceLoaded_.load(), "OnDurationUpdateCb current source is unready");
     int64_t duration = extra;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " duration update %{public}" PRId64, FAKE_POINTER(this), duration);
+    MEDIA_LOGI("%{public}" PRIu64 " duration update %{public}" PRId64, uniqueId_, duration);
 
     OHOS::sptr<OH_AVFormat> avFormat = new (std::nothrow) OH_AVFormat();
     CHECK_AND_RETURN_LOG(avFormat != nullptr, "OnDurationUpdateCb OH_AVFormat create failed");
@@ -1058,7 +1060,7 @@ void NativeAVPlayerCallback::OnNotifyIsLiveStream(const int32_t extra, const For
 {
     (void)extra;
     (void)infoBody;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnNotifyIsLiveStream extra: %{public}d", FAKE_POINTER(this), extra);
+    MEDIA_LOGI("%{public}" PRIu64 " OnNotifyIsLiveStream extra: %{public}d", uniqueId_, extra);
 
     OHOS::sptr<OH_AVFormat> avFormat = new (std::nothrow) OH_AVFormat();
     CHECK_AND_RETURN_LOG(avFormat != nullptr, "OnNotifyIsLiveStream OH_AVFormat create failed");
@@ -1118,7 +1120,7 @@ void NativeAVPlayerCallback::OnAudioDeviceChangeCb(const int32_t extra, const Fo
 
     int32_t reason = 0; // means UNKOWN, see OH_AudioStream_DeviceChangeReason
     infoBody.GetIntValue(PlayerKeys::AUDIO_DEVICE_CHANGE_REASON, reason);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnAudioDeviceChangeCb reason: %{public}d", FAKE_POINTER(this), reason);
+    MEDIA_LOGI("%{public}" PRIu64 " OnAudioDeviceChangeCb reason: %{public}d", uniqueId_, reason);
 
     OHOS::sptr<OH_AVFormat> avFormat = new (std::nothrow) OH_AVFormat();
     CHECK_AND_RETURN_LOG(avFormat != nullptr, "OnAudioDeviceChangeCb OH_AVFormat create failed");
@@ -1223,7 +1225,7 @@ OH_AVPlayer *OH_AVPlayer_Create(void)
 
     PlayerObject *object = new(std::nothrow) PlayerObject(player);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "failed to new PlayerObject");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVPlayer_Create", FAKE_POINTER(object));
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVPlayer_Create", object->uniqueId_);
 
     return object;
 }
@@ -1326,7 +1328,7 @@ OH_AVErrCode OH_AVPlayer_Release(OH_AVPlayer *player)
         playerObj->callback_->OnInfo(INFO_TYPE_STATE_CHANGE, PLAYER_RELEASED, format);
     }
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "player Release failed");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVPlayer_Release", FAKE_POINTER(playerObj));
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVPlayer_Release", playerObj->uniqueId_);
     return AV_ERR_OK;
 }
 
@@ -1348,7 +1350,7 @@ OH_AVErrCode OH_AVPlayer_ReleaseSync(OH_AVPlayer *player)
         playerObj->callback_->OnInfo(INFO_TYPE_STATE_CHANGE, PLAYER_RELEASED, format);
     }
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "player ReleaseSync failed");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVPlayer_ReleaseSync", FAKE_POINTER(playerObj));
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVPlayer_ReleaseSync", playerObj->uniqueId_);
     return AV_ERR_OK;
 }
 

@@ -37,7 +37,7 @@ std::shared_ptr<AVMetadataHelperClient> AVMetadataHelperClient::Create(
 AVMetadataHelperClient::AVMetadataHelperClient(const sptr<IStandardAVMetadataHelperService> &ipcProxy)
     : avMetadataHelperProxy_(ipcProxy)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 AVMetadataHelperClient::~AVMetadataHelperClient()
@@ -47,7 +47,7 @@ AVMetadataHelperClient::~AVMetadataHelperClient()
         (void)avMetadataHelperProxy_->DestroyStub();
     }
     callback_ = nullptr;
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t AVMetadataHelperClient::SetHelperCallback(const std::shared_ptr<HelperCallback> &callback)

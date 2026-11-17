@@ -99,7 +99,7 @@ std::vector<pid_t> PlayerFactory::GetPlayerPids()
 
 int32_t PlayerImpl::Init(const PlayerProducer producer)
 {
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " Init in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " Init in", uniqueId_);
     HiviewDFX::HiTraceChain::SetId(traceId_);
     playerService_ = MediaServiceFactory::GetInstance().CreatePlayerService();
     auto ret = playerService_ == nullptr ? MSERR_UNKNOWN : MSERR_OK;
@@ -116,11 +116,11 @@ HiviewDFX::HiTraceId PlayerImpl::GetTraceId()
 
 PlayerImpl::PlayerImpl()
 {
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " Instances create", uniqueId_);
     ResetSeekVariables();
     traceId_ = HiTraceChainGetId();
     if (!traceId_.IsValid()) {
-        MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " traceId not valid", FAKE_POINTER(this));
+        MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 " traceId not valid", uniqueId_);
         traceId_ = HiviewDFX::HiTraceChain::Begin("PlayerImpl", HITRACE_FLAG_DEFAULT);
     }
 }
@@ -133,10 +133,10 @@ PlayerImpl::~PlayerImpl()
     }
     ResetSeekVariables();
     if (traceId_.IsValid()) {
-        MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " traceId valid", FAKE_POINTER(this));
+        MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 " traceId valid", uniqueId_);
         HiviewDFX::HiTraceChain::End(traceId_);
     }
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void PlayerImpl::ResetSeekVariables()
@@ -160,7 +160,7 @@ int32_t PlayerImpl::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMuted
 int32_t PlayerImpl::SetSource(const std::shared_ptr<IMediaDataSource> &dataSrc)
 {
     ScopedTimer timer("SetSource dataSrc", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetSource in(dataSrc)", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetSource in(dataSrc)", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     CHECK_AND_RETURN_RET_LOG(dataSrc != nullptr, MSERR_INVALID_VAL, "failed to create data source");
     int32_t ret = MSERR_OK;
@@ -197,7 +197,7 @@ int32_t PlayerImpl::SetSource(const std::string &url)
 int32_t PlayerImpl::SetSource(int32_t fd, int64_t offset, int64_t size)
 {
     ScopedTimer timer("SetSource fd", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetSource in(fd)", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetSource in(fd)", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = SetSourceTask(fd, offset, size), "SetSource fd", false, TIME_OUT_SECOND);
@@ -216,7 +216,7 @@ int32_t PlayerImpl::SetSourceTask(int32_t fd, int64_t offset, int64_t size)
     }
     CHECK_AND_RETURN_RET_NOLOG(ret == MSERR_OK, ret);
     int32_t dupFd = dup(fd);
-    MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " SetSourceTask dupFd", FAKE_POINTER(this));
+    MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 " SetSourceTask dupFd", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(dupFd >= 0, ret, "Dup failed with err.");
     if (!fdsanFd_) {
         fdsanFd_ = std::make_unique<FdsanFd>(dupFd);
@@ -230,7 +230,7 @@ int32_t PlayerImpl::AddSubSource(const std::string &url)
 {
     ScopedTimer timer("AddSubSource url", OVERTIME_WARNING_MS);
     MEDIA_LOGD("PlayerImpl:0x%{private}06" PRIXPTR " AddSubSource in(url): %{private}s",
-        FAKE_POINTER(this), url.c_str());
+        uniqueId_, url.c_str());
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     CHECK_AND_RETURN_RET_LOG(!url.empty(), MSERR_INVALID_VAL, "url is empty..");
     if (UriHelper::IsFileUrl(url)) {
@@ -256,7 +256,7 @@ int32_t PlayerImpl::AddSubSource(const std::string &url)
 int32_t PlayerImpl::AddSubSource(int32_t fd, int64_t offset, int64_t size)
 {
     ScopedTimer timer("AddSubSource fd", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " AddSubSource in(fd)", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " AddSubSource in(fd)", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->AddSubSource(fd, offset, size), "AddSubSource fd", false, TIME_OUT_SECOND);
@@ -266,7 +266,7 @@ int32_t PlayerImpl::AddSubSource(int32_t fd, int64_t offset, int64_t size)
 int32_t PlayerImpl::Play()
 {
     ScopedTimer timer("Play", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " Play in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " Play in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->Play(), "Play", false, TIME_OUT_SECOND);
@@ -276,7 +276,7 @@ int32_t PlayerImpl::Play()
 int32_t PlayerImpl::SetPlayRange(int64_t start, int64_t end)
 {
     ScopedTimer timer("SetPlayRange", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetPlayRange in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetPlayRange in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetPlayRange(start, end), "SetPlayRange", false, TIME_OUT_SECOND);
@@ -286,7 +286,7 @@ int32_t PlayerImpl::SetPlayRange(int64_t start, int64_t end)
 int32_t PlayerImpl::SetPlayRangeWithMode(int64_t start, int64_t end, PlayerSeekMode mode)
 {
     ScopedTimer timer("SetPlayRangeWithMode", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetPlayRangeWithMode in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetPlayRangeWithMode in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(
@@ -304,7 +304,7 @@ int32_t PlayerImpl::SetPlayRangeUsWithMode(int64_t start, int64_t end, PlayerSee
 int32_t PlayerImpl::Prepare()
 {
     ScopedTimer timer("Prepare", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " Prepare in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " Prepare in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->Prepare(), "Prepare", false, TIME_OUT_SECOND);
@@ -314,8 +314,8 @@ int32_t PlayerImpl::Prepare()
 int32_t PlayerImpl::SetRenderFirstFrame(bool display)
 {
     ScopedTimer timer("SetRenderFirstFrame", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetRenderFirstFrame in, display %{public}d",
-         FAKE_POINTER(this), display);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetRenderFirstFrame in, display %{public}d",
+         uniqueId_, display);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetRenderFirstFrame(display), "SetRenderFirstFrame", false, TIME_OUT_SECOND);
@@ -325,7 +325,7 @@ int32_t PlayerImpl::SetRenderFirstFrame(bool display)
 int32_t PlayerImpl::PrepareAsync()
 {
     ScopedTimer timer("PrepareAsync", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " PrepareAsync in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " PrepareAsync in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->PrepareAsync(), "PrepareAsync", false, TIME_OUT_SECOND);
@@ -335,7 +335,7 @@ int32_t PlayerImpl::PrepareAsync()
 int32_t PlayerImpl::Pause()
 {
     ScopedTimer timer("Pause", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " Pause in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " Pause in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     {
@@ -355,7 +355,7 @@ int32_t PlayerImpl::Pause()
 int32_t PlayerImpl::Stop()
 {
     ScopedTimer timer("Stop", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " Stop in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " Stop in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     {
         std::lock_guard<std::mutex> lock(listMutex_);
@@ -376,7 +376,7 @@ int32_t PlayerImpl::Stop()
 int32_t PlayerImpl::Reset()
 {
     ScopedTimer timer("Reset", RESET_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " Reset in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " Reset in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     ResetSeekVariables();
     prevTrackIndex_ = INT32_MIN;
@@ -390,7 +390,7 @@ int32_t PlayerImpl::Reset()
 int32_t PlayerImpl::Release()
 {
     ScopedTimer timer("Release", RELEASE_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " Release in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " Release in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     LISTENER((void)playerService_->Release(), "Release", false, TIME_OUT_SECOND);
     (void)MediaServiceFactory::GetInstance().DestroyPlayerService(playerService_);
@@ -402,7 +402,7 @@ int32_t PlayerImpl::Release()
 int32_t PlayerImpl::ReleaseSync()
 {
     ScopedTimer timer("ReleaseSync", RELEASE_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " ReleaseSync in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " ReleaseSync in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     LISTENER((void)playerService_->ReleaseSync(), "ReleaseSync", false, TIME_OUT_SECOND);
     (void)MediaServiceFactory::GetInstance().DestroyPlayerService(playerService_);
@@ -424,8 +424,8 @@ int32_t PlayerImpl::SetVolumeMode(int32_t mode)
 int32_t PlayerImpl::SetVolume(float leftVolume, float rightVolume)
 {
     ScopedTimer timer("SetVolume", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetVolume(%{public}f, %{public}f) in",
-        FAKE_POINTER(this), leftVolume, rightVolume);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetVolume(%{public}f, %{public}f) in",
+        uniqueId_, leftVolume, rightVolume);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetVolume(leftVolume, rightVolume), "SetVolume", false, TIME_OUT_SECOND);
@@ -435,8 +435,8 @@ int32_t PlayerImpl::SetVolume(float leftVolume, float rightVolume)
 int32_t PlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode)
 {
     ScopedTimer timer("Seek", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " Seek in, seek to %{public}" PRId64 " ms, mode is %{public}d",
-        FAKE_POINTER(this), mSeconds, mode);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " Seek in, seek to %{public}" PRId64 " ms, mode is %{public}d",
+        uniqueId_, mSeconds, mode);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
 
     std::unique_lock<std::recursive_mutex> lock(recMutex_);
@@ -470,7 +470,7 @@ int32_t PlayerImpl::Seek(int64_t mSeconds, PlayerSeekMode mode)
 int32_t PlayerImpl::SeekToDefaultPosition()
 {
     ScopedTimer timer("SeekToDefaultPosition", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SeekToDefaultPosition in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SeekToDefaultPosition in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     LISTENER(return playerService_->SeekToDefaultPosition(), "SeekToDefaultPosition", false, TIME_OUT_SECOND);
 }
@@ -998,7 +998,7 @@ void PlayerImpl::ResetListParameters()
 int32_t PlayerImpl::GetCurrentTime(int32_t &currentTime)
 {
     ScopedTimer timer("GetCurrentTime", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetCurrentTime in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetCurrentTime in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetCurrentTime(currentTime), "GetCurrentTime", false, TIME_OUT_SECOND);
@@ -1008,7 +1008,7 @@ int32_t PlayerImpl::GetCurrentTime(int32_t &currentTime)
 int32_t PlayerImpl::GetPlaybackPosition(int32_t &playbackPosition)
 {
     ScopedTimer timer("GetPlaybackPosition", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetPlaybackPosition in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetPlaybackPosition in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(
@@ -1019,7 +1019,7 @@ int32_t PlayerImpl::GetPlaybackPosition(int32_t &playbackPosition)
 int32_t PlayerImpl::GetCurrentPresentationTimestamp(int64_t &currentPresentation)
 {
     ScopedTimer timer("GetCurrentPresentationTimestamp", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetCurrentPresentationTimestamp in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetCurrentPresentationTimestamp in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetCurrentPresentationTimestamp(currentPresentation),
@@ -1030,7 +1030,7 @@ int32_t PlayerImpl::GetCurrentPresentationTimestamp(int64_t &currentPresentation
 int32_t PlayerImpl::GetVideoTrackInfo(std::vector<Format> &videoTrack)
 {
     ScopedTimer timer("GetVideoTrackInfo", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetVideoTrackInfo in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetVideoTrackInfo in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetVideoTrackInfo(videoTrack), "GetVideoTrackInfo", false, TIME_OUT_SECOND);
@@ -1040,7 +1040,7 @@ int32_t PlayerImpl::GetVideoTrackInfo(std::vector<Format> &videoTrack)
 int32_t PlayerImpl::GetPlaybackInfo(Format &playbackInfo)
 {
     ScopedTimer timer("GetPlaybackInfo", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetPlaybackInfo in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetPlaybackInfo in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetPlaybackInfo(playbackInfo), "GetPlaybackInfo", false, TIME_OUT_SECOND);
@@ -1050,7 +1050,7 @@ int32_t PlayerImpl::GetPlaybackInfo(Format &playbackInfo)
 int32_t PlayerImpl::GetPlaybackStatisticMetrics(Format &playbackStatisticMetrics)
 {
     ScopedTimer timer("GetPlaybackStatisticMetrics", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetPlaybackStatisticMetrics in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetPlaybackStatisticMetrics in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetPlaybackStatisticMetrics(playbackStatisticMetrics),
@@ -1061,7 +1061,7 @@ int32_t PlayerImpl::GetPlaybackStatisticMetrics(Format &playbackStatisticMetrics
 int32_t PlayerImpl::GetAudioTrackInfo(std::vector<Format> &audioTrack)
 {
     ScopedTimer timer("GetAudioTrackInfo", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetAudioTrackInfo in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetAudioTrackInfo in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetAudioTrackInfo(audioTrack), "GetAudioTrackInfo", false, TIME_OUT_SECOND);
@@ -1071,7 +1071,7 @@ int32_t PlayerImpl::GetAudioTrackInfo(std::vector<Format> &audioTrack)
 int32_t PlayerImpl::GetSubtitleTrackInfo(std::vector<Format> &subtitleTrack)
 {
     ScopedTimer timer("GetSubtitleTrackInfo", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetSubtitleTrackInfo in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetSubtitleTrackInfo in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(
@@ -1081,7 +1081,7 @@ int32_t PlayerImpl::GetSubtitleTrackInfo(std::vector<Format> &subtitleTrack)
 
 int32_t PlayerImpl::CheckSupportPlaybackCommand(PlaybackCommand command, bool &support)
 {
-    MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " CheckSupportPlaybackCommand", FAKE_POINTER(this));
+    MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 " CheckSupportPlaybackCommand", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->CheckSupportPlaybackCommand(command, support),
@@ -1092,7 +1092,7 @@ int32_t PlayerImpl::CheckSupportPlaybackCommand(PlaybackCommand command, bool &s
 int32_t PlayerImpl::GetVideoWidth()
 {
     ScopedTimer timer("GetVideoWidth", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetVideoWidth in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetVideoWidth in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     LISTENER(return playerService_->GetVideoWidth(), "GetVideoWidth", false, TIME_OUT_SECOND);
 }
@@ -1100,7 +1100,7 @@ int32_t PlayerImpl::GetVideoWidth()
 int32_t PlayerImpl::GetVideoHeight()
 {
     ScopedTimer timer("GetVideoHeight", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetVideoHeight in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetVideoHeight in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     LISTENER(return playerService_->GetVideoHeight(), "GetVideoHeight", false, TIME_OUT_SECOND);
 }
@@ -1108,7 +1108,7 @@ int32_t PlayerImpl::GetVideoHeight()
 int32_t PlayerImpl::SetPlaybackSpeed(PlaybackRateMode mode)
 {
     ScopedTimer timer("SetPlaybackSpeed", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetPlaybackSpeed in, mode is %{public}d", FAKE_POINTER(this), mode);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetPlaybackSpeed in, mode is %{public}d", uniqueId_, mode);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetPlaybackSpeed(mode), "SetPlaybackSpeed", false, TIME_OUT_SECOND);
@@ -1118,7 +1118,7 @@ int32_t PlayerImpl::SetPlaybackSpeed(PlaybackRateMode mode)
 int32_t PlayerImpl::SetPlaybackRate(float rate)
 {
     ScopedTimer timer("SetPlaybackRate", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetPlaybackRate in, mode is %{public}f", FAKE_POINTER(this), rate);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetPlaybackRate in, mode is %{public}f", uniqueId_, rate);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     const double minRate = 0.125f;
     const double maxRate = 8.0f;
@@ -1133,7 +1133,7 @@ int32_t PlayerImpl::SetPlaybackRate(float rate)
 int32_t PlayerImpl::SetMediaSource(const std::shared_ptr<AVMediaSource> &mediaSource, AVPlayStrategy strategy)
 {
     ScopedTimer timer("SetMediaSource", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetMediaSource in(dataSrc)", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetMediaSource in(dataSrc)", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(mediaSource != nullptr, MSERR_INVALID_VAL, "mediaSource is nullptr!");
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
 
@@ -1178,7 +1178,7 @@ int32_t PlayerImpl::SetMediaSource(const std::shared_ptr<AVMediaSource> &mediaSo
 int32_t PlayerImpl::GetPlaybackSpeed(PlaybackRateMode &mode)
 {
     ScopedTimer timer("GetPlaybackSpeed", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetPlaybackSpeed in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetPlaybackSpeed in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetPlaybackSpeed(mode), "GetPlaybackSpeed", false, TIME_OUT_SECOND);
@@ -1188,7 +1188,7 @@ int32_t PlayerImpl::GetPlaybackSpeed(PlaybackRateMode &mode)
 int32_t PlayerImpl::GetPlaybackRate(float &rate)
 {
     ScopedTimer timer("GetPlaybackRate", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetPlaybackRate in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetPlaybackRate in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     LISTENER(return playerService_->GetPlaybackRate(rate), "GetPlaybackRate", false, TIME_OUT_SECOND);
 }
@@ -1196,7 +1196,7 @@ int32_t PlayerImpl::GetPlaybackRate(float &rate)
 int32_t PlayerImpl::SelectBitRate(uint32_t bitRate)
 {
     ScopedTimer timer("SelectBitRate", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SelectBitRate(%{public}d) in", FAKE_POINTER(this), bitRate);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SelectBitRate(%{public}d) in", uniqueId_, bitRate);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SelectBitRate(bitRate), "SelectBitRate", false, TIME_OUT_SECOND);
@@ -1206,7 +1206,7 @@ int32_t PlayerImpl::SelectBitRate(uint32_t bitRate)
 int32_t PlayerImpl::GetDuration(int32_t &duration)
 {
     ScopedTimer timer("GetDuration", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetDuration in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetDuration in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetDuration(duration), "GetDuration", false, TIME_OUT_SECOND);
@@ -1216,7 +1216,7 @@ int32_t PlayerImpl::GetDuration(int32_t &duration)
 int32_t PlayerImpl::GetSeekableRanges(std::vector<Plugins::SeekRange> &seekableRanges)
 {
     ScopedTimer timer("GetSeekableRanges", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetSeekableRanges in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetSeekableRanges in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetSeekableRanges(seekableRanges), "GetSeekableRanges", false, TIME_OUT_SECOND);
@@ -1226,7 +1226,7 @@ int32_t PlayerImpl::GetSeekableRanges(std::vector<Plugins::SeekRange> &seekableR
 int32_t PlayerImpl::GetLoadedRanges(std::vector<Plugins::SeekRange> &loadedRanges)
 {
     ScopedTimer timer("GetLoadedRanges", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetLoadedRanges in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetLoadedRanges in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetLoadedRanges(loadedRanges), "GetLoadedRanges", false, TIME_OUT_SECOND);
@@ -1236,7 +1236,7 @@ int32_t PlayerImpl::GetLoadedRanges(std::vector<Plugins::SeekRange> &loadedRange
 int32_t PlayerImpl::GetApiVersion(int32_t &apiVersion)
 {
     ScopedTimer timer("GetApiVersion", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetApiVersion in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetApiVersion in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetApiVersion(apiVersion), "GetApiVersion", false, TIME_OUT_SECOND);
@@ -1247,7 +1247,7 @@ int32_t PlayerImpl::GetApiVersion(int32_t &apiVersion)
 int32_t PlayerImpl::SetVideoSurface(sptr<Surface> surface)
 {
     ScopedTimer timer("SetVideoSurface", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetVideoSurface in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetVideoSurface in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     CHECK_AND_RETURN_RET_LOG(surface != nullptr, MSERR_INVALID_VAL, "surface is nullptr");
     surface_ = surface;
@@ -1259,7 +1259,7 @@ int32_t PlayerImpl::SetVideoSurface(sptr<Surface> surface)
 
 bool PlayerImpl::IsPlaying()
 {
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " IsPlaying in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " IsPlaying in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, false, "player service does not exist..");
 
     return playerService_->IsPlaying();
@@ -1267,7 +1267,7 @@ bool PlayerImpl::IsPlaying()
 
 bool PlayerImpl::IsLooping()
 {
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " IsLooping in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " IsLooping in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, false, "player service does not exist..");
     {
         std::lock_guard<std::mutex> lock(listMutex_);
@@ -1283,7 +1283,7 @@ bool PlayerImpl::IsLooping()
 int32_t PlayerImpl::SetLooping(bool loop)
 {
     ScopedTimer timer("SetLooping", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetLooping in, loop %{public}d", FAKE_POINTER(this), loop);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetLooping in, loop %{public}d", uniqueId_, loop);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     bool serverLoop = loop;
     {
@@ -1301,7 +1301,7 @@ int32_t PlayerImpl::SetLooping(bool loop)
 int32_t PlayerImpl::SetPlayerCallback(const std::shared_ptr<PlayerCallback> &callback)
 {
     ScopedTimer timer("SetPlayerCallback", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetPlayerCallback in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetPlayerCallback in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, MSERR_INVALID_VAL, "callback is nullptr");
     {
@@ -1316,7 +1316,7 @@ int32_t PlayerImpl::SetPlayerCallback(const std::shared_ptr<PlayerCallback> &cal
 int32_t PlayerImpl::SetParameter(const Format &param)
 {
     ScopedTimer timer("SetParameter", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetParameter in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetParameter in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetParameter(param), "SetParameter", false, TIME_OUT_SECOND);
@@ -1326,7 +1326,7 @@ int32_t PlayerImpl::SetParameter(const Format &param)
 int32_t PlayerImpl::SelectTrack(int32_t index, PlayerSwitchMode mode)
 {
     ScopedTimer timer("SelectTrack", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SelectTrack in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SelectTrack in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     if (index == prevTrackIndex_) {
         MEDIA_LOGI("Select the same track, index: %{public}d", index);
@@ -1341,7 +1341,7 @@ int32_t PlayerImpl::SelectTrack(int32_t index, PlayerSwitchMode mode)
 int32_t PlayerImpl::DeselectTrack(int32_t index)
 {
     ScopedTimer timer("DeselectTrack", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " DeselectTrack in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " DeselectTrack in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->DeselectTrack(index), "DeselectTrack", false, TIME_OUT_SECOND);
@@ -1351,7 +1351,7 @@ int32_t PlayerImpl::DeselectTrack(int32_t index)
 int32_t PlayerImpl::GetCurrentTrack(int32_t trackType, int32_t &index)
 {
     ScopedTimer timer("GetCurrentTrack", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetCurrentTrack in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetCurrentTrack in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetCurrentTrack(trackType, index), "GetCurrentTrack", false, TIME_OUT_SECOND);
@@ -1378,8 +1378,8 @@ int32_t PlayerImpl::SetDecryptConfig(const sptr<DrmStandard::IMediaKeySessionSer
 int32_t PlayerImpl::SetDeviceChangeCbStatus(bool status)
 {
     ScopedTimer timer("SetDeviceChangeCbStatus", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetDeviceChangeCbStatus in, status is %{public}d",
-        FAKE_POINTER(this), status);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetDeviceChangeCbStatus in, status is %{public}d",
+        uniqueId_, status);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     LISTENER(return playerService_->SetDeviceChangeCbStatus(status), "SetDeviceChangeCbStatus", false, TIME_OUT_SECOND);
 }
@@ -1387,8 +1387,8 @@ int32_t PlayerImpl::SetDeviceChangeCbStatus(bool status)
 int32_t PlayerImpl::SetSubtitleCbDfxStatus(bool isRegistered)
 {
     ScopedTimer timer("SetSubtitleCbDfxStatus", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetSubtitleCbDfxStatus in, isRegistered is %{public}d",
-        FAKE_POINTER(this), isRegistered);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetSubtitleCbDfxStatus in, isRegistered is %{public}d",
+        uniqueId_, isRegistered);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetSubtitleCbDfxStatus(isRegistered),
@@ -1421,7 +1421,7 @@ int32_t PlayerImpl::SetTrackSelectionFilter(AVPlayTrackSelectionFilter trackFilt
 
 int32_t PlayerImpl::GetTrackSelectionFilter(AVPlayTrackSelectionFilter &trackFilter)
 {
-    MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " GetTrackSelectionFilter", FAKE_POINTER(this));
+    MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 " GetTrackSelectionFilter", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     return playerService_->GetTrackSelectionFilter(trackFilter);
 }
@@ -1429,7 +1429,7 @@ int32_t PlayerImpl::GetTrackSelectionFilter(AVPlayTrackSelectionFilter &trackFil
 int32_t PlayerImpl::SetSuperResolution(bool enabled)
 {
     ScopedTimer timer("SetSuperResolution", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetSuperResolution in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetSuperResolution in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetSuperResolution(enabled), "SetSuperResolution", false, TIME_OUT_SECOND);
@@ -1439,7 +1439,7 @@ int32_t PlayerImpl::SetSuperResolution(bool enabled)
 int32_t PlayerImpl::SetVideoWindowSize(int32_t width, int32_t height)
 {
     ScopedTimer timer("SetVideoWindowSize", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR "SetVideoWindowSize  in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 "SetVideoWindowSize  in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetVideoWindowSize(width, height), "SetVideoWindowSize", false, TIME_OUT_SECOND);
@@ -1449,8 +1449,8 @@ int32_t PlayerImpl::SetVideoWindowSize(int32_t width, int32_t height)
 int32_t PlayerImpl::SetMaxAmplitudeCbStatus(bool status)
 {
     ScopedTimer timer("SetMaxAmplitudeCbStatus", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetMaxAmplitudeCbStatus in, status is %{public}d",
-        FAKE_POINTER(this), status);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetMaxAmplitudeCbStatus in, status is %{public}d",
+        uniqueId_, status);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetMaxAmplitudeCbStatus(status), "SetMaxAmplitudeCbStatus", false, TIME_OUT_SECOND);
@@ -1459,14 +1459,14 @@ int32_t PlayerImpl::SetMaxAmplitudeCbStatus(bool status)
 
 bool PlayerImpl::IsSeekContinuousSupported()
 {
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " IsSeekContinuousSupported in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " IsSeekContinuousSupported in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, false, "player service does not exist.");
     return playerService_->IsSeekContinuousSupported();
 }
 
 int32_t PlayerImpl::SetReopenFd(int32_t fd)
 {
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR "SetReopenFd  in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 "SetReopenFd  in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     MEDIA_LOGD("set reopen fd: %{public}d", fd);
     LISTENER(return playerService_->SetReopenFd(fd), "SetReopenFd", false, TIME_OUT_SECOND);
@@ -1474,7 +1474,7 @@ int32_t PlayerImpl::SetReopenFd(int32_t fd)
  
 int32_t PlayerImpl::EnableCameraPostprocessing()
 {
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " EnableCameraPostprocessing  in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " EnableCameraPostprocessing  in", uniqueId_);
     ScopedTimer timer("EnableCameraPostprocessing", OVERTIME_WARNING_MS);
     CHECK_AND_RETURN_RET_LOG(fdsanFd_ != nullptr, MSERR_OK, "source fd does not exist.");
     int fd = fdsanFd_->Get();
@@ -1490,7 +1490,7 @@ int32_t PlayerImpl::EnableCameraPostprocessing()
 
 int32_t PlayerImpl::SetCameraPostprocessing(bool isOpen)
 {
-    MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR "SetCameraPostprocessing  in", FAKE_POINTER(this));
+    MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 "SetCameraPostprocessing  in", uniqueId_);
     ScopedTimer timer("SetCameraPostprocessing", OVERTIME_WARNING_MS);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     LISTENER(return playerService_->SetCameraPostprocessing(isOpen), "SetCameraPostprocessing", false, TIME_OUT_SECOND);
@@ -1499,8 +1499,8 @@ int32_t PlayerImpl::SetCameraPostprocessing(bool isOpen)
 int32_t PlayerImpl::SetSeiMessageCbStatus(bool status, const std::vector<int32_t> &payloadTypes)
 {
     ScopedTimer timer("SetSeiMessageCbStatus", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetSeiMessageCbStatus in, status is %{public}d",
-        FAKE_POINTER(this), status);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetSeiMessageCbStatus in, status is %{public}d",
+        uniqueId_, status);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetSeiMessageCbStatus(status, payloadTypes),
@@ -1511,8 +1511,8 @@ int32_t PlayerImpl::SetSeiMessageCbStatus(bool status, const std::vector<int32_t
 int32_t PlayerImpl::EnableReportMediaProgress(bool enable)
 {
     ScopedTimer timer("EnableReportMediaProgress", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " EnableReportMediaProgress in, enable is %{public}d",
-        FAKE_POINTER(this), enable);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " EnableReportMediaProgress in, enable is %{public}d",
+        uniqueId_, enable);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->EnableReportMediaProgress(enable),
@@ -1523,8 +1523,8 @@ int32_t PlayerImpl::EnableReportMediaProgress(bool enable)
 int32_t PlayerImpl::EnableReportAudioInterrupt(bool enable)
 {
     ScopedTimer timer("EnableReportAudioInterrupt", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " EnableReportAudioInterrupt in, enable is %{public}d",
-        FAKE_POINTER(this), enable);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " EnableReportAudioInterrupt in, enable is %{public}d",
+        uniqueId_, enable);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->EnableReportAudioInterrupt(enable),
@@ -1535,21 +1535,21 @@ int32_t PlayerImpl::EnableReportAudioInterrupt(bool enable)
 bool PlayerImpl::ReleaseClientListener()
 {
     ScopedTimer timer("ReleaseClientListener", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " ReleaseClientListener in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " ReleaseClientListener in", uniqueId_);
     return MediaServiceFactory::GetInstance().ReleaseClientListener(); // not related to playerService_ thus no XCollie
 }
 
 int32_t PlayerImpl::SetStartFrameRateOptEnabled(bool enabled)
 {
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetStartFrameRateOptEnabled in, enabled is %{public}d",
-        FAKE_POINTER(this), enabled);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetStartFrameRateOptEnabled in, enabled is %{public}d",
+        uniqueId_, enabled);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     return playerService_->SetStartFrameRateOptEnabled(enabled);
 }
 
 int32_t PlayerImpl::ForceLoadVideo(bool status)
 {
-    MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " ForceLoadVideo %{public}d", FAKE_POINTER(this), status);
+    MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 " ForceLoadVideo %{public}d", uniqueId_, status);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     return playerService_->ForceLoadVideo(status);
 }
@@ -1557,21 +1557,21 @@ int32_t PlayerImpl::ForceLoadVideo(bool status)
 int32_t PlayerImpl::SetLoudnessGain(float loudnessGain)
 {
     ScopedTimer timer("SetLoudnessGain", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetLoudnessGain(%{public}f) in", FAKE_POINTER(this), loudnessGain);
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetLoudnessGain(%{public}f) in", uniqueId_, loudnessGain);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     LISTENER(return playerService_->SetLoudnessGain(loudnessGain), "SetLoudnessGain", false, TIME_OUT_SECOND);
 }
 
 int32_t PlayerImpl::GetMediaDescription(Format &format)
 {
-    MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " GetMediaDescription", FAKE_POINTER(this));
+    MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 " GetMediaDescription", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     return playerService_->GetMediaDescription(format);
 }
 
 int32_t PlayerImpl::GetTrackDescription(Format &format, uint32_t trackIndex)
 {
-    MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " GetTrackDescription", FAKE_POINTER(this));
+    MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 " GetTrackDescription", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     return playerService_->GetTrackDescription(format, trackIndex);
 }
@@ -1616,7 +1616,7 @@ void PlayerImplCallback::OnError(int32_t errorCode, const std::string &errorMsg)
 int32_t PlayerImpl::GetGlobalInfo(std::shared_ptr<Meta> &globalInfo)
 {
     ScopedTimer timer("GetGlobalInfo", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetGlobalInfo in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetGlobalInfo in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetGlobalInfo(globalInfo), "GetGlobalInfo", false, TIME_OUT_SECOND);
@@ -1626,7 +1626,7 @@ int32_t PlayerImpl::GetGlobalInfo(std::shared_ptr<Meta> &globalInfo)
 int32_t PlayerImpl::RegisterDeviceCapability(IsAudioPassthrough callback, GetDolbyList getDolbyList)
 {
     ScopedTimer timer("RegisterDeviceCapability", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " RegisterPeripheralSupportedTypeCallback", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " RegisterPeripheralSupportedTypeCallback", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->RegisterDeviceCapability(callback, getDolbyList),
@@ -1637,7 +1637,7 @@ int32_t PlayerImpl::RegisterDeviceCapability(IsAudioPassthrough callback, GetDol
 bool PlayerImpl::IsLiveSeek()
 {
     ScopedTimer timer("IsLiveSeek", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " IsLiveSeek in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " IsLiveSeek in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, false, "player service does not exist..");
     LISTENER(return playerService_->IsLiveSeek(), "IsLiveSeek", false, TIME_OUT_SECOND);
 }
@@ -1645,7 +1645,7 @@ bool PlayerImpl::IsLiveSeek()
 int32_t PlayerImpl::SetVideoOutput(sptr<Surface> surface)
 {
     ScopedTimer timer("SetVideoOutput", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetVideoOutput in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetVideoOutput in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->SetVideoOutput(surface), "SetVideoOutput", false, TIME_OUT_SECOND);
@@ -1655,7 +1655,7 @@ int32_t PlayerImpl::SetVideoOutput(sptr<Surface> surface)
 int32_t PlayerImpl::GetVideoSample(int32_t &outputResult)
 {
     ScopedTimer timer("GetVideoSample", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " GetVideoSample in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " GetVideoSample in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     int32_t ret = MSERR_OK;
     LISTENER(ret = playerService_->GetVideoSample(outputResult), "GetVideoSample", false, TIME_OUT_SECOND);
@@ -1664,7 +1664,7 @@ int32_t PlayerImpl::GetVideoSample(int32_t &outputResult)
 
 int32_t PlayerImpl::SetPCMOutputCallback(const std::shared_ptr<PlayerCallback>& callback)
 {
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetPCMOutputCallback", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetPCMOutputCallback", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
 
     int32_t ret = MSERR_OK;
@@ -1674,7 +1674,7 @@ int32_t PlayerImpl::SetPCMOutputCallback(const std::shared_ptr<PlayerCallback>& 
 
 int32_t PlayerImpl::SetPCMProcessorCallback(const std::shared_ptr<PlayerCallback>& callback)
 {
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetPCMProcessorCallback", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetPCMProcessorCallback", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
 
     int32_t ret = MSERR_OK;
@@ -1685,7 +1685,7 @@ int32_t PlayerImpl::SetPCMProcessorCallback(const std::shared_ptr<PlayerCallback
 
 int32_t PlayerImpl::SetPCMProcessorMaxLen(int32_t maxProcessedPcmLen)
 {
-    MEDIA_LOGD("PlayerImpl:0x%{public}06" PRIXPTR " SetPCMProcessorMaxLen: %{public}d", FAKE_POINTER(this),
+    MEDIA_LOGD("PlayerImpl:%{public}" PRIu64 " SetPCMProcessorMaxLen: %{public}d", uniqueId_,
         maxProcessedPcmLen);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
 
@@ -1702,30 +1702,30 @@ int32_t PlayerImpl::SetPCMProcessorMaxLen(int32_t maxProcessedPcmLen)
 int32_t PlayerImpl::AddAdsMediaSource(const std::shared_ptr<AVMediaSource> &mediaSource,
     int64_t startMs, std::string &outId)
 {
-    MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " AddAdsMediaSource startMs=%{public}" PRId64,
-        FAKE_POINTER(this), startMs);
+    MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 " AddAdsMediaSource startMs=%{public}" PRId64,
+        uniqueId_, startMs);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     return playerService_->AddAdsMediaSource(mediaSource, startMs, outId);
 }
 
 int32_t PlayerImpl::RemoveAdsMediaSource(const std::string &id)
 {
-    MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " RemoveAdsMediaSource id=%{public}s",
-        FAKE_POINTER(this), id.c_str());
+    MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 " RemoveAdsMediaSource id=%{public}s",
+        uniqueId_, id.c_str());
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     return playerService_->RemoveAdsMediaSource(id);
 }
 
 int32_t PlayerImpl::SkipCurrentAdsMediaSource()
 {
-    MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " SkipCurrentAdsMediaSource", FAKE_POINTER(this));
+    MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 " SkipCurrentAdsMediaSource", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     return playerService_->SkipCurrentAdsMediaSource();
 }
 
 int32_t PlayerImpl::DisableAllAdsMediaSource()
 {
-    MEDIA_LOGI("PlayerImpl:0x%{public}06" PRIXPTR " DisableAllAdsMediaSource", FAKE_POINTER(this));
+    MEDIA_LOGI("PlayerImpl:%{public}" PRIu64 " DisableAllAdsMediaSource", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
     return playerService_->DisableAllAdsMediaSource();
 }

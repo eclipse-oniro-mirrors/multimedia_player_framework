@@ -26,7 +26,7 @@ namespace Media {
 
 CJAVImageGeneratorImpl::CJAVImageGeneratorImpl()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 sptr<CJAVImageGeneratorImpl> CJAVImageGeneratorImpl::Create()

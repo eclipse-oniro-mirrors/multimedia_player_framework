@@ -44,7 +44,7 @@ PlayerMemManage& PlayerMemManage::GetInstance()
 
 PlayerMemManage::PlayerMemManage()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 PlayerMemManage::~PlayerMemManage()
@@ -56,7 +56,7 @@ PlayerMemManage::~PlayerMemManage()
         probeTaskQueue_ = nullptr;
     }
     playerManage_.clear();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void PlayerMemManage::FindBackGroundPlayerFromVec(AppPlayerInfo &appPlayerInfo)
@@ -212,7 +212,7 @@ int32_t PlayerMemManage::DeregisterPlayerServer(const MemManageRecall &memRecall
     }
 
     if (!isFind) {
-        MEDIA_LOGW("0x%{public}06" PRIXPTR " Not find memRecallPair, maybe already deregister", FAKE_POINTER(this));
+        MEDIA_LOGW("%{public}" PRIu64 " Not find memRecallPair, maybe already deregister", uniqueId_);
         return MSERR_INVALID_OPERATION;
     }
 

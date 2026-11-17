@@ -20,6 +20,7 @@
 #include "media_death_recipient.h"
 #include "avmetadatahelper_server.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -52,6 +53,7 @@ public:
                         const PixelMapParams &param) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
     static inline BrokerDelegator<HelperListenerProxy> delegator_;
 };

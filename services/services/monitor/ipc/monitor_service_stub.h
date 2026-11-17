@@ -19,6 +19,7 @@
 #include <map>
 #include "i_standard_monitor_service.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -38,6 +39,7 @@ public:
     int32_t DisableMonitor() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     MonitorServiceStub();
     int32_t Init();
     int32_t Click(MessageParcel &data, MessageParcel &reply);

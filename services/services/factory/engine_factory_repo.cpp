@@ -140,8 +140,8 @@ std::shared_ptr<IEngineFactory> EngineFactoryRepo::GetEngineFactory(
         target = factorys_.front();
     }
 
-    MEDIA_LOGD("Selected factory: 0x%{public}06" PRIXPTR ", score: %{public}d,"
-        "appUid: %{public}d", FAKE_POINTER(target.get()), maxScore, appUid);
+    MEDIA_LOGD("Selected factory: %{public}" PRIu64 ", score: %{public}d,"
+        "appUid: %{public}d", target->uniqueId_, maxScore, appUid);
     return target;
 }
 } // namespace Media

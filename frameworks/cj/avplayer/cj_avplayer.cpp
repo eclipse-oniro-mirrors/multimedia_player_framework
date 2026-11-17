@@ -53,7 +53,7 @@ namespace OHOS {
 namespace Media {
 CJAVPlayer::CJAVPlayer()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " ctor", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " ctor", uniqueId_);
 }
 
 CJAVPlayer::~CJAVPlayer()
@@ -88,7 +88,7 @@ void CJAVPlayer::NotifyState(PlayerStates state)
     std::lock_guard<std::recursive_mutex> lock(taskMutex_);
     if (state_ != state) {
         state_ = state;
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " notify %{public}s", FAKE_POINTER(this), GetCurrentState().c_str());
+        MEDIA_LOGI("%{public}" PRIu64 " notify %{public}s", uniqueId_, GetCurrentState().c_str());
         stateChangeCond_.notify_all();
     }
 }
@@ -477,7 +477,7 @@ int32_t CJAVPlayer::GetHeight()
 
 int32_t CJAVPlayer::PrepareTask()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Prepare Task In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Prepare Task In", uniqueId_);
     std::unique_lock<std::recursive_mutex> lock(taskMutex_);
     auto state = GetCurrentState();
     if (state == AVPlayerState::STATE_INITIALIZED || state == AVPlayerState::STATE_STOPPED) {
@@ -496,7 +496,7 @@ int32_t CJAVPlayer::PrepareTask()
         return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
     }
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Prepare Task Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Prepare Task Out", uniqueId_);
     return MSERR_EXT_API9_OK;
 }
 
@@ -514,7 +514,7 @@ int32_t CJAVPlayer::Prepare()
 
 int32_t CJAVPlayer::PlayTask()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Play Task In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Play Task In", uniqueId_);
     std::unique_lock<std::recursive_mutex> lock(taskMutex_);
     auto state = GetCurrentState();
     if (state == AVPlayerState::STATE_PREPARED || state == AVPlayerState::STATE_PAUSED ||
@@ -533,7 +533,7 @@ int32_t CJAVPlayer::PlayTask()
         return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
     }
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Play Task Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Play Task Out", uniqueId_);
     return MSERR_EXT_API9_OK;
 }
 
@@ -553,7 +553,7 @@ int32_t CJAVPlayer::Play()
 
 int32_t CJAVPlayer::PauseTask()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Pause Task In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Pause Task In", uniqueId_);
     std::unique_lock<std::recursive_mutex> lock(taskMutex_);
     auto state = GetCurrentState();
     if (state == AVPlayerState::STATE_PLAYING) {
@@ -568,7 +568,7 @@ int32_t CJAVPlayer::PauseTask()
         return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
     }
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Pause Task Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Pause Task Out", uniqueId_);
     return MSERR_EXT_API9_OK;
 }
 
@@ -585,7 +585,7 @@ int32_t CJAVPlayer::Pause()
 
 int32_t CJAVPlayer::StopTask()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop Task In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Stop Task In", uniqueId_);
     std::unique_lock<std::recursive_mutex> lock(taskMutex_);
     if (IsControllable()) {
         int32_t ret = player_->Stop();
@@ -599,7 +599,7 @@ int32_t CJAVPlayer::StopTask()
         return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
     }
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop Task Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Stop Task Out", uniqueId_);
     return MSERR_EXT_API9_OK;
 }
 
@@ -617,7 +617,7 @@ int32_t CJAVPlayer::Stop()
 
 int32_t CJAVPlayer::ResetTask()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Reset Task In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Reset Task In", uniqueId_);
     PauseListenCurrentResource(); // Pause event listening for the current resource
     ResetUserParameters();
     {
@@ -635,7 +635,7 @@ int32_t CJAVPlayer::ResetTask()
             }
         }
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Reset Task Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Reset Task Out", uniqueId_);
     return MSERR_EXT_API9_OK;
 }
 
@@ -658,7 +658,7 @@ int32_t CJAVPlayer::Reset()
 int32_t CJAVPlayer::ReleaseTask()
 {
     if (!isReleased_.load()) {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Release Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Release Task In", uniqueId_);
         PauseListenCurrentResource(); // Pause event listening for the current resource
         ResetUserParameters();
         {
@@ -672,7 +672,7 @@ int32_t CJAVPlayer::ReleaseTask()
         if (playerCb_ != nullptr) {
             playerCb_->Release();
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Release Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Release Task Out", uniqueId_);
         isReleased_.store(true);
     }
     return MSERR_EXT_API9_OK;
@@ -1556,7 +1556,7 @@ void CJAVPlayer::EnqueueNetworkTask(const std::string url)
             QueueOnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "failed to SetSourceNetWork");
             return;
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Set source network out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Set source network out", uniqueId_);
     }
 }
 
@@ -1980,7 +1980,7 @@ void CJAVPlayer::SetSurface(const std::string &surfaceStr)
         return;
     }
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " SetSurface Task", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " SetSurface Task", uniqueId_);
     if (player_ != nullptr) {
         (void)player_->SetVideoSurface(surface);
     }

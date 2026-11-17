@@ -17,6 +17,7 @@
 #define MEDIA_TELEPHONY_LISTENER_H
 
 #include "telephony_observer.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -49,6 +50,7 @@ public:
     void OnIccAccountUpdated() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     bool HasCallFromTel();
 };
 }

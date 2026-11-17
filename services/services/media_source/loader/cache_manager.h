@@ -25,6 +25,7 @@
 #include <atomic>
 #include <memory>
 #include <securec.h>
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -82,6 +83,7 @@ public:
     void ReleaseMap();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     void LoadIndex();
     std::string ExtractField(char* entryStart, uint32_t fieldCount, CacheFieldId targetId);
     bool CreateDirectories(const std::string& path);

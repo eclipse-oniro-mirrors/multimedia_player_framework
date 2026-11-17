@@ -28,6 +28,7 @@
 #include "media_demuxer.h"
 #include "nocopyable.h"
 #include "interrupt_monitor.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -64,6 +65,7 @@ public:
     void StopDemuxer() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<OHOS::Media::MediaDemuxer> mediaDemuxer_;
     std::shared_ptr<AVMetaDataCollector> metadataCollector_;
     std::shared_ptr<AVThumbnailGenerator> thumbnailGenerator_;

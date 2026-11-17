@@ -22,6 +22,7 @@
 #include "ffi_remote_data.h"
 #include "media_core.h"
 #include "metadatahelper_util.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -36,6 +37,7 @@ public:
     int32_t GetAVFileDescriptor(CAVFileDescriptor* data);
     void Release();
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<AVMetadataHelper> helper_ = nullptr;
     CAVFileDescriptor fileDescriptor_ = { .fd = 0, .offset = 0, .length = -1 };
     std::atomic<HelperState> state_ = HelperState::HELPER_STATE_IDLE;

@@ -31,7 +31,7 @@ MediaSourceLoadingRequestImpl::MediaSourceLoadingRequestImpl(uint64_t requestId)
     request_ = RequestContainer::GetInstance().Find(requestId);
     CHECK_AND_RETURN_LOG(request_ != nullptr, "failed to getRequest");
     RequestContainer::GetInstance().Erase(requestId);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Constructor success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Constructor success", uniqueId_);
 }
 
 string MediaSourceLoadingRequestImpl::GetUrl()

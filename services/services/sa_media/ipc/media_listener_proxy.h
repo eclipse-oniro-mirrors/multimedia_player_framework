@@ -19,6 +19,7 @@
 #include "i_standard_media_listener.h"
 #include "media_death_recipient.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -28,6 +29,7 @@ public:
     virtual ~MediaListenerProxy();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<MediaListenerProxy> delegator_;
 };
 } // namespace Media

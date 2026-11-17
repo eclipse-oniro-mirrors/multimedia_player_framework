@@ -26,6 +26,7 @@
 #include "task_queue.h"
 #include "watchdog.h"
 #include "meta/meta.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -52,6 +53,7 @@ public:
     bool IsServiceAlive() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     ScreenCaptureMonitorServer();
     ~ScreenCaptureMonitorServer();
 

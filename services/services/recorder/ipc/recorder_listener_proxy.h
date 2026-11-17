@@ -20,6 +20,7 @@
 #include "media_death_recipient.h"
 #include "recorder.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -48,6 +49,7 @@ public:
     void OnPhotoAssetAvailable(const std::string &uri) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<RecorderListenerProxy> delegator_;
 };
 }

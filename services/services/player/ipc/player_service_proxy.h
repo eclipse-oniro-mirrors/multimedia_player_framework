@@ -18,6 +18,7 @@
 
 #include "i_standard_player_service.h"
 #include "media_parcel.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -120,6 +121,7 @@ public:
     int32_t DisableAllAdsMediaSource() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
     void InitPlayerFuncsPart1();
     void InitPlayerFuncsPart2();

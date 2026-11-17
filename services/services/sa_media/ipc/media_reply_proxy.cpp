@@ -26,11 +26,11 @@ namespace Media {
 MediaReplyProxy::MediaReplyProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardMediaReply>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 MediaReplyProxy::~MediaReplyProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t MediaReplyProxy::SendSubSystemAbilityAync(sptr<IRemoteObject> &subSystemAbility)

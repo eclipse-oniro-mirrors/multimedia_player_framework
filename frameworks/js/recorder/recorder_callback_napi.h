@@ -21,6 +21,7 @@
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
 #include "common_napi.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -54,6 +55,7 @@ protected:
     void OnAudioCaptureChange(const AudioRecorderChangeInfo &audioRecorderChangeInfo) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     struct RecordJsCallback {
         std::weak_ptr<AutoRef> autoRef;
         std::string callbackName = "unknown";

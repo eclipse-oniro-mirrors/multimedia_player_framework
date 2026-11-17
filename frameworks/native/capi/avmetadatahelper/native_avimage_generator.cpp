@@ -36,6 +36,7 @@ struct AVImageGeneratorObject : public OH_AVImageGenerator {
 
     const std::shared_ptr<AVMetadataHelper> aVMetadataHelper_ = nullptr;
     std::atomic<HelperState> state_ = HelperState::HELPER_STATE_IDLE;
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
 };
 
 OH_AVImageGenerator* OH_AVImageGenerator_Create(void)
@@ -46,7 +47,7 @@ OH_AVImageGenerator* OH_AVImageGenerator_Create(void)
 
     struct AVImageGeneratorObject *object = new(std::nothrow) AVImageGeneratorObject(aVMetadataHelper);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "failed to new AVImageGeneratorObject");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVImageGenerator_Create", FAKE_POINTER(object));
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVImageGenerator_Create", object->uniqueId_);
 
     return object;
 }

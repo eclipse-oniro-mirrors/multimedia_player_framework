@@ -19,6 +19,7 @@
 #include "i_screen_capture_monitor_service.h"
 #include "i_standard_screen_capture_monitor_service.h"
 #include "screen_capture_monitor_listener_stub.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -40,6 +41,7 @@ public:
     bool IsServiceAlive() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t CreateListenerObject();
     int32_t CreateListenerObjectLocked();
     int32_t CloseListenerObject();

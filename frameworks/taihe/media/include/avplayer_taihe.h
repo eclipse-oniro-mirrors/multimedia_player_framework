@@ -28,6 +28,7 @@
 #include "media_data_source_callback_taihe.h"
 #include "task_queue.h"
 #include "media_taihe_utils.h"
+#include "media_log.h"
 
 namespace ANI::Media {
 using namespace taihe;
@@ -300,6 +301,7 @@ public:
     void EnableCameraPostprocessingSync();
     void ForceLoadVideoSync(bool status);
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static bool IsSystemApp();
     void ResetUserParameters();
     void StopTaskQue();

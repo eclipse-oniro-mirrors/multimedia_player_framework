@@ -53,7 +53,7 @@ TransCoderServer::TransCoderServer()
     : taskQue_("TranscoderServer")
 {
     taskQue_.Start();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", instanceId_);
     instanceId_ = HiviewDFX::HiTraceChain::GetId().GetChainId();
 }
 
@@ -61,7 +61,7 @@ TransCoderServer::~TransCoderServer()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     taskQue_.Stop();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", instanceId_);
 }
 
 int32_t TransCoderServer::Init()

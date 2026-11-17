@@ -20,6 +20,7 @@
 #include "media_death_recipient.h"
 #include "player_server.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -48,6 +49,7 @@ public:
     void SetInterruptListenerFlag(bool isRegistered) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
     static inline BrokerDelegator<PlayerListenerProxy> delegator_;
     std::atomic<bool> isFrozen_ = false;

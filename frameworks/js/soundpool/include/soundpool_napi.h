@@ -20,6 +20,7 @@
 #include "napi/native_node_api.h"
 #include "common_napi.h"
 #include "media_dfx.h"
+#include "media_log.h"
 #include "soundpool_callback_napi.h"
 
 namespace OHOS {
@@ -193,6 +194,7 @@ private:
     std::shared_ptr<ISoundPool> soundPool_;
     std::shared_ptr<ISoundPoolCallback> callbackNapi_;
     std::map<std::string, std::shared_ptr<AutoRef>> eventCbMap_;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 struct SoundPoolAsyncContext : public MediaAsyncContext {

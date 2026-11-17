@@ -43,7 +43,7 @@ static const std::unordered_map<int32_t, std::string> errorMessageMap = {
 SoundPoolCallBackNapi::SoundPoolCallBackNapi(napi_env env)
 {
     env_ = env;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances create", uniqueId_);
 }
 
 void SoundPoolCallBackNapi::OnLoadCompleted(int32_t soundId)

@@ -46,14 +46,14 @@ namespace {
 PlayerServiceProxy::PlayerServiceProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardPlayerService>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
     InitPlayerFuncsPart1();
     InitPlayerFuncsPart2();
 }
 
 PlayerServiceProxy::~PlayerServiceProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void PlayerServiceProxy::InitPlayerFuncsPart1()
@@ -1130,7 +1130,7 @@ int32_t PlayerServiceProxy::SetVideoSurface(sptr<Surface> surface)
     CHECK_AND_RETURN_RET_LOG(object != nullptr, MSERR_NO_MEMORY, "object is nullptr");
 
     std::string format = surface->GetUserData("SURFACE_FORMAT");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " surfaceFormat is %{public}s!", FAKE_POINTER(this), format.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " surfaceFormat is %{public}s!", uniqueId_, format.c_str());
 
     bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
     CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");
@@ -1847,7 +1847,7 @@ int32_t PlayerServiceProxy::SetVideoOutput(sptr<Surface> surface)
     CHECK_AND_RETURN_RET_LOG(object != nullptr, MSERR_NO_MEMORY, "object is nullptr");
  
     std::string format = surface->GetUserData("SURFACE_FORMAT");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " surfaceFormat is %{public}s!", FAKE_POINTER(this), format.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " surfaceFormat is %{public}s!", uniqueId_, format.c_str());
  
     bool token = data.WriteInterfaceToken(PlayerServiceProxy::GetDescriptor());
     CHECK_AND_RETURN_RET_LOG(token, MSERR_INVALID_OPERATION, "Failed to write descriptor!");

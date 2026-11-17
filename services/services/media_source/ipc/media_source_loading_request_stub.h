@@ -20,6 +20,7 @@
 #include "media_death_recipient.h"
 #include "nocopyable.h"
 #include "task_queue.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -35,6 +36,7 @@ public:
     int32_t FinishLoading(int64_t uuid, LoadingRequestError requestedError) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t RespondData(MessageParcel &data, MessageParcel &reply);
     int32_t RespondHeader(MessageParcel &data, MessageParcel &reply);
     int32_t FinishLoading(MessageParcel &data, MessageParcel &reply);

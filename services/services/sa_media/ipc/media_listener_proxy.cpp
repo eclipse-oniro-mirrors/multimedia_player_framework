@@ -26,11 +26,11 @@ namespace Media {
 MediaListenerProxy::MediaListenerProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardMediaListener>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 MediaListenerProxy::~MediaListenerProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 } // namespace Media
 } // namespace OHOS

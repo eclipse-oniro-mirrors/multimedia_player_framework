@@ -23,6 +23,7 @@
 #ifdef CROSS_PLATFORM
 #inlcude <fstream>
 #include "nlohmann/json.hpp"
+#include "media_log.h"
 #endif
 #endif
 
@@ -58,6 +59,7 @@ protected:
     int32_t Dump(int32_t fd, const std::vector<std::u16string>& args) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     void OnAddSystemAbility(int32_t systemAbilityId, const std::string &deviceId) override;
     sptr<IRemoteObject> GetSubSystemAbilityPart(IStandardMediaService::MediaSystemAbility subSystemId);
 #ifdef SUPPORT_START_STOP_ON_DEMAND

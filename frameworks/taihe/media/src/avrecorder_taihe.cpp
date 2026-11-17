@@ -63,7 +63,7 @@ AVRecorderImpl::AVRecorderImpl()
         return;
     }
     (void)recorder_->SetRecorderCallback(recorderCb_);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Constructor success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Constructor success", uniqueId_);
 }
 
 string AVRecorderImpl::GetState()
@@ -2180,7 +2180,7 @@ void AVRecorderImpl::OnError(callback_view<void(uintptr_t)> callback)
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SetCallbackReference(AVRecorderEvent::EVENT_ERROR, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnError callbackName: error success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnError callbackName: error success", uniqueId_);
 }
 
 void AVRecorderImpl::OffError(optional_view<callback<void(uintptr_t)>> callback)
@@ -2203,7 +2203,7 @@ void AVRecorderImpl::OnStateChange(callback_view<void(string_view,
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SetCallbackReference(AVRecorderEvent::EVENT_STATE_CHANGE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnStateChange callbackName: stateChange success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnStateChange callbackName: stateChange success", uniqueId_);
 }
 
 void AVRecorderImpl::OffStateChange(optional_view<callback<void(string_view,
@@ -2227,7 +2227,7 @@ void AVRecorderImpl::OnAudioCapturerChange(
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SetCallbackReference(AVRecorderEvent::EVENT_AUDIO_CAPTURE_CHANGE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnStateChange callbackName: stateChange success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnStateChange callbackName: stateChange success", uniqueId_);
 }
 
 void AVRecorderImpl::OffAudioCapturerChange(
@@ -2250,7 +2250,7 @@ void AVRecorderImpl::OnPhotoAssetAvailable(callback_view<void(uintptr_t)> callba
     std::shared_ptr<uintptr_t> cacheCallback = std::reinterpret_pointer_cast<uintptr_t>(taiheCallback);
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, cacheCallback);
     SetCallbackReference(AVRecorderEvent::EVENT_PHOTO_ASSET_AVAILABLE, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " TaiheOnStateChange callbackName: stateChange success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " TaiheOnStateChange callbackName: stateChange success", uniqueId_);
 }
 
 void AVRecorderImpl::OffPhotoAssetAvailable(optional_view<callback<void(uintptr_t)>> callback)

@@ -21,6 +21,7 @@
 #include <map>
 #include "avsession_manager.h"
 #include "i_player_service.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -34,6 +35,7 @@ public:
     ~AVsessionBackground();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     void Init();
     void OnSessionCreate(const AVSession::AVSessionDescriptor &descriptor) override
     {

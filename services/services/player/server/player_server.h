@@ -328,7 +328,7 @@ private:
     std::atomic<bool> isBootCompleted_ = false;
     std::shared_ptr<AVMediaSource> mediaSource_ = nullptr;
     AVPlayStrategy strategy_;
-    uint64_t instanceId_ = 0;
+    uint64_t instanceId_ = AllocateUniqueId();
     std::atomic<bool> isInterruptNeeded_{false};
     bool isAudioMuted_ = false;
     std::mutex seekContinousMutex_;

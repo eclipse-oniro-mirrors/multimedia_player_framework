@@ -18,6 +18,7 @@
 #include "screen_capture_controller.h"
 #include "nocopyable.h"
 #include "i_screen_capture_controller.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -27,6 +28,7 @@ public:
     int32_t GetAVScreenCaptureConfigurableParameters(int32_t sessionId, std::string &resultStr) override;
     ScreenCaptureControllerImpl();
     ~ScreenCaptureControllerImpl();
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 } // namespace Media
 } // namespace OHOS

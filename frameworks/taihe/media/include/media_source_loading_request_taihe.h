@@ -20,6 +20,7 @@
 #include "taihe/runtime.hpp"
 #include "media_ani_common.h"
 #include "loading_request.h"
+#include "media_log.h"
 
 namespace ANI::Media {
 using namespace taihe;
@@ -85,6 +86,7 @@ public:
         data_.clear();
     }
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     RequestContainer() = default;
     ~RequestContainer() = default;
     RequestContainer(const RequestContainer&) = delete;

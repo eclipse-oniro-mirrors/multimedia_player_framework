@@ -58,7 +58,7 @@ sptr<PlayerServiceStub> PlayerServiceStubMem::Create()
 PlayerServiceStubMem::PlayerServiceStubMem()
 {
     memRecallStruct_.signAddr = nullptr;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 PlayerServiceStubMem::~PlayerServiceStubMem()
@@ -91,8 +91,8 @@ int32_t PlayerServiceStubMem::Init()
         PlayerMemManage::GetInstance().RegisterPlayerServer(appUid_, appPid_, memRecallStruct_);
     }
     CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "failed to create PlayerServer");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create 0x%{public}06" PRIXPTR,
-        FAKE_POINTER(this), FAKE_POINTER(playerServer_.get()));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create %{public}" PRIu64,
+        uniqueId_, uniqueId_);
     SetPlayerFuncs();
     return MSERR_OK;
 }

@@ -77,12 +77,12 @@ int32_t PlayerServerMem::Init()
 
 PlayerServerMem::PlayerServerMem()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 PlayerServerMem::~PlayerServerMem()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t PlayerServerMem::SetSourceInternal()
@@ -685,8 +685,8 @@ int32_t PlayerServerMem::HandleCodecBuffers(bool enable)
 
     if (lastOpStatus_ != PLAYER_PREPARED && lastOpStatus_ != PLAYER_PAUSED &&
         lastOpStatus_ != PLAYER_PLAYBACK_COMPLETE) {
-        MEDIA_LOGE("0x%{public}06" PRIXPTR " Instance Can not HandleCodecBuffers, currentState is %{public}s",
-            FAKE_POINTER(this), GetStatusDescription(lastOpStatus_).c_str());
+        MEDIA_LOGE("%{public}" PRIu64 " Instance Can not HandleCodecBuffers, currentState is %{public}s",
+            uniqueId_, GetStatusDescription(lastOpStatus_).c_str());
         return MSERR_INVALID_OPERATION;
     }
     return playerEngine_->HandleCodecBuffers(enable);
@@ -715,7 +715,7 @@ int32_t PlayerServerMem::SeekToCurrentTime(int32_t mSeconds, PlayerSeekMode mode
     mSeconds = std::max(0, mSeconds);
 
     auto seekTask = std::make_shared<TaskHandler<void>>([this, mSeconds, mode]() {
-        MediaTrace::TraceBegin("PlayerServerMem::Seek", FAKE_POINTER(this));
+        MediaTrace::TraceBegin("PlayerServerMem::Seek", uniqueId_);
         playerEngine_->SeekToCurrentTime(mSeconds, mode);
     });
 
@@ -739,7 +739,7 @@ void PlayerServerMem::OnInfo(PlayerOnInfoType type, int32_t extra, const Format 
         CheckHasRecover(type, extra);
     } else {
         if (isSeekToCurrentTime_ && type == INFO_TYPE_SEEKDONE) {
-            MediaTrace::TraceEnd("PlayerServerMem::Seek", FAKE_POINTER(this));
+            MediaTrace::TraceEnd("PlayerServerMem::Seek", uniqueId_);
             std::lock_guard<std::mutex> lockCb(PlayerServer::mutexCb_);
             isSeekToCurrentTime_ = false;
             recoverCond_.notify_all();
@@ -804,12 +804,12 @@ int32_t PlayerServerMem::NetworkResourceRelease()
 {
     if (!isReleaseMemByManage_) {
         MediaTrace trace("PlayerServerMem::ReleaseMemByManage");
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Instance NetworkResourceRelease enter", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Instance NetworkResourceRelease enter", uniqueId_);
         int32_t ret = HandleCodecBuffers(true);
-        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "0x%{public}06" PRIXPTR " Instance FreeCodecBuffers Fail",
-            FAKE_POINTER(this));
+        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "%{public}" PRIu64 " Instance FreeCodecBuffers Fail",
+            uniqueId_);
         isReleaseMemByManage_ = true;
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Instance NetworkResourceRelease success", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Instance NetworkResourceRelease success", uniqueId_);
     }
     return MSERR_OK;
 }

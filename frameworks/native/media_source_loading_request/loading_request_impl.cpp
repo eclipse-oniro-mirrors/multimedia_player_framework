@@ -28,13 +28,13 @@ LoadingRequestImpl::LoadingRequestImpl(const std::shared_ptr<IMediaSourceLoading
     std::string url, std::map<std::string, std::string> header)
     : loadingRequestCallback_(loadingRequest), url_(url), header_(header)
 {
-    MEDIA_LOGD("LoadingRequestImpl:0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("LoadingRequestImpl:%{public}" PRIu64 " Instances create", uniqueId_);
     uniqueId_ = g_uniqueRequestID.fetch_add(1, std::memory_order_relaxed);
 }
 
 LoadingRequestImpl::~LoadingRequestImpl()
 {
-    MEDIA_LOGD("LoadingRequestImpl:0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("LoadingRequestImpl:%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t LoadingRequestImpl::RespondData(int64_t uuid, int64_t offset, const std::shared_ptr<AVSharedMemory> &mem)

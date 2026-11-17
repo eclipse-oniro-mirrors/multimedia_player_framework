@@ -55,23 +55,23 @@ std::shared_ptr<AVSharedMemory> AVDataSrcMemory::CreateFromRemote(
 AVDataSrcMemory::AVDataSrcMemory(int32_t size, uint32_t flags, const std::string &name)
     : AVSharedMemoryBase(size, flags, name)
 {
-    MEDIA_LOGD("enter ctor, instance: 0x%{public}06" PRIXPTR ", name = %{public}s",
-               FAKE_POINTER(this), name.c_str());
+    MEDIA_LOGD("enter ctor, instance: %{public}" PRIu64 ", name = %{public}s",
+               uniqueId_, name.c_str());
     offset_ = 0;
 }
 
 AVDataSrcMemory::AVDataSrcMemory(int32_t fd, int32_t size, uint32_t flags, const std::string &name)
     : AVSharedMemoryBase(fd, size, flags, name)
 {
-    MEDIA_LOGD("enter ctor, instance: 0x%{public}06" PRIXPTR ", name = %{public}s",
-               FAKE_POINTER(this), name.c_str());
+    MEDIA_LOGD("enter ctor, instance: %{public}" PRIu64 ", name = %{public}s",
+               uniqueId_, name.c_str());
     offset_ = 0;
 }
 
 AVDataSrcMemory::~AVDataSrcMemory()
 {
-    MEDIA_LOGD("enter dtor, instance: 0x%{public}06" PRIXPTR ", name = %{public}s",
-               FAKE_POINTER(this), GetName().c_str());
+    MEDIA_LOGD("enter dtor, instance: %{public}" PRIu64 ", name = %{public}s",
+               uniqueId_, GetName().c_str());
 }
 } // namespace Media
 } // namespace OHOS

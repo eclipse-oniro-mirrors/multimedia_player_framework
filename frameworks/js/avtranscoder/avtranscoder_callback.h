@@ -24,6 +24,7 @@
 #include "common_napi.h"
 #include <uv.h>
 #include "scope_guard.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -46,6 +47,7 @@ protected:
     void OnInfo(int32_t type, int32_t extra) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     struct AVTransCoderJsCallback {
         std::weak_ptr<AutoRef> autoRef;
         std::string callbackName = "unknown";

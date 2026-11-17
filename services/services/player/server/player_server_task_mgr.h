@@ -19,6 +19,7 @@
 #include <list>
 #include <mutex>
 #include "task_queue.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -68,6 +69,7 @@ public:
     int32_t Reset();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     __attribute__((visibility("hidden")))
     int32_t EnqueueTask(const std::shared_ptr<ITaskHandler> &task, PlayerServerTaskType type,
         const std::string &taskName);

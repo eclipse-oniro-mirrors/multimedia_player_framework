@@ -20,6 +20,7 @@
 #include "nocopyable.h"
 #include "i_transcoder_service.h"
 #include "hitrace/tracechain.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -53,6 +54,7 @@ public:
     int32_t Init();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<ITransCoderService> transCoderService_ = nullptr;
     HiviewDFX::HiTraceId traceId_;
     std::mutex mutex_;

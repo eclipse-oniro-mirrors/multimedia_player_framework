@@ -39,7 +39,7 @@ std::shared_ptr<TransCoderClient> TransCoderClient::Create(const sptr<IStandardT
 TransCoderClient::TransCoderClient(const sptr<IStandardTransCoderService> &ipcProxy)
     : transCoderProxy_(ipcProxy)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 TransCoderClient::~TransCoderClient()
@@ -48,11 +48,11 @@ TransCoderClient::~TransCoderClient()
         std::lock_guard<std::mutex> lock(mutex_);
         (void)DisableMonitor();
         CHECK_AND_RETURN_LOG(transCoderProxy_ != nullptr,
-            "0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+            "%{public}" PRIu64 " Instances destroy", uniqueId_);
         (void)transCoderProxy_->DestroyStub();
         transCoderProxy_ = nullptr;
     }
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void TransCoderClient::MediaServerDied()

@@ -26,6 +26,7 @@
 #include "recorder_profiles.h"
 #include "pixel_map_napi.h"
 #include "buffer/avbuffer.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -538,6 +539,7 @@ public:
     napi_status GetVideoEncoderInfo(
         napi_env env, EncoderCapabilityData encoderCapData, napi_value &result, uint32_t position);
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::vector<EncoderCapabilityData> encoderInfo_;
 };
 } // namespace Media

@@ -26,12 +26,12 @@ namespace OHOS {
 namespace Media {
 LppVideoStreamerListenerStub::LppVideoStreamerListenerStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 LppVideoStreamerListenerStub::~LppVideoStreamerListenerStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int LppVideoStreamerListenerStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
@@ -54,8 +54,8 @@ int LppVideoStreamerListenerStub::OnRemoteRequest(uint32_t code, MessageParcel &
             Format format;
             (void)MediaParcel::Unmarshalling(data, format);
             std::string info = format.Stringify();
-            MEDIA_LOGD("0x%{public}06" PRIXPTR " listen on info type: %{public}d extra %{public}d, format %{public}s",
-                       FAKE_POINTER(this), type, extra, info.c_str());
+            MEDIA_LOGD("%{public}" PRIu64 " listen on info type: %{public}d extra %{public}d, format %{public}s",
+                       uniqueId_, type, extra, info.c_str());
             OnInfo(static_cast<VideoStreamerOnInfoType>(type), extra, format);
             return MSERR_OK;
         }

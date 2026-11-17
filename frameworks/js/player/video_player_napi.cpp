@@ -76,7 +76,7 @@ static std::string GetJSState(PlayerStates currentState)
 
 VideoPlayerNapi::VideoPlayerNapi()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 VideoPlayerNapi::~VideoPlayerNapi()
@@ -85,7 +85,7 @@ VideoPlayerNapi::~VideoPlayerNapi()
     nativePlayer_ = nullptr;
     jsCallback_ = nullptr;
 
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 napi_value VideoPlayerNapi::Init(napi_env env, napi_value exports)

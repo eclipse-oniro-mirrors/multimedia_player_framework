@@ -28,12 +28,12 @@ namespace OHOS {
 namespace Media {
 HelperListenerStub::HelperListenerStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 HelperListenerStub::~HelperListenerStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int HelperListenerStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
@@ -50,8 +50,8 @@ int HelperListenerStub::OnRemoteRequest(uint32_t code, MessageParcel &data, Mess
             Format format;
             (void)MediaParcel::Unmarshalling(data, format);
             std::string info = format.Stringify();
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " listen on info type: %{public}d extra %{public}d, format %{public}s",
-                       FAKE_POINTER(this), type, extra, info.c_str());
+            MEDIA_LOGI("%{public}" PRIu64 " listen on info type: %{public}d extra %{public}d, format %{public}s",
+                       uniqueId_, type, extra, info.c_str());
             OnInfo(static_cast<HelperOnInfoType>(type), extra, format);
             return MSERR_OK;
         }
@@ -65,7 +65,7 @@ int HelperListenerStub::OnRemoteRequest(uint32_t code, MessageParcel &data, Mess
             PixelMapParams param = {data.ReadInt32(), data.ReadInt32(), static_cast<PixelFormat>(data.ReadInt32()),
                                     data.ReadBool(), data.ReadBool()};
 
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " listen on info type: %{public}d", FAKE_POINTER(this), type);
+            MEDIA_LOGI("%{public}" PRIu64 " listen on info type: %{public}d", uniqueId_, type);
             OnPixelComplete(static_cast<HelperOnInfoType>(type), reAvbuffer_, info, param);
             return MSERR_OK;
         }

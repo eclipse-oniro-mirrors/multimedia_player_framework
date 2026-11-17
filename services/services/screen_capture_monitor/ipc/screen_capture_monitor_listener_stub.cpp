@@ -25,12 +25,12 @@ namespace OHOS {
 namespace Media {
 ScreenCaptureMonitorListenerStub::ScreenCaptureMonitorListenerStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 ScreenCaptureMonitorListenerStub::~ScreenCaptureMonitorListenerStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int ScreenCaptureMonitorListenerStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
@@ -65,8 +65,8 @@ int ScreenCaptureMonitorListenerStub::OnRemoteRequest(uint32_t code, MessageParc
 
 void ScreenCaptureMonitorListenerStub::OnScreenCaptureStarted(int32_t pid)
 {
-    MEDIA_LOGI("ScreenCaptureMonitorListenerStub:0x%{public}06" PRIXPTR " OnScreenCaptureStarted",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureMonitorListenerStub:%{public}" PRIu64 " OnScreenCaptureStarted",
+        uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     for (const auto& value : screenCaptureMonitorCallbacks_) {
         if (value != nullptr) {
@@ -79,8 +79,8 @@ void ScreenCaptureMonitorListenerStub::OnScreenCaptureStarted(int32_t pid)
 
 void ScreenCaptureMonitorListenerStub::OnScreenCaptureFinished(int32_t pid)
 {
-    MEDIA_LOGI("ScreenCaptureMonitorListenerStub:0x%{public}06" PRIXPTR " OnScreenCaptureFinished",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureMonitorListenerStub:%{public}" PRIu64 " OnScreenCaptureFinished",
+        uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     for (const auto& value : screenCaptureMonitorCallbacks_) {
         if (value != nullptr) {
@@ -93,8 +93,8 @@ void ScreenCaptureMonitorListenerStub::OnScreenCaptureFinished(int32_t pid)
 
 void ScreenCaptureMonitorListenerStub::OnScreenCaptureDied()
 {
-    MEDIA_LOGI("OnScreenCaptureDied:0x%{public}06" PRIXPTR " OnScreenCaptureDied",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("OnScreenCaptureDied:%{public}" PRIu64 " OnScreenCaptureDied",
+        uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     for (const auto& value : screenCaptureMonitorCallbacks_) {
         if (value != nullptr) {
@@ -107,8 +107,8 @@ void ScreenCaptureMonitorListenerStub::OnScreenCaptureDied()
 void ScreenCaptureMonitorListenerStub::RegisterScreenCaptureMonitorListener(
     sptr<ScreenCaptureMonitor::ScreenCaptureMonitorListener> listener)
 {
-    MEDIA_LOGI("ScreenCaptureMonitorListenerStub:0x%{public}06" PRIXPTR " RegisterScreenCaptureMonitorListener",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureMonitorListenerStub:%{public}" PRIu64 " RegisterScreenCaptureMonitorListener",
+        uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     screenCaptureMonitorCallbacks_.insert(listener);
 }
@@ -116,8 +116,8 @@ void ScreenCaptureMonitorListenerStub::RegisterScreenCaptureMonitorListener(
 void ScreenCaptureMonitorListenerStub::UnregisterScreenCaptureMonitorListener(
     sptr<ScreenCaptureMonitor::ScreenCaptureMonitorListener> listener)
 {
-    MEDIA_LOGI("ScreenCaptureMonitorListenerStub:0x%{public}06" PRIXPTR " UnregisterScreenCaptureMonitorListener",
-        FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureMonitorListenerStub:%{public}" PRIu64 " UnregisterScreenCaptureMonitorListener",
+        uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     auto it = screenCaptureMonitorCallbacks_.find(listener);
     if (it != screenCaptureMonitorCallbacks_.end()) {

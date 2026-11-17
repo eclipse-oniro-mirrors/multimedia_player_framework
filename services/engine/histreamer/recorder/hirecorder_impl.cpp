@@ -20,6 +20,7 @@
 #include "media_dfx.h"
 #include "water_mark_filter.h"
 #include "media_utils.h"
+#include "media_log.h"
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_RECORDER, "HiRecorder" };
@@ -877,7 +878,7 @@ void HiRecorderImpl::OnEvent(const Event &event)
 
 void HiRecorderImpl::CloseFd()
 {
-    MEDIA_LOG_I("HiRecorderImpl: 0x%{public}06" PRIXPTR " CloseFd, fd is %{public}d", FAKE_POINTER(this), fd_.Get());
+    MEDIA_LOG_I("HiRecorderImpl: %{public}" PRIu64 " CloseFd, fd is %{public}d", instanceId_, fd_.Get());
     fd_.Reset();
 }
 

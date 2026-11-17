@@ -27,6 +27,7 @@
 #include "osal/task/task.h"
 #include <set>
 #include "lpp_capability.h"
+#include "media_log.h"
 namespace OHOS {
 namespace Media {
 using DumperEntry = std::function<int32_t(int32_t)>;
@@ -151,6 +152,7 @@ private:
         void Clear();
         void SetClearCallBack(std::function<void()> callBack);
     private:
+    uint64_t uniqueId_ = AllocateUniqueId();
         void HandleAsyncExecution();
         std::list<sptr<IRemoteObject>> freeList_;
         std::mutex listMutex_;

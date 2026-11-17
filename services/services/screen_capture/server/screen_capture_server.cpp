@@ -310,7 +310,7 @@ int32_t ScreenCaptureServer::SetAndCheckSaLimit(OHOS::AudioStandard::AppInfo &ap
 
 int32_t ScreenCaptureServer::SetAndCheckLimit()
 {
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetAndCheckLimit START.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetAndCheckLimit START.", instanceId_);
     CHECK_AND_RETURN_RET_LOG(
         ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(IPCSkeleton::GetCallingAppUid()),
         MSERR_INVALID_OPERATION, "SetAndCheckLimit failed, cannot create ScreenCapture Instance.");
@@ -541,7 +541,7 @@ int32_t ScreenCaptureServer::PresentPicker()
         MEDIA_LOGE("PresentPicker captureState_ is not STARTED, not allowed.");
         return MSERR_INVALID_OPERATION_STARTED;
     }
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " PresentPicker start.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " PresentPicker start.", instanceId_);
     MediaTrace trace("ScreenCaptureServer::PresentPicker");
     std::lock_guard<std::mutex> lock(mutex_);
     isPresentPickerPopWindow_ = true;
@@ -735,7 +735,7 @@ void ScreenCaptureServer::SetMediaKitReport(const std::string &apiCall)
 ScreenCaptureServer::ScreenCaptureServer(std::unique_ptr<IScreenCaptureServiceProviders> providers)
     : providers_(std::move(providers))
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " ScreenCaptureServer Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " ScreenCaptureServer Instances create", instanceId_);
     cbProxy_ = std::make_shared<ScreenCaptureCallbackProxy>();
     InitAppInfo();
     instanceId_ = OHOS::HiviewDFX::HiTraceChain::GetId().GetChainId();
@@ -745,7 +745,7 @@ ScreenCaptureServer::ScreenCaptureServer(std::unique_ptr<IScreenCaptureServicePr
 
 ScreenCaptureServer::~ScreenCaptureServer()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " ScreenCaptureServer Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " ScreenCaptureServer Instances destroy", instanceId_);
     ReleaseInner();
     taskQue_.Stop();
 }
@@ -753,8 +753,8 @@ ScreenCaptureServer::~ScreenCaptureServer()
 void ScreenCaptureServer::GetAndSetAppVersion()
 {
     appVersion_ = GetApiInfo(appInfo_.appUid);
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " appVersion: %{public}d",
-        FAKE_POINTER(this), appVersion_);
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " appVersion: %{public}d",
+        instanceId_, appVersion_);
 }
 
 bool ScreenCaptureServer::CheckAppVersionForUnsupport(DMError result)
@@ -772,7 +772,7 @@ int32_t ScreenCaptureServer::SetCaptureMode(CaptureMode captureMode)
     int32_t ret = CheckCaptureMode(captureMode);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
     captureConfig_.captureMode = captureMode;
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetCaptureMode OK.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetCaptureMode OK.", instanceId_);
     return MSERR_OK;
 }
 
@@ -794,9 +794,9 @@ int32_t ScreenCaptureServer::SetDataType(DataType dataType)
     ScreenCaptureServerManager::GetInstance().UpdateServerDataType(sessionId_, dataType);
     CHECK_AND_RETURN_RET_LOG(
         ScreenCaptureServerManager::GetInstance().CheckSCServerSpecifiedDataTypeNum(appUid, dataType),
-        MSERR_INVALID_OPERATION_OVERSIZE, "ScreenCaptureServer: 0x%{public}06" PRIXPTR "SetDataType failed.",
-        FAKE_POINTER(this));
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetDataType OK.", FAKE_POINTER(this));
+        MSERR_INVALID_OPERATION_OVERSIZE, "ScreenCaptureServer: %{public}" PRIu64 "SetDataType failed.",
+        instanceId_);
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetDataType OK.", instanceId_);
     return MSERR_OK;
 }
 
@@ -818,7 +818,7 @@ int32_t ScreenCaptureServer::SetRecorderInfo(RecorderInfo recorderInfo)
             SCREEN_CAPTURE_ERR_INVALID_VAL, "invalid fileFormat type");
         return MSERR_INVALID_VAL;
     }
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetRecorderInfo OK.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetRecorderInfo OK.", instanceId_);
     return MSERR_OK;
 }
 
@@ -864,7 +864,7 @@ int32_t ScreenCaptureServer::SetScreenCaptureCallback(const std::shared_ptr<Scre
         "SetScreenCaptureCallback failed, callback is nullptr, state:%{public}d", captureState_.load());
     MEDIA_LOGI("ScreenCaptureServer::SetScreenCaptureCallback start");
     cbProxy_->SetCallback(callback);
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetScreenCaptureCallback OK.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetScreenCaptureCallback OK.", instanceId_);
     return MSERR_OK;
 }
 
@@ -908,8 +908,8 @@ bool ScreenCaptureServer::CheckScreenCapturePermission()
 bool ScreenCaptureServer::IsUserPrivacyAuthorityNeeded()
 {
     MediaTrace trace("ScreenCaptureServer::IsUserPrivacyAuthorityNeeded");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " IsUserPrivacyAuthorityNeeded start, appUid:%{public}d",
-        FAKE_POINTER(this), appInfo_.appUid);
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " IsUserPrivacyAuthorityNeeded start, appUid:%{public}d",
+        instanceId_, appInfo_.appUid);
     if (appInfo_.appUid == ROOT_UID) {
         MEDIA_LOGI("Root user. Privacy Authority Granted automaticly");
         return false;
@@ -1098,8 +1098,8 @@ int32_t ScreenCaptureServer::CheckVideoEncInfo(VideoEncInfo &videoEncInfo)
 
 int32_t ScreenCaptureServer::CheckAllParams()
 {
-    MEDIA_LOGD("ScreenCaptureServer: 0x%{public}06" PRIXPTR " CheckAllParams start, dataType:%{public}d.",
-        FAKE_POINTER(this), captureConfig_.dataType);
+    MEDIA_LOGD("ScreenCaptureServer: %{public}" PRIu64 " CheckAllParams start, dataType:%{public}d.",
+        instanceId_, captureConfig_.dataType);
     int32_t ret = CheckDataType(captureConfig_.dataType);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "CheckAllParams CheckDataType failed, ret:%{public}d", ret);
 
@@ -1126,9 +1126,9 @@ int32_t ScreenCaptureServer::CheckCaptureStreamParams()
     CheckAudioCapInfo(captureConfig_.audioInfo.micCapInfo);
     CheckAudioCapInfo(captureConfig_.audioInfo.innerCapInfo);
     CheckVideoCapInfo(captureConfig_.videoInfo.videoCapInfo);
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " CheckCaptureStreamParams start,"
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " CheckCaptureStreamParams start,"
                " videoCapInfo.state:%{public}d, innerCapInfo.state:%{public}d.",
-        FAKE_POINTER(this), captureConfig_.videoInfo.videoCapInfo.state, captureConfig_.audioInfo.innerCapInfo.state);
+        instanceId_, captureConfig_.videoInfo.videoCapInfo.state, captureConfig_.audioInfo.innerCapInfo.state);
     if (captureConfig_.audioInfo.micCapInfo.state != AVScreenCaptureParamValidationState::VALIDATION_VALID) {
         isMicrophoneSwitchTurnOn_ = false;
     }
@@ -1151,7 +1151,7 @@ int32_t ScreenCaptureServer::CheckCaptureStreamParams()
             "audio inner cap or video cap state ignore");
         return MSERR_INVALID_VAL;
     }
-    MEDIA_LOGD("ScreenCaptureServer: 0x%{public}06" PRIXPTR " CheckCaptureStreamParams OK.", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureServer: %{public}" PRIu64 " CheckCaptureStreamParams OK.", instanceId_);
     return MSERR_OK;
 }
 
@@ -1167,9 +1167,9 @@ int32_t ScreenCaptureServer::CheckCaptureFileParams()
     if (captureConfig_.videoInfo.videoCapInfo.state != AVScreenCaptureParamValidationState::VALIDATION_IGNORE) {
         CheckVideoEncInfo(captureConfig_.videoInfo.videoEncInfo);
     }
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " CheckCaptureFileParams start, "
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " CheckCaptureFileParams start, "
         "innerCapInfo.state:%{public}d, videoCapInfo.state:%{public}d, audioEncInfo.state:%{public}d, "
-        "videoEncInfo.state:%{public}d, micCapInfo.state:%{public}d.", FAKE_POINTER(this),
+        "videoEncInfo.state:%{public}d, micCapInfo.state:%{public}d.", instanceId_,
         captureConfig_.audioInfo.innerCapInfo.state, captureConfig_.videoInfo.videoCapInfo.state,
         captureConfig_.audioInfo.audioEncInfo.state, captureConfig_.videoInfo.videoEncInfo.state,
         captureConfig_.audioInfo.micCapInfo.state);
@@ -1205,14 +1205,14 @@ int32_t ScreenCaptureServer::CheckCaptureFileParams()
 // Should call in ipc thread
 void ScreenCaptureServer::InitAppInfo()
 {
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " InitAppInfo start.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " InitAppInfo start.", instanceId_);
     appInfo_.appTokenId = IPCSkeleton::GetCallingTokenID();
     appInfo_.appFullTokenId = IPCSkeleton::GetCallingFullTokenID();
     appInfo_.appUid = IPCSkeleton::GetCallingAppUid();
     appInfo_.appPid = IPCSkeleton::GetCallingPid();
     appName_ = GetClientBundleName(appInfo_.appUid);
     isSystemRecorder_.store(GetScreenCaptureSystemParam()[SYS_SCR_RECR_KEY] == appName_);
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " InitAppInfo end.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " InitAppInfo end.", instanceId_);
 }
 
 int64_t ScreenCaptureServer::GetCurrentMillisecond()
@@ -1259,7 +1259,7 @@ int32_t ScreenCaptureServer::RequestUserPrivacyAuthority(bool &isSkipPrivacyWind
 {
     MediaTrace trace("ScreenCaptureServer::RequestUserPrivacyAuthority");
     // If Root is treated as whitelisted, how to guarantee RequestUserPrivacyAuthority function by TDD cases.
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " RequestUserPrivacyAuthority start.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " RequestUserPrivacyAuthority start.", instanceId_);
 
     if (isPrivacyAuthorityEnabled_) {
         isSkipPrivacyWindow = IsSkipPrivacyWindow();
@@ -1600,8 +1600,8 @@ void ScreenCaptureServer::NotifyprivacyProtect()
 void ScreenCaptureServer::PostStartScreenCapture(int32_t ret)
 {
     MediaTrace trace("ScreenCaptureServer::PostStartScreenCapture.");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " PostStartScreenCapture start, ret:%{public}d, "
-        "dataType:%{public}d.", FAKE_POINTER(this), ret, captureConfig_.dataType);
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " PostStartScreenCapture start, ret:%{public}d, "
+        "dataType:%{public}d.", instanceId_, ret, captureConfig_.dataType);
     if (ret == MSERR_OK) {
 #ifdef PC_STANDARD
         SetTimeoutScreenoffDisableLock(false);
@@ -1640,7 +1640,7 @@ void ScreenCaptureServer::PostStartScreenCapture(int32_t ret)
     auto regRet = listenerManager_->RegisterListeners(listenerFlags,
         {.windowIdList = {interestWindowId_}, .appUserId = appUserId_.load()});
     CHECK_AND_RETURN_LOG(regRet == MSERR_OK, "PostStartScreenCapture RegisterListeners failed");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " PostStartScreenCapture end.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " PostStartScreenCapture end.", instanceId_);
 }
 
 AVScreenCaptureErrorCode ScreenCaptureServer::MSErrorToScreenCaptureError(int32_t ret)
@@ -1695,8 +1695,8 @@ int32_t ScreenCaptureServer::InitAudioCap(AudioCaptureInfo audioInfo)
 {
     MediaTrace trace("ScreenCaptureServer::InitAudioCap");
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " InitAudioCap start, audioChannels:%{public}d, "
-        "audioSampleRate:%{public}d, audioSource:%{public}d, state:%{public}d.", FAKE_POINTER(this),
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " InitAudioCap start, audioChannels:%{public}d, "
+        "audioSampleRate:%{public}d, audioSource:%{public}d, state:%{public}d.", instanceId_,
         audioInfo.audioChannels, audioInfo.audioSampleRate, audioInfo.audioSource, audioInfo.state);
     CHECK_AND_RETURN_RET_LOG(IsState(CAP_CONFIG), MSERR_INVALID_OPERATION_CREATE,
         "InitAudioCap failed, capture is not CREATED, state:%{public}d", captureState_.load());
@@ -1909,8 +1909,8 @@ int32_t ScreenCaptureServer::InitRecorder()
 bool ScreenCaptureServer::UpdatePrivacyUsingPermissionState(VideoPermissionState state)
 {
     MediaTrace trace("ScreenCaptureServer::UpdatePrivacyUsingPermissionState");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " UpdatePrivacyUsingPermissionState start, "
-        "state: %{public}d, uid: %{public}d", FAKE_POINTER(this), state, appInfo_.appUid);
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " UpdatePrivacyUsingPermissionState start, "
+        "state: %{public}d, uid: %{public}d", instanceId_, state, appInfo_.appUid);
     if (!IsUserPrivacyAuthorityNeeded()) {
         MEDIA_LOGI("Using Permission Ignored. state: %{public}d, uid: %{public}d", state, appInfo_.appUid);
         return true;
@@ -2390,9 +2390,9 @@ int32_t ScreenCaptureServer::StartScreenCapture(bool isPrivacyAuthorityEnabled)
     startTime_ = GetCurrentMillisecond();
     statisticalEventInfo_.enableMic = isMicrophoneSwitchTurnOn_;
     GetDumpFlag();
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StartScreenCapture start, "
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " StartScreenCapture start, "
         "isPrivacyAuthorityEnabled:%{public}s, captureState:%{public}d.",
-        FAKE_POINTER(this), isPrivacyAuthorityEnabled ? "true" : "false", captureState_.load());
+        instanceId_, isPrivacyAuthorityEnabled ? "true" : "false", captureState_.load());
     CHECK_AND_RETURN_RET_LOG(IsState(CAP_INIT), MSERR_INVALID_OPERATION,
         "StartScreenCapture failed, not in CREATED or STOPPED, state:%{public}d", captureState_.load());
     MEDIA_LOGI("StartScreenCapture isPrivacyAuthorityEnabled:%{public}d", isPrivacyAuthorityEnabled);
@@ -2429,7 +2429,7 @@ int32_t ScreenCaptureServer::SetVirtualScreenAutoRotation()
 int32_t ScreenCaptureServer::CreateVirtualScreen()
 {
     MediaTrace trace("ScreenCaptureServer::CreateVirtualScreen");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " CreateVirtualScreen Start", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " CreateVirtualScreen Start", instanceId_);
     virtualScreen_.reset();
     auto surface = captureConfig_.dataType == DataType::CAPTURE_FILE ? consumer_ : surface_;
     CHECK_AND_RETURN_RET_LOG(surface != nullptr, MSERR_UNKNOWN, "CreateVirtualScreen failed, surface is nullptr");
@@ -2608,7 +2608,7 @@ int32_t ScreenCaptureServer::SetupVirtualScreenMirror(std::vector<ScreenId> &mir
 int32_t ScreenCaptureServer::MakeVirtualScreenMirror()
 {
     MediaTrace trace("ScreenCaptureServer::MakeVirtualScreenMirror");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " MakeVirtualScreenMirror start.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " MakeVirtualScreenMirror start.", instanceId_);
     CHECK_AND_RETURN_RET_LOG(virtualScreen_ != nullptr, MSERR_UNKNOWN,
         "MakeVirtualScreenMirror failed, invalid screenId");
     std::vector<ScreenId> mirrorIds;
@@ -2622,7 +2622,7 @@ int32_t ScreenCaptureServer::MakeVirtualScreenMirror()
 int32_t ScreenCaptureServer::MakeVirtualScreenExtended()
 {
     MediaTrace trace("ScreenCaptureServer::MakeVirtualScreenExtended");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " MakeVirtualScreenExtended start.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " MakeVirtualScreenExtended start.", instanceId_);
     CHECK_AND_RETURN_RET_LOG(virtualScreen_ != nullptr, MSERR_UNKNOWN, "invalid virtualScreenId");
     CHECK_AND_RETURN_RET_LOG(!displayIds_.empty(), MSERR_INVALID_VAL, "displayIds_ empty");
     ScreenId mainScreenId = displayIds_.front();
@@ -2700,7 +2700,7 @@ VirtualScreenOption ScreenCaptureServer::InitVirtualScreenOption(sptr<OHOS::Surf
         recordPolicies.push_back(Rosen::RecordPolicy::AUTO_PAUSE);
     }
     virScrOption.recordPolicies_ = recordPolicies;
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " name:%{public}s end.", FAKE_POINTER(this),
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " name:%{public}s end.", instanceId_,
         virScrOption.name_.c_str());
     return virScrOption;
 }
@@ -2709,9 +2709,9 @@ int32_t ScreenCaptureServer::AcquireAudioBuffer(std::shared_ptr<AudioBuffer> &au
 {
     MediaTrace trace("ScreenCaptureServer::AcquireAudioBuffer", HITRACE_LEVEL_DEBUG);
     std::unique_lock<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureServer: 0x%{public}06" PRIXPTR " AcquireAudioBuffer start, state:%{public}d, "
+    MEDIA_LOGD("ScreenCaptureServer: %{public}" PRIu64 " AcquireAudioBuffer start, state:%{public}d, "
                "type:%{public}d.",
-        FAKE_POINTER(this), captureState_.load(), type);
+        instanceId_, captureState_.load(), type);
     CHECK_AND_RETURN_RET_LOG(IsState(CAP_ACTIVE), MSERR_INVALID_OPERATION,
         "AcquireAudioBuffer failed, capture is not STARTED or RESUMED, state:%{public}d, type:%{public}d",
         captureState_.load(), type);
@@ -2744,8 +2744,8 @@ int32_t ScreenCaptureServer::ReleaseAudioBuffer(AudioCaptureSourceType type)
 {
     MediaTrace trace("ScreenCaptureServer::ReleaseAudioBuffer", HITRACE_LEVEL_DEBUG);
     std::unique_lock<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureServer: 0x%{public}06" PRIXPTR " ReleaseAudioBuffer start, state:%{public}d, "
-        "type:%{public}d.", FAKE_POINTER(this), captureState_.load(), type);
+    MEDIA_LOGD("ScreenCaptureServer: %{public}" PRIu64 " ReleaseAudioBuffer start, state:%{public}d, "
+        "type:%{public}d.", instanceId_, captureState_.load(), type);
     CHECK_AND_RETURN_RET_LOG(IsState(CAP_ACTIVE), MSERR_INVALID_OPERATION,
         "ReleaseAudioBuffer failed, capture is not STARTED or RESUMED, state:%{public}d, type:%{public}d",
         captureState_.load(), type);
@@ -2896,8 +2896,8 @@ int32_t ScreenCaptureServer::SetCaptureArea(uint64_t displayId, OHOS::Rect area)
 int32_t ScreenCaptureServer::SetCaptureAreaInner(uint64_t displayId, OHOS::Rect area)
 {
     MediaTrace trace("ScreenCaptureServer::SetCaptureAreaInner");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetCaptureAreaInner start, state:%{public}d.",
-        FAKE_POINTER(this), captureState_.load());
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetCaptureAreaInner start, state:%{public}d.",
+        instanceId_, captureState_.load());
     CHECK_AND_RETURN_RET_LOG(virtualScreen_ != nullptr, MSERR_INVALID_VAL,
         "SetCaptureAreaInner failed virtual screen not init");
     ScreenId regionScreenId;
@@ -2923,8 +2923,8 @@ int32_t ScreenCaptureServer::SetCaptureAreaInner(uint64_t displayId, OHOS::Rect 
     std::lock_guard<std::mutex> lock(captureIdsMutex_);
     sourceDisplayIds_.clear();
     sourceDisplayIds_.emplace_back(displayId);
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetCaptureAreaInner end, state:%{public}d.",
-        FAKE_POINTER(this), captureState_.load());
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetCaptureAreaInner end, state:%{public}d.",
+        instanceId_, captureState_.load());
     return MSERR_OK;
 }
 
@@ -2972,8 +2972,8 @@ int32_t ScreenCaptureServer::SetMicrophoneEnabled(bool isMicrophone)
 {
     MediaTrace trace("ScreenCaptureServer::SetMicrophoneEnabled");
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetMicrophoneEnabled isMicrophoneSwitchTurnOn_:"
-        "%{public}d, new isMicrophone:%{public}d", FAKE_POINTER(this), isMicrophoneSwitchTurnOn_.load(), isMicrophone);
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetMicrophoneEnabled isMicrophoneSwitchTurnOn_:"
+        "%{public}d, new isMicrophone:%{public}d", instanceId_, isMicrophoneSwitchTurnOn_.load(), isMicrophone);
     if (isMicrophone) {
         statisticalEventInfo_.enableMic = true;
     }
@@ -3083,10 +3083,10 @@ AudioCaptureSyncFlags ScreenCaptureServer::CalcAudioCaptureSyncFlags(uint32_t st
     }
     flags.innerStart = isOriginalStream || (isMixMode && (state != 0 || flags.micStop || aecNeedInner));
     flags.innerStop = !isOriginalStream && isMixMode && state == 0 && !flags.micStop && !aecNeedInner;
-    MEDIA_LOGI("CalcAudioCaptureSyncFlags: 0x%{public}06" PRIXPTR " state=%{public}u "
+    MEDIA_LOGI("CalcAudioCaptureSyncFlags: %{public}" PRIu64 " state=%{public}u "
                "isMicrophoneSwitchTurnOn=%{public}d micStop=%{public}d micStart=%{public}d "
                "innerStart=%{public}d innerStop=%{public}d aecNeedInner=%{public}d",
-        FAKE_POINTER(this), state, isMicrophoneSwitchTurnOn_.load(), flags.micStop, flags.micStart, flags.innerStart,
+        instanceId_, state, isMicrophoneSwitchTurnOn_.load(), flags.micStop, flags.micStart, flags.innerStart,
         flags.innerStop, aecNeedInner);
     return flags;
 }
@@ -3164,14 +3164,14 @@ int32_t ScreenCaptureServer::SetCanvasRotation(bool canvasRotation)
     canvasRotation_ = canvasRotation;
     MEDIA_LOGI("ScreenCaptureServer::SetCanvasRotation, canvasRotation:%{public}d", canvasRotation);
     CHECK_AND_RETURN_RET(IsState(CAP_ACTIVE), MSERR_OK);  // Before Start
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetCanvasRotation end.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetCanvasRotation end.", instanceId_);
     return SetCanvasRotationInner();
 }
 
 int32_t ScreenCaptureServer::SetCanvasRotationInner()
 {
     MediaTrace trace("ScreenCaptureServer::SetCanvasRotationInner");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetCanvasRotationInner start.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetCanvasRotationInner start.", instanceId_);
     CHECK_AND_RETURN_RET_LOG(virtualScreen_ != nullptr, MSERR_INVALID_VAL,
         "SetCanvasRotation failed virtual screen not init");
     auto ret = Rosen::ScreenManager::GetInstance().SetVirtualMirrorScreenCanvasRotation(virtualScreen_->GetScreenId(),
@@ -3180,7 +3180,7 @@ int32_t ScreenCaptureServer::SetCanvasRotationInner()
         "SetVirtualMirrorScreenCanvasRotation failed, ret: %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_INVALID_OPERATION,
         "SetVirtualMirrorScreenCanvasRotation failed, ret: %{public}d", ret);
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetCanvasRotationInner OK.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetCanvasRotationInner OK.", instanceId_);
     return MSERR_OK;
 }
 
@@ -3214,20 +3214,20 @@ int32_t ScreenCaptureServer::ShowCursor(bool showCursor)
 int32_t ScreenCaptureServer::ShowCursorInner()
 {
     MediaTrace trace("ScreenCaptureServer::ShowCursorInner");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " ShowCursorInner start.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " ShowCursorInner start.", instanceId_);
     CHECK_AND_RETURN_RET_LOG(virtualScreen_ != nullptr, MSERR_INVALID_VAL,
         "ShowCursorInner failed, virtual screen not init");
     std::vector<uint64_t> emptySurfaceIds;
     std::vector<uint8_t> surfaceTypes;
     if (!showCursor_) {
-        MEDIA_LOGI("ScreenCaptureServer 0x%{public}06" PRIXPTR " ShowCursorInner not show cursor", FAKE_POINTER(this));
+        MEDIA_LOGI("ScreenCaptureServer %{public}" PRIu64 " ShowCursorInner not show cursor", instanceId_);
         surfaceTypes.push_back(static_cast<uint8_t>(Rosen::RSSurfaceNodeType::CURSOR_NODE));
     } else {
-        MEDIA_LOGI("ScreenCaptureServer 0x%{public}06" PRIXPTR " ShowCursorInner, show cursor", FAKE_POINTER(this));
+        MEDIA_LOGI("ScreenCaptureServer %{public}" PRIu64 " ShowCursorInner, show cursor", instanceId_);
     }
     Rosen::DisplayManager::GetInstance().SetVirtualScreenBlackList(virtualScreen_->GetScreenId(),
         contentFilter_.windowIDsVec, emptySurfaceIds, surfaceTypes);
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " ShowCursorInner OK.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " ShowCursorInner OK.", instanceId_);
     return MSERR_OK;
 }
 
@@ -3301,7 +3301,7 @@ int32_t ScreenCaptureServer::SkipPrivacyMode(const std::vector<uint64_t> &window
 int32_t ScreenCaptureServer::SkipPrivacyModeInner()
 {
     MediaTrace trace("ScreenCaptureServer::SkipPrivacyModeInner");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SkipPrivacyModeInner start.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SkipPrivacyModeInner start.", instanceId_);
     CHECK_AND_RETURN_RET_LOG(virtualScreen_ != nullptr, MSERR_INVALID_VAL,
         "SkipPrivacyMode failed virtual screen not init");
     auto ret = Rosen::DisplayManager::GetInstance().SetVirtualScreenSecurityExemption(virtualScreen_->GetScreenId(),
@@ -3310,7 +3310,7 @@ int32_t ScreenCaptureServer::SkipPrivacyModeInner()
         "SetVirtualScreenSecurityExemption failed, ret: %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
         "SkipPrivacyModeInner failed, ret: %{public}d", ret);
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SkipPrivacyModeInner OK.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SkipPrivacyModeInner OK.", instanceId_);
     return MSERR_OK;
 }
 
@@ -3367,14 +3367,14 @@ ScreenScaleMode ScreenCaptureServer::GetScreenScaleMode(const AVScreenCaptureFil
 int32_t ScreenCaptureServer::SetScreenScaleMode()
 {
     MediaTrace trace("ScreenCaptureServer::SetScreenScaleMode");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetScreenScaleMode start.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetScreenScaleMode start.", instanceId_);
     CHECK_AND_RETURN_RET_LOG(virtualScreen_ != nullptr, MSERR_INVALID_VAL,
         "SetScreenScaleMode failed virtual screen not init");
     auto ret = Rosen::ScreenManager::GetInstance().SetVirtualMirrorScreenScaleMode(virtualScreen_->GetScreenId(),
         GetScreenScaleMode(captureConfig_.strategy.fillMode));
     CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, static_cast<int32_t>(ret),
         "SetScreenScaleMode failed, ret: %{public}d", ret);
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " SetScreenScaleMode OK.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetScreenScaleMode OK.", instanceId_);
     return MSERR_OK;
 }
 
@@ -3409,13 +3409,13 @@ int32_t ScreenCaptureServer::StopVideoCapture()
         consumer_->UnregisterConsumerListener();
         consumer_ = nullptr;
     }
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopVideoCapture end.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " StopVideoCapture end.", instanceId_);
     return MSERR_OK;
 }
 
 int32_t ScreenCaptureServer::StopScreenCaptureRecorder()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances StopScreenCaptureRecorder S", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances StopScreenCaptureRecorder S", instanceId_);
     MediaTrace trace("ScreenCaptureServer::StopScreenCaptureRecorder");
     int32_t ret = MSERR_OK;
     if (recorder_ != nullptr) {
@@ -3452,7 +3452,7 @@ int32_t ScreenCaptureServer::StopAndRelease(AVScreenCaptureStateCode state)
 
 int32_t ScreenCaptureServer::StopScreenCaptureByEvent(AVScreenCaptureStateCode stateCode)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances StopScreenCaptureByEvent S", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances StopScreenCaptureByEvent S", instanceId_);
     MediaTrace trace("ScreenCaptureServer::StopScreenCaptureByEvent");
     if (IsState(CAP_ALIVE)) {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -3465,8 +3465,8 @@ int32_t ScreenCaptureServer::StopScreenCaptureByEvent(AVScreenCaptureStateCode s
 int32_t ScreenCaptureServer::StopScreenCaptureInner(AVScreenCaptureStateCode stateCode)
 {
     MediaTrace trace("ScreenCaptureServer::StopScreenCaptureInner");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopScreenCaptureInner start, stateCode:%{public}d.",
-        FAKE_POINTER(this), stateCode);
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " StopScreenCaptureInner start, stateCode:%{public}d.",
+        instanceId_, stateCode);
     ON_SCOPE_EXIT(0) { captureState_ = AVScreenCaptureState::STOPPED; };
     cbProxy_->SetBufferActive(false);
     if (IsState(CAP_ALIVE) && !IsState(CAP_ACTIVE)) {
@@ -3492,7 +3492,7 @@ int32_t ScreenCaptureServer::StopScreenCaptureInner(AVScreenCaptureStateCode sta
     PostStopScreenCapture(stateCode);
     listenerManager_->UnregisterListeners();
     PublishScreenCaptureEvent("stop");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " StopScreenCaptureInner end.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " StopScreenCaptureInner end.", instanceId_);
     return ret;
 }
 
@@ -3585,8 +3585,8 @@ bool ScreenCaptureServer::LastPidUpdatePrivacyUsingPermissionState(int32_t pid)
 void ScreenCaptureServer::PostStopScreenCapture(AVScreenCaptureStateCode stateCode)
 {
     MediaTrace trace("ScreenCaptureServer::PostStopScreenCapture");
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " PostStopScreenCapture start, stateCode:%{public}d.",
-        FAKE_POINTER(this), stateCode);
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " PostStopScreenCapture start, stateCode:%{public}d.",
+        instanceId_, stateCode);
 #ifdef PC_STANDARD
     SetTimeoutScreenoffDisableLock(true);
 #endif
@@ -3622,7 +3622,7 @@ void ScreenCaptureServer::PostStopScreenCapture(AVScreenCaptureStateCode stateCo
 
 int32_t ScreenCaptureServer::StopScreenCapture()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances StopScreenCapture", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances StopScreenCapture", instanceId_);
     return StopScreenCaptureByEvent(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVLID);
 }
 
@@ -3634,15 +3634,15 @@ void ScreenCaptureServer::Release()
 void ScreenCaptureServer::ReleaseInner()
 {
     MediaTrace trace("ScreenCaptureServer::ReleaseInner");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances ReleaseInner S", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances ReleaseInner S", instanceId_);
     auto sessionId = SESSION_ID_INVALID;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         sessionId = sessionId_;
         if (IsState(CAP_ALIVE)) {
             StopScreenCaptureInner(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVALID);
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances ReleaseInner Stop done, sessionId:%{public}d",
-                FAKE_POINTER(this), sessionId_);
+            MEDIA_LOGI("%{public}" PRIu64 " Instances ReleaseInner Stop done, sessionId:%{public}d",
+                instanceId_, sessionId_);
             if (isSystemRecorder_.load()) {
                 providers_->TryUpdateSettingsValue(SHOW_TOUCH_HINT_KEY, "");
             }
@@ -3655,7 +3655,7 @@ void ScreenCaptureServer::ReleaseInner()
     }
     MEDIA_LOGI("ScreenCaptureServer::ReleaseInner before RemoveScreenCaptureServerMap");
     ScreenCaptureServerManager::GetInstance().RemoveScreenCaptureServerMap(sessionId);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances ReleaseInner E", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances ReleaseInner E", instanceId_);
 }
 
 int32_t ScreenCaptureServer::SetCaptureAreaHighlight(AVScreenCaptureHighlightConfig config)
@@ -3778,8 +3778,8 @@ int32_t ScreenCaptureServer::PauseScreenCaptureInner(AVScreenCaptureStateCode st
 {
     MediaTrace trace("ScreenCaptureServer::PauseScreenCaptureInner");
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances PauseScreenCaptureInner, state:%{public}d, stateCode:%{public}d",
-        FAKE_POINTER(this), captureState_.load(), static_cast<int32_t>(stateCode));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances PauseScreenCaptureInner, state:%{public}d, stateCode:%{public}d",
+        instanceId_, captureState_.load(), static_cast<int32_t>(stateCode));
     CHECK_AND_RETURN_RET_LOG(IsState(CAP_RUNNING), MSERR_INVALID_OPERATION_STARTED_RESUMED,
         "PauseScreenCaptureInner failed, not in STARTED or RESUMED, state:%{public}d", captureState_.load());
 
@@ -3815,7 +3815,7 @@ int32_t ScreenCaptureServer::PauseScreenCaptureInner(AVScreenCaptureStateCode st
 
     captureState_ = AVScreenCaptureState::PAUSED;
     cbProxy_->OnStateChange(stateCode);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances PauseScreenCaptureInner success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances PauseScreenCaptureInner success", instanceId_);
     return MSERR_OK;
 }
 
@@ -3858,8 +3858,8 @@ int32_t ScreenCaptureServer::ResumeScreenCaptureInner(AVScreenCaptureStateCode s
 {
     MediaTrace trace("ScreenCaptureServer::ResumeScreenCaptureInner");
     std::unique_lock<std::mutex> lock(mutex_);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances ResumeScreenCaptureInner, state:%{public}d, stateCode:%{public}d",
-        FAKE_POINTER(this), captureState_.load(), static_cast<int32_t>(stateCode));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances ResumeScreenCaptureInner, state:%{public}d, stateCode:%{public}d",
+        instanceId_, captureState_.load(), static_cast<int32_t>(stateCode));
     if (!IsState(CAP_ACTIVE)) {
         MEDIA_LOGE("ResumeScreenCaptureInner failed, cannot resume in current state, state:%{public}d",
             captureState_.load());
@@ -3883,39 +3883,39 @@ int32_t ScreenCaptureServer::ResumeScreenCaptureInner(AVScreenCaptureStateCode s
     }
     captureState_ = AVScreenCaptureState::RESUMED;
     cbProxy_->OnStateChange(stateCode);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances ResumeScreenCaptureInner success", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances ResumeScreenCaptureInner success", instanceId_);
     return MSERR_OK;
 }
 
 int32_t ScreenCaptureServer::PauseRecorder()
 {
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " PauseRecorder start.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " PauseRecorder start.", instanceId_);
     if (recorder_) {
         auto ret = recorder_->Pause();
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_UNKNOWN_RECORDER_PAUSE,
-            "ScreenCaptureServer: 0x%{public}06" PRIXPTR "PauseRecorder failed %{public}d", FAKE_POINTER(this), ret);
+            "ScreenCaptureServer: %{public}" PRIu64 "PauseRecorder failed %{public}d", instanceId_, ret);
     }
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " PauseRecorder end.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " PauseRecorder end.", instanceId_);
     return MSERR_OK;
 }
 
 int32_t ScreenCaptureServer::ResumeRecorder()
 {
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " ResumeRecorder start.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " ResumeRecorder start.", instanceId_);
     if (recorder_) {
         auto ret = recorder_->Resume();
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_UNKNOWN_RECORDER_RESUME,
-            "ScreenCaptureServer: 0x%{public}06" PRIXPTR "ResumeRecorder failed %{public}d", FAKE_POINTER(this), ret);
+            "ScreenCaptureServer: %{public}" PRIu64 "ResumeRecorder failed %{public}d", instanceId_, ret);
     }
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " ResumeRecorder end.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " ResumeRecorder end.", instanceId_);
     return MSERR_OK;
 }
 
 int32_t ScreenCaptureServer::AddWatermark(std::shared_ptr<AVBuffer> &watermarkBuffer, int32_t width, int32_t height,
     int32_t &watermarkCount)
 {
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " AddWatermark in, width: %{public}d height: %{public}d",
-        FAKE_POINTER(this), width, height);
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " AddWatermark in, width: %{public}d height: %{public}d",
+        instanceId_, width, height);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(captureState_ == AVScreenCaptureState::CREATED, MSERR_INVALID_OPERATION_CREATE,
         "AddWatermark captureState_ is not CREATED, not allowed. captureState_: %{public}d", captureState_.load());
@@ -3926,9 +3926,9 @@ int32_t ScreenCaptureServer::AddWatermark(std::shared_ptr<AVBuffer> &watermarkBu
     }
     CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_UNKNOWN_CREAT_RECORDER, "Create Recoder failed");
     auto ret = recorder_->AddWatermark(watermarkBuffer, width, height, watermarkCount);
-    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "ScreenCaptureServer: 0x%{public}06" PRIXPTR
-        "AddWatermark failed %{public}d", FAKE_POINTER(this), ret);
-    MEDIA_LOGI("ScreenCaptureServer: 0x%{public}06" PRIXPTR " AddWatermark end.", FAKE_POINTER(this));
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "ScreenCaptureServer: %{public}" PRIu64
+        "AddWatermark failed %{public}d", instanceId_, ret);
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " AddWatermark end.", instanceId_);
     return MSERR_OK;
 }
 

@@ -25,6 +25,7 @@
 #include "media_demuxer.h"
 #include "meta/meta.h"
 #include "meta/meta_key.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -83,6 +84,7 @@ public:
     void GetSubtitleTrackInfo(const std::shared_ptr<Meta> &trackInfo, const std::string& mime, size_t index);
     void GetOtherTrackInfo(const std::shared_ptr<Meta> &trackInfo, size_t index);
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<MediaDemuxer> mediaDemuxer_;
     std::unordered_map<int32_t, std::string> collectedMeta_ = {};
     std::shared_ptr<AVSharedMemory> collectedArtPicture_;

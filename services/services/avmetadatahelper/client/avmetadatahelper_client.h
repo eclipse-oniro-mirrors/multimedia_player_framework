@@ -20,6 +20,7 @@
 #include "i_standard_avmetadatahelper_service.h"
 #include "media_data_source_stub.h"
 #include "helper_listener_stub.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -59,6 +60,7 @@ public:
     // AVMetadataHelperClient
     void MediaServerDied();
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t CreateListenerObject();
 
     sptr<IStandardAVMetadataHelperService> avMetadataHelperProxy_ = nullptr;

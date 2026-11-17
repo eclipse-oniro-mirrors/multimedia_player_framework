@@ -19,6 +19,7 @@
 #include <mutex>
 #include "i_recorder_profiles_service.h"
 #include "i_standard_recorder_profiles_service.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -36,6 +37,7 @@ public:
     RecorderProfilesData GetVideoRecorderProfileInfo(int32_t sourceId, int32_t qualityLevel) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     sptr<IStandardRecorderProfilesService> recorderProfilesProxy_ = nullptr;
     std::mutex mutex_;
 };

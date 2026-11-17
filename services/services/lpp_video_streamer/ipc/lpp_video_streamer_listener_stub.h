@@ -19,6 +19,7 @@
 #include "i_standard_lpp_video_streamer_listener.h"
 #include "lpp_video_streamer.h"
 #include "monitor_client_object.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -32,6 +33,7 @@ public:
     void SetLppVideoStreamerCallback(const std::shared_ptr<VideoStreamerCallback> &callback);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<VideoStreamerCallback> callback_ = nullptr;
     std::mutex vListenStubMutex_;
 };

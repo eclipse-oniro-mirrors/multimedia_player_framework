@@ -22,6 +22,7 @@
 #include "i_lpp_audio_streamer.h"
 #include "media_errors.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -100,6 +101,7 @@ public:
     int32_t SetLppVideoStreamerId(const std::string videoStreamId) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t CreateStreamerEngine();
     bool StateEnter(LppAudioState targetState, const std::string funcName = "");
     bool StateCheck(LppAudioState curState);

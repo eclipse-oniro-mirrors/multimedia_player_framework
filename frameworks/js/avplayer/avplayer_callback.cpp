@@ -1186,7 +1186,7 @@ struct MetricsEvent : public Base {
 AVPlayerCallback::AVPlayerCallback(napi_env env, AVPlayerNotify *listener)
     : env_(env), listener_(listener)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
     InitInfoFuncsPart1();
     InitInfoFuncsPart2();
 }
@@ -1266,7 +1266,7 @@ void AVPlayerCallback::OnAudioDeviceChangeCb(const int32_t extra, const Format &
     (void)extra;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     if (refMap_.find(AVPlayerEvent::EVENT_AUDIO_DEVICE_CHANGE) == refMap_.end()) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " can not find audio AudioDeviceChange callback!", FAKE_POINTER(this));
+        MEDIA_LOGD("%{public}" PRIu64 " can not find audio AudioDeviceChange callback!", uniqueId_);
         return;
     }
 
@@ -1295,7 +1295,7 @@ void AVPlayerCallback::OnAudioDeviceChangeCb(const int32_t extra, const Format &
 
 AVPlayerCallback::~AVPlayerCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
@@ -1324,7 +1324,7 @@ void AVPlayerCallback::DispatchErrorToApp(MediaServiceExtErrCodeAPI9 errorCode, 
     std::string message = MSExtAVErrorToString(errorCode) + errorMsg;
     MEDIA_LOGE("DispatchErrorToApp:errorCode %{public}d, errorMsg %{public}s", errorCode, message.c_str());
     if (refMap_.find(AVPlayerEvent::EVENT_ERROR) == refMap_.end()) {
-        MEDIA_LOGW("0x%{public}06" PRIXPTR " can not find error callback!", FAKE_POINTER(this));
+        MEDIA_LOGW("%{public}" PRIu64 " can not find error callback!", uniqueId_);
         return;
     }
 
@@ -1359,8 +1359,8 @@ void AVPlayerCallback::OnInfo(PlayerOnInfoType type, int32_t extra, const Format
     if (onInfoFuncs_.count(type) > 0) {
         onInfoFuncs_[type](extra, infoBody);
     } else {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " OnInfo: no member func supporting, %{public}d",
-            FAKE_POINTER(this), type);
+        MEDIA_LOGD("%{public}" PRIu64 " OnInfo: no member func supporting, %{public}d",
+            uniqueId_, type);
     }
 }
 
@@ -1414,8 +1414,8 @@ bool AVPlayerCallback::IsValidState(PlayerStates state, std::string &stateStr)
 void AVPlayerCallback::OnStateChangeCb(const int32_t extra, const Format &infoBody)
 {
     PlayerStates state = static_cast<PlayerStates>(extra);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instance OnStateChanged is called, current state: %{public}d",
-        FAKE_POINTER(this), state);
+    MEDIA_LOGI("%{public}" PRIu64 " Instance OnStateChanged is called, current state: %{public}d",
+        uniqueId_, state);
 
     if (listener_ != nullptr) {
         listener_->NotifyState(state);
@@ -1472,10 +1472,10 @@ void AVPlayerCallback::OnSeekDoneCb(const int32_t extra, const Format &infoBody)
     (void)infoBody;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     int32_t currentPositon = extra;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnSeekDone is called, currentPositon: %{public}d",
-        FAKE_POINTER(this), currentPositon);
+    MEDIA_LOGI("%{public}" PRIu64 " OnSeekDone is called, currentPositon: %{public}d",
+        uniqueId_, currentPositon);
     if (refMap_.find(AVPlayerEvent::EVENT_SEEK_DONE) == refMap_.end()) {
-        MEDIA_LOGW("0x%{public}06" PRIXPTR " can not find seekdone callback!", FAKE_POINTER(this));
+        MEDIA_LOGW("%{public}" PRIu64 " can not find seekdone callback!", uniqueId_);
         return;
     }
     NapiCallback::Int *cb = new(std::nothrow) NapiCallback::Int();
@@ -1577,15 +1577,15 @@ void AVPlayerCallback::OnDurationUpdateCb(const int32_t extra, const Format &inf
     (void)infoBody;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     int32_t duration = extra;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnDurationUpdateCb is called, duration: %{public}d",
-        FAKE_POINTER(this), duration);
+    MEDIA_LOGI("%{public}" PRIu64 " OnDurationUpdateCb is called, duration: %{public}d",
+        uniqueId_, duration);
 
     if (listener_ != nullptr) {
         listener_->NotifyDuration(duration);
     }
 
     if (refMap_.find(AVPlayerEvent::EVENT_DURATION_UPDATE) == refMap_.end()) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " can not find duration update callback!", FAKE_POINTER(this));
+        MEDIA_LOGD("%{public}" PRIu64 " can not find duration update callback!", uniqueId_);
         return;
     }
 
@@ -1709,8 +1709,8 @@ void AVPlayerCallback::OnVideoSizeChangedCb(const int32_t extra, const Format &i
     int32_t height = 0;
     (void)infoBody.GetIntValue(PlayerKeys::PLAYER_WIDTH, width);
     (void)infoBody.GetIntValue(PlayerKeys::PLAYER_HEIGHT, height);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnVideoSizeChangedCb is called, width = %{public}d, height = %{public}d",
-        FAKE_POINTER(this), width, height);
+    MEDIA_LOGI("%{public}" PRIu64 " OnVideoSizeChangedCb is called, width = %{public}d, height = %{public}d",
+        uniqueId_, width, height);
 
     if (listener_ != nullptr) {
         listener_->NotifyVideoSize(width, height);
@@ -1867,8 +1867,8 @@ void AVPlayerCallback::OnSuperResolutionChangedCb(const int32_t extra, const For
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     int32_t enabled = 0;
     (void)infoBody.GetIntValue(PlayerKeys::SUPER_RESOLUTION_ENABLED, enabled);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnSuperResolutionChangedCb is called, enabled = %{public}d",
-        FAKE_POINTER(this), enabled);
+    MEDIA_LOGI("%{public}" PRIu64 " OnSuperResolutionChangedCb is called, enabled = %{public}d",
+        uniqueId_, enabled);
 
     if (refMap_.find(AVPlayerEvent::EVENT_SUPER_RESOLUTION_CHANGED) == refMap_.end()) {
         MEDIA_LOGW("can not find super resolution changed callback!");
@@ -1930,9 +1930,9 @@ void AVPlayerCallback::FillLoadingRateChangeEvent(const Format &infoBody)
     (void)infoBody.GetLongValue(PlayerKeys::PLAYER_PLAYBACK_POSITION, playbackPosition);
     (void)infoBody.GetLongValue(PlayerKeys::PLAYER_LOADING_BITRATE_BEFORE, bitrateBefore);
     (void)infoBody.GetLongValue(PlayerKeys::PLAYER_LOADING_BITRATE_AFTER, bitrateAfter);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnMetricsEventCb LOADING_BITRATE, timestamp = %{public}" PRId64
+    MEDIA_LOGI("%{public}" PRIu64 " OnMetricsEventCb LOADING_BITRATE, timestamp = %{public}" PRId64
         ", playbackPosition = %{public}" PRId64 ", bitrateBefore = %{public}" PRId64
-        ", bitrateAfter = %{public}" PRId64, FAKE_POINTER(this), timestamp, playbackPosition,
+        ", bitrateAfter = %{public}" PRId64, uniqueId_, timestamp, playbackPosition,
         bitrateBefore, bitrateAfter);
     NapiCallback::MetricsEvent *cb = new(std::nothrow) NapiCallback::MetricsEvent();
     CHECK_AND_RETURN_LOG(cb != nullptr, "failed to new MetricsEvent");
@@ -1959,10 +1959,10 @@ void AVPlayerCallback::FillLoadingErrorEvent(const Format &infoBody)
     (void)infoBody.GetStringValue(PlayerKeys::PLAYER_REQUEST_STAGE, requestStage);
     (void)infoBody.GetLongValue(PlayerKeys::PLAYER_REQUEST_TIMESTAMP, requestTimestamp);
     (void)infoBody.GetLongValue(PlayerKeys::PLAYER_ERROR_CODE, errorCode);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnMetricsEventCb LOADING_ERROR, timestamp = %{public}" PRId64
+    MEDIA_LOGI("%{public}" PRIu64 " OnMetricsEventCb LOADING_ERROR, timestamp = %{public}" PRId64
         ", playbackPosition = %{public}" PRId64 ", requestStage = %{public}s"
         ", requestTimestamp = %{public}" PRId64 ", errorCode = %{public}" PRId64,
-        FAKE_POINTER(this), timestamp, playbackPosition, requestStage.c_str(), requestTimestamp, errorCode);
+        uniqueId_, timestamp, playbackPosition, requestStage.c_str(), requestTimestamp, errorCode);
 
     NapiCallback::MetricsEvent *cb = new(std::nothrow) NapiCallback::MetricsEvent();
     CHECK_AND_RETURN_LOG(cb != nullptr, "failed to new MetricsEvent");
@@ -2047,10 +2047,10 @@ void AVPlayerCallback::PushContentChangedStringsToCb(const ContentChangedData &d
     std::vector<std::string>& stringVec)
 {
     bool isLocalFd = data.isLocalFd;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnMetricsEventCb MEDIA_CHANGED, timestamp = %{public}" PRId64
+    MEDIA_LOGI("%{public}" PRIu64 " OnMetricsEventCb MEDIA_CHANGED, timestamp = %{public}" PRId64
         ", playbackPosition = %{public}" PRId64 ", streamType = %{public}s"
         ", changeReason = %{public}s, changeResult = %{public}s",
-        FAKE_POINTER(this), data.timestamp, data.playbackPosition,
+        uniqueId_, data.timestamp, data.playbackPosition,
         data.streamType.c_str(), data.changeReason.c_str(), data.changeResult.c_str());
     if (!isLocalFd) {
         stringVec.push_back(data.streamType);
@@ -2105,10 +2105,10 @@ void AVPlayerCallback::FillAudioAbnormalEvent(const Format &infoBody)
     (void)infoBody.GetStringValue(PlayerKeys::PLAYER_AUDIO_STATE_BEFORE, stateBefore);
     (void)infoBody.GetStringValue(PlayerKeys::PLAYER_AUDIO_STATE_AFTER, stateAfter);
     (void)infoBody.GetIntValue(PlayerKeys::PLAYER_AUDIO_INTERRUPT_HINT, interruptHint);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnMetricsEventCb AUDIO_STATUS, timestamp = %{public}" PRId64
+    MEDIA_LOGI("%{public}" PRIu64 " OnMetricsEventCb AUDIO_STATUS, timestamp = %{public}" PRId64
         ", playbackPosition = %{public}" PRId64 ", stateBefore = %{public}s"
         ", stateAfter = %{public}s, interruptHint = %{public}d",
-        FAKE_POINTER(this), timestamp, playbackPosition, stateBefore.c_str(), stateAfter.c_str(), interruptHint);
+        uniqueId_, timestamp, playbackPosition, stateBefore.c_str(), stateAfter.c_str(), interruptHint);
     NapiCallback::MetricsEvent *cb = new(std::nothrow) NapiCallback::MetricsEvent();
     CHECK_AND_RETURN_LOG(cb != nullptr, "failed to new MetricsEvent");
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_METRICS);
@@ -2133,9 +2133,9 @@ void AVPlayerCallback::FillCodecAbnormalEvent(const Format &infoBody)
     (void)infoBody.GetLongValue(PlayerKeys::PLAYER_PLAYBACK_POSITION, playbackPosition);
     (void)infoBody.GetStringValue(PlayerKeys::PLAYER_DECODER_TYPE, decoderType);
     (void)infoBody.GetLongValue(PlayerKeys::PLAYER_CODEC_ERROR_CODE, errorCode);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnMetricsEventCb CODEC_ABNORMAL, timestamp = %{public}" PRId64
+    MEDIA_LOGI("%{public}" PRIu64 " OnMetricsEventCb CODEC_ABNORMAL, timestamp = %{public}" PRId64
         ", playbackPosition = %{public}" PRId64 ", decoderType = %{public}s, errorCode = %{public}" PRId64,
-        FAKE_POINTER(this), timestamp, playbackPosition, decoderType.c_str(), errorCode);
+        uniqueId_, timestamp, playbackPosition, decoderType.c_str(), errorCode);
     NapiCallback::MetricsEvent *cb = new(std::nothrow) NapiCallback::MetricsEvent();
     CHECK_AND_RETURN_LOG(cb != nullptr, "failed to new MetricsEvent");
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_METRICS);
@@ -2177,9 +2177,9 @@ void AVPlayerCallback::FillContentDiscontinuityEvent(const Format &infoBody)
         (void)infoBody.GetIntValue(PlayerKeys::PLAYER_SAMPLE_FORMAT_BEFORE, sampleFormatBefore);
         (void)infoBody.GetIntValue(PlayerKeys::PLAYER_SAMPLE_FORMAT_AFTER, sampleFormatAfter);
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnMetricsEventCb CONTENT_DISCONTINUITY, timestamp = %{public}" PRId64
+    MEDIA_LOGI("%{public}" PRIu64 " OnMetricsEventCb CONTENT_DISCONTINUITY, timestamp = %{public}" PRId64
         ", playbackPosition = %{public}" PRId64 ", streamType = %{public}s, discontinueType = %{public}s",
-        FAKE_POINTER(this), timestamp, playbackPosition, streamType.c_str(), discontinueType.c_str());
+        uniqueId_, timestamp, playbackPosition, streamType.c_str(), discontinueType.c_str());
     NapiCallback::MetricsEvent *cb = new(std::nothrow) NapiCallback::MetricsEvent();
     CHECK_AND_RETURN_LOG(cb != nullptr, "failed to new MetricsEvent");
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_METRICS);
@@ -2212,10 +2212,10 @@ void AVPlayerCallback::FillLipAsyncEvent(const Format &infoBody)
     (void)infoBody.GetStringValue(PlayerKeys::PLAYER_ASYNC_TYPE, asyncType);
     (void)infoBody.GetLongValue(PlayerKeys::PLAYER_START_TIME, startTime);
     (void)infoBody.GetLongValue(PlayerKeys::PLAYER_END_TIME, endTime);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnMetricsEventCb LIP_ASYNC, timestamp = %{public}" PRId64
+    MEDIA_LOGI("%{public}" PRIu64 " OnMetricsEventCb LIP_ASYNC, timestamp = %{public}" PRId64
         ", playbackPosition = %{public}" PRId64 ", asyncType = %{public}s, startTime = %{public}" PRId64
         ", endTime = %{public}" PRId64,
-        FAKE_POINTER(this), timestamp, playbackPosition, asyncType.c_str(), startTime, endTime);
+        uniqueId_, timestamp, playbackPosition, asyncType.c_str(), startTime, endTime);
     NapiCallback::MetricsEvent *cb = new(std::nothrow) NapiCallback::MetricsEvent();
     CHECK_AND_RETURN_LOG(cb != nullptr, "failed to new MetricsEvent");
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_METRICS);
@@ -2239,9 +2239,9 @@ void AVPlayerCallback::FillStallingEvent(const Format &infoBody)
     (void)infoBody.GetLongValue(PlayerKeys::PLAYER_STALLING_TIMELINE, stallingTimeline);
     (void)infoBody.GetLongValue(PlayerKeys::PLAYER_STALLING_DURATION, stallingDuration);
     (void)infoBody.GetIntValue(PlayerKeys::PLAYER_STALLING_MEDIA_TYPE, stallingMediaType);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnMetricsEventCb STALLING, timestamp = %{public}" PRId64
+    MEDIA_LOGI("%{public}" PRIu64 " OnMetricsEventCb STALLING, timestamp = %{public}" PRId64
         ", timeline = %{public}" PRId64 ", duration = %{public}" PRId64 ", mediaType = %{public}" PRId32,
-        FAKE_POINTER(this), stallingTimestamp, stallingTimeline, stallingDuration, stallingMediaType);
+        uniqueId_, stallingTimestamp, stallingTimeline, stallingDuration, stallingMediaType);
     NapiCallback::MetricsEvent *cb = new(std::nothrow) NapiCallback::MetricsEvent();
     CHECK_AND_RETURN_LOG(cb != nullptr, "failed to new MetricsEvent");
     cb->callback = refMap_.at(AVPlayerEvent::EVENT_METRICS);
@@ -2293,7 +2293,7 @@ void AVPlayerCallback::OnTimedMetaDataCb(const int32_t extra, const Format &info
     (void)extra;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     if (refMap_.find(AVPlayerEvent::EVENT_TIMED_META_DATA) == refMap_.end()) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " can not find timedMetaData callback!", FAKE_POINTER(this));
+        MEDIA_LOGD("%{public}" PRIu64 " can not find timedMetaData callback!", uniqueId_);
         return;
     }
 
@@ -2335,8 +2335,8 @@ void AVPlayerCallback::OnTimedMetaDataCb(const int32_t extra, const Format &info
         }
     }
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnTimedMetaDataCb id=%{public}s classify=%{public}s",
-        FAKE_POINTER(this), id.c_str(), classify.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " OnTimedMetaDataCb id=%{public}s classify=%{public}s",
+        uniqueId_, id.c_str(), classify.c_str());
     NapiCallback::CompleteCallback(env_, cb);
 }
 
@@ -2356,8 +2356,8 @@ void AVPlayerCallback::OnAdsChangeCb(const int32_t extra, const Format &infoBody
     (void)infoBody.GetIntValue(std::string(PlaybackAds::PLAYER_ADS_ERROR_CODE), errorCode);
     (void)infoBody.GetStringValue(std::string(PlaybackAds::PLAYER_ADS_ERROR_MESSAGE), errorMessage);
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnAdsChangeCb type=%{public}d eventId=%{public}s",
-        FAKE_POINTER(this), type, eventId.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " OnAdsChangeCb type=%{public}d eventId=%{public}s",
+        uniqueId_, type, eventId.c_str());
 
     switch (type) {
         case OHOS::Media::ADS_STARTED:
@@ -2553,9 +2553,9 @@ void AVPlayerCallback::OnEosCb(const int32_t extra, const Format &infoBody)
     (void)infoBody;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     int32_t isLooping = extra;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnEndOfStream is called, isloop: %{public}d", FAKE_POINTER(this), isLooping);
+    MEDIA_LOGI("%{public}" PRIu64 " OnEndOfStream is called, isloop: %{public}d", uniqueId_, isLooping);
     if (refMap_.find(AVPlayerEvent::EVENT_END_OF_STREAM) == refMap_.end()) {
-        MEDIA_LOGW("0x%{public}06" PRIXPTR " can not find EndOfStream callback!", FAKE_POINTER(this));
+        MEDIA_LOGW("%{public}" PRIu64 " can not find EndOfStream callback!", uniqueId_);
         return;
     }
 

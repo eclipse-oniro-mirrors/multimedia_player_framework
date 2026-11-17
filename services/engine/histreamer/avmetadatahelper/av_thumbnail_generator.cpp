@@ -130,19 +130,19 @@ AVThumbnailGenerator::AVThumbnailGenerator(std::shared_ptr<MediaDemuxer> &mediaD
     uint32_t appTokenId, uint64_t appFullTokenId) : mediaDemuxer_(mediaDemuxer), appUid_(appUid), appPid_(appPid),
     appTokenId_(appTokenId), appFullTokenId_(appFullTokenId)
 {
-    MEDIA_LOGI("Constructor, instance: 0x%{public}06" PRIXPTR "", FAKE_POINTER(this));
+    MEDIA_LOGI("Constructor, instance: %{public}" PRIu64 "", uniqueId_);
 }
 
 AVThumbnailGenerator::~AVThumbnailGenerator()
 {
-    MEDIA_LOGI("Destructor, instance: 0x%{public}06" PRIXPTR "", FAKE_POINTER(this));
+    MEDIA_LOGI("Destructor, instance: %{public}" PRIu64 "", uniqueId_);
     Destroy();
 }
 
 void AVThumbnailGenerator::OnError(MediaAVCodec::AVCodecErrorType errorType, int32_t errorCode)
 {
-    MEDIA_LOGE("OnError, instance is 0x%{public}06" PRIXPTR ", errorType is %{public}d, errorCode is %{public}d",
-        FAKE_POINTER(this), static_cast<int32_t>(errorType), errorCode);
+    MEDIA_LOGE("OnError, instance is %{public}" PRIu64 ", errorType is %{public}d, errorCode is %{public}d",
+        uniqueId_, static_cast<int32_t>(errorType), errorCode);
     if (errorCode == MediaAVCodec::AVCodecServiceErrCode::AVCS_ERR_UNSUPPORTED_CODEC_SPECIFICATION) {
         {
             MEDIA_LOGI("OnError, before onErrorMutex_");
@@ -226,8 +226,8 @@ bool AVThumbnailGenerator::IsSupportHWDecoder()
     int32_t height = 0;
     trackFormat.GetIntValue(MediaDescriptionKey::MD_KEY_WIDTH, width);
     trackFormat.GetIntValue(MediaDescriptionKey::MD_KEY_HEIGHT, height);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Init decoder trackFormat width:%{public}d, height:%{public}d",
-        FAKE_POINTER(this), width, height);
+    MEDIA_LOGI("%{public}" PRIu64 " Init decoder trackFormat width:%{public}d, height:%{public}d",
+        uniqueId_, width, height);
     CHECK_AND_RETURN_RET_LOG(width > 0 && height > 0, false, "width and height must larger than 0");
     width += (width % DIV_BASE_TWO);
     height += (height % DIV_BASE_TWO);
@@ -251,8 +251,8 @@ Status AVThumbnailGenerator::ConfigureAndStartDecoder()
     trackFormat.SetMeta(trackInfo_);
     trackFormat.GetIntValue(MediaDescriptionKey::MD_KEY_WIDTH, width_);
     trackFormat.GetIntValue(MediaDescriptionKey::MD_KEY_HEIGHT, height_);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Init decoder trackFormat width:%{public}d, height:%{public}d",
-               FAKE_POINTER(this), width_, height_);
+    MEDIA_LOGI("%{public}" PRIu64 " Init decoder trackFormat width:%{public}d, height:%{public}d",
+               uniqueId_, width_, height_);
     trackFormat.PutIntValue(MediaDescriptionKey::MD_KEY_PIXEL_FORMAT,
                             static_cast<int32_t>(Plugins::VideoPixelFormat::NV12));
     trackFormat.PutDoubleValue(MediaDescriptionKey::MD_KEY_FRAME_RATE, VIDEO_FRAME_RATE);
@@ -413,8 +413,8 @@ std::shared_ptr<Meta> AVThumbnailGenerator::GetVideoTrackInfo()
             CHECK_AND_RETURN_RET_LOG(trackInfos[index]->Get<Tag::VIDEO_FRAME_RATE>(frameRate_) && frameRate_ > 0,
                 nullptr, "failed to get video frame rate");
             trackIndex_ = index;
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " GetTrackInfo success trackIndex_:%{public}zu, trackMime_:%{public}s",
-                       FAKE_POINTER(this), trackIndex_, trackMime_.c_str());
+            MEDIA_LOGI("%{public}" PRIu64 " GetTrackInfo success trackIndex_:%{public}zu, trackMime_:%{public}s",
+                       uniqueId_, trackIndex_, trackMime_.c_str());
             trackInfos[index]->Get<Tag::VIDEO_ROTATION>(rotation_);
             trackInfos[index]->Get<Tag::VIDEO_ORIENTATION_TYPE>(orientation_);
             MEDIA_LOGI("Rotation is %{public}d, orientation is %{public}d", static_cast<int32_t>(rotation_),
@@ -618,9 +618,9 @@ void AVThumbnailGenerator::OnOutputBufferAvailable(uint32_t index, std::shared_p
 std::shared_ptr<AVSharedMemory> AVThumbnailGenerator::FetchFrameAtTime(int64_t timeUs, int32_t option,
                                                                        const OutputConfiguration &param)
 {
-    MEDIA_LOGI("Fetch frame 0x%{public}06" PRIXPTR " timeUs:%{public}" PRId64 ", option:%{public}d,"
+    MEDIA_LOGI("Fetch frame %{public}" PRIu64 " timeUs:%{public}" PRId64 ", option:%{public}d,"
                "dstWidth:%{public}d, dstHeight:%{public}d, colorFormat:%{public}d",
-               FAKE_POINTER(this), timeUs, option, param.dstWidth, param.dstHeight,
+               uniqueId_, timeUs, option, param.dstWidth, param.dstHeight,
                static_cast<int32_t>(param.colorFormat));
     CHECK_AND_RETURN_RET_LOG(mediaDemuxer_ != nullptr, nullptr, "FetchFrameAtTime demuxer is nullptr");
 
@@ -659,8 +659,8 @@ void AVThumbnailGenerator::HandleFetchFrameAtTimeRes()
 {
     CHECK_AND_RETURN_RET_LOG(!readErrorFlag_.load(), PauseFetchFrame(), "ReadSample error, exit fetchFrame");
     CHECK_AND_RETURN_RET_LOG(!stopProcessing_.load(), PauseFetchFrame(), "Destroy or Decoder error, exit fetchFrame");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Fetch frame OK width:%{public}d, height:%{public}d",
-            FAKE_POINTER(this), outputConfig_.dstWidth, outputConfig_.dstHeight);
+    MEDIA_LOGI("%{public}" PRIu64 " Fetch frame OK width:%{public}d, height:%{public}d",
+            uniqueId_, outputConfig_.dstWidth, outputConfig_.dstHeight);
     ConvertToAVSharedMemory();
     videoDecoder_->ReleaseOutputBuffer(bufferIndex_, false);
 }
@@ -710,8 +710,8 @@ void AVThumbnailGenerator::DfxReport(std::string apiCall)
 std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuv(int64_t timeUs, int32_t option,
                                                               const OutputConfiguration &param)
 {
-    MEDIA_LOGI("Fetch frame 0x%{public}06" PRIXPTR " timeUs:%{public}" PRId64 ", option:%{public}d,"
-               "dstWidth:%{public}d, dstHeight:%{public}d, colorFormat:%{public}d", FAKE_POINTER(this), timeUs, option,
+    MEDIA_LOGI("Fetch frame %{public}" PRIu64 " timeUs:%{public}" PRId64 ", option:%{public}d,"
+               "dstWidth:%{public}d, dstHeight:%{public}d, colorFormat:%{public}d", uniqueId_, timeUs, option,
                param.dstWidth, param.dstHeight, static_cast<int32_t>(param.colorFormat));
     CHECK_AND_RETURN_RET_LOG(mediaDemuxer_ != nullptr, nullptr, "FetchFrameAtTime demuxer is nullptr");
     ResetParamsBeforeFetchFrame(timeUs, option, param);
@@ -762,9 +762,9 @@ std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuv(int64_t timeUs, in
 FetchFrameResult AVThumbnailGenerator::FetchFrameYuvWithTimeout(int64_t timeUs, int32_t option,
     const OutputConfiguration &param, int64_t timeoutMs)
 {
-    MEDIA_LOGI("Fetch frame 0x%{public}06" PRIXPTR " timeUs:%{public}" PRId64 ", option:%{public}d,"
+    MEDIA_LOGI("Fetch frame %{public}" PRIu64 " timeUs:%{public}" PRId64 ", option:%{public}d,"
         "dstWidth:%{public}d, dstHeight:%{public}d, colorFormat:%{public}d, timeoutMs:%{public}" PRId64 "ms",
-        FAKE_POINTER(this), timeUs, option, param.dstWidth, param.dstHeight,
+        uniqueId_, timeUs, option, param.dstWidth, param.dstHeight,
         static_cast<int32_t>(param.colorFormat), timeoutMs);
     CHECK_AND_RETURN_RET_LOG(mediaDemuxer_ != nullptr, FetchFrameResult(nullptr, nullptr, false),
         "FetchFrameAtTime demuxer is nullptr");
@@ -817,9 +817,9 @@ FetchFrameResult AVThumbnailGenerator::FetchFrameYuvWithTimeout(int64_t timeUs, 
 std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuvs(int64_t timeUs, int32_t option,
     const OutputConfiguration &param, bool &errCallback)
 {
-    MEDIA_LOGI("Fetch frame 0x%{public}06" PRIXPTR " timeUs:%{public}" PRId64 ", option:%{public}d,"
+    MEDIA_LOGI("Fetch frame %{public}" PRIu64 " timeUs:%{public}" PRId64 ", option:%{public}d,"
                "dstWidth:%{public}d, dstHeight:%{public}d, colorFormat:%{public}d",
-               FAKE_POINTER(this), timeUs, option, param.dstWidth, param.dstHeight,
+               uniqueId_, timeUs, option, param.dstWidth, param.dstHeight,
                static_cast<int32_t>(param.colorFormat));
     CHECK_AND_RETURN_RET_LOG(mediaDemuxer_ != nullptr, nullptr, "FetchFrameAtTime demuxer is nullptr");
     ResetParamsBeforeFetchFrame(timeUs, option, param);
@@ -861,9 +861,9 @@ std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuvs(int64_t timeUs, i
 std::shared_ptr<AVBuffer> AVThumbnailGenerator::FetchFrameYuvsWithTimeout(int64_t timeUs, int32_t option,
     const OutputConfiguration &param, bool &isTimeout, int64_t timeoutMs)
 {
-    MEDIA_LOGI("Fetch frame 0x%{public}06" PRIXPTR " timeUs:%{public}" PRId64 ", option:%{public}d,"
+    MEDIA_LOGI("Fetch frame %{public}" PRIu64 " timeUs:%{public}" PRId64 ", option:%{public}d,"
         "dstWidth:%{public}d, dstHeight:%{public}d, colorFormat:%{public}d, timeoutMs:%{public}" PRId64 "ms",
-        FAKE_POINTER(this), timeUs, option, param.dstWidth, param.dstHeight, static_cast<int32_t>(param.colorFormat),
+        uniqueId_, timeUs, option, param.dstWidth, param.dstHeight, static_cast<int32_t>(param.colorFormat),
         timeoutMs);
     CHECK_AND_RETURN_RET_LOG(mediaDemuxer_ != nullptr, nullptr, "FetchFrameAtTime demuxer is nullptr");
     ResetParamsBeforeFetchFrame(timeUs, option, param);
@@ -925,8 +925,8 @@ void AVThumbnailGenerator::HandleFetchFrameYuvRes()
     CHECK_AND_RETURN_RET_LOG(!readErrorFlag_.load(), HandleFetchFrameYuvFailed(), "ReadSample error, exit fetchFrame");
     CHECK_AND_RETURN_RET_LOG(!stopProcessing_.load(), HandleFetchFrameYuvFailed(),
                              "Destroy or Decoder error, exit fetchFrame");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Fetch frame OK width:%{public}d, height:%{public}d",
-                FAKE_POINTER(this), outputConfig_.dstWidth, outputConfig_.dstHeight);
+    MEDIA_LOGI("%{public}" PRIu64 " Fetch frame OK width:%{public}d, height:%{public}d",
+                uniqueId_, outputConfig_.dstWidth, outputConfig_.dstHeight);
     avBuffer_ = GenerateAlignmentAvBuffer();
     if (avBuffer_ != nullptr && avBuffer_->meta_ != nullptr) {
         avBuffer_->meta_->Set<Tag::VIDEO_WIDTH>(width_);
@@ -1348,7 +1348,7 @@ void AVThumbnailGenerator::Destroy()
     }
     mediaDemuxer_ = nullptr;
     videoDecoder_ = nullptr;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Finish Destroy.", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Finish Destroy.", uniqueId_);
 }
 
 void AVThumbnailGenerator::PauseFetchFrame()

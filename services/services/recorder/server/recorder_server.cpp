@@ -78,7 +78,7 @@ std::shared_ptr<IRecorderService> RecorderServer::Create()
 RecorderServer::RecorderServer()
     : taskQue_("RecorderServer")
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", instanceId_);
     taskQue_.Start();
     instanceId_ = OHOS::HiviewDFX::HiTraceChain::GetId().GetChainId();
     CreateMediaInfo(AVRECORDER, IPCSkeleton::GetCallingUid(), instanceId_);
@@ -86,7 +86,7 @@ RecorderServer::RecorderServer()
 
 RecorderServer::~RecorderServer()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", instanceId_);
     {
         std::lock_guard<std::mutex> lock(mutex_);
         recorderEngine_ = nullptr;
@@ -189,8 +189,8 @@ void RecorderServer::OnAudioCaptureChange(const AudioRecorderChangeInfo &audioRe
 int32_t RecorderServer::SetVideoSource(VideoSourceType source, int32_t &sourceId)
 {
     MediaTrace trace("RecorderServer::SetVideoSource");
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetVideoSource in, source(%{public}d), sourceId(%{public}d)",
-        FAKE_POINTER(this), source, sourceId);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetVideoSource in, source(%{public}d), sourceId(%{public}d)",
+        instanceId_, source, sourceId);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_INITIALIZED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -209,8 +209,8 @@ int32_t RecorderServer::SetVideoSource(VideoSourceType source, int32_t &sourceId
 
 int32_t RecorderServer::SetVideoEncoder(int32_t sourceId, VideoCodecFormat encoder)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetVideoSource in, sourceId(%{public}d), encoder(%{public}d)",
-        FAKE_POINTER(this), sourceId, encoder);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetVideoSource in, sourceId(%{public}d), encoder(%{public}d)",
+        instanceId_, sourceId, encoder);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -229,8 +229,8 @@ int32_t RecorderServer::SetVideoEncoder(int32_t sourceId, VideoCodecFormat encod
 
 int32_t RecorderServer::SetVideoSize(int32_t sourceId, int32_t width, int32_t height)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetVideoSize in, sourceId(%{public}d), width(%{public}d), "
-        "height(%{public}d)", FAKE_POINTER(this), sourceId, width, height);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetVideoSize in, sourceId(%{public}d), width(%{public}d), "
+        "height(%{public}d)", instanceId_, sourceId, width, height);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -250,8 +250,8 @@ int32_t RecorderServer::SetVideoSize(int32_t sourceId, int32_t width, int32_t he
 
 int32_t RecorderServer::SetVideoFrameRate(int32_t sourceId, int32_t frameRate)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetVideoFrameRate in, sourceId(%{public}d), "
-        "frameRate(%{public}d)", FAKE_POINTER(this), sourceId, frameRate);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetVideoFrameRate in, sourceId(%{public}d), "
+        "frameRate(%{public}d)", instanceId_, sourceId, frameRate);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -270,8 +270,8 @@ int32_t RecorderServer::SetVideoFrameRate(int32_t sourceId, int32_t frameRate)
 
 int32_t RecorderServer::SetVideoEncodingBitRate(int32_t sourceId, int32_t rate)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetVideoEncodingBitRate in, sourceId(%{public}d), "
-        "rate(%{public}d)", FAKE_POINTER(this), sourceId, rate);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetVideoEncodingBitRate in, sourceId(%{public}d), "
+        "rate(%{public}d)", instanceId_, sourceId, rate);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -290,8 +290,8 @@ int32_t RecorderServer::SetVideoEncodingBitRate(int32_t sourceId, int32_t rate)
 
 int32_t RecorderServer::SetVideoIsHdr(int32_t sourceId, bool isHdr)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetVideoIsHdr in, sourceId(%{public}d), isHdr(%{public}d)",
-        FAKE_POINTER(this), sourceId, isHdr);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetVideoIsHdr in, sourceId(%{public}d), isHdr(%{public}d)",
+        instanceId_, sourceId, isHdr);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -310,8 +310,8 @@ int32_t RecorderServer::SetVideoIsHdr(int32_t sourceId, bool isHdr)
 
 int32_t RecorderServer::SetVideoEnableTemporalScale(int32_t sourceId, bool enableTemporalScale)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetVideoEnableTemporalScale in, sourceId(%{public}d), "
-        "enableTemporalScale(%{public}d)", FAKE_POINTER(this), sourceId, enableTemporalScale);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetVideoEnableTemporalScale in, sourceId(%{public}d), "
+        "enableTemporalScale(%{public}d)", instanceId_, sourceId, enableTemporalScale);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -330,8 +330,8 @@ int32_t RecorderServer::SetVideoEnableTemporalScale(int32_t sourceId, bool enabl
 
 int32_t RecorderServer::SetVideoEnableStableQualityMode(int32_t sourceId, bool enableStableQualityMode)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetVideoEnableStableQualityMode in, sourceId(%{public}d), "
-        "enableStableQualityMode(%{public}d)", FAKE_POINTER(this), sourceId, enableStableQualityMode);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetVideoEnableStableQualityMode in, sourceId(%{public}d), "
+        "enableStableQualityMode(%{public}d)", instanceId_, sourceId, enableStableQualityMode);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -350,8 +350,8 @@ int32_t RecorderServer::SetVideoEnableStableQualityMode(int32_t sourceId, bool e
 
 int32_t RecorderServer::SetVideoEnableBFrame(int32_t sourceId, bool enableBFrame)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetVideoEnableBFrame in, sourceId(%{public}d), "
-        "enableBFrame(%{public}d)", FAKE_POINTER(this), sourceId, enableBFrame);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetVideoEnableBFrame in, sourceId(%{public}d), "
+        "enableBFrame(%{public}d)", instanceId_, sourceId, enableBFrame);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -370,8 +370,8 @@ int32_t RecorderServer::SetVideoEnableBFrame(int32_t sourceId, bool enableBFrame
 
 int32_t RecorderServer::SetVideoSqrFactor(int32_t sourceId, int32_t sqrFactor)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetVideoSqrFactor in, sourceId(%{public}d), "
-        "sqrFactor(%{public}d)", FAKE_POINTER(this), sourceId, sqrFactor);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetVideoSqrFactor in, sourceId(%{public}d), "
+        "sqrFactor(%{public}d)", instanceId_, sourceId, sqrFactor);
     std::lock_guard<std::mutex> lock(mutex_);
     if (config_.enableStableQualityMode) {
         CHECK_AND_RETURN_RET_LOG(sqrFactor >= SQR_FACTOR_MIN && sqrFactor <= SQR_FACTOR_MAX, MSERR_SQR_FACTOR_ERROR_401,
@@ -395,8 +395,8 @@ int32_t RecorderServer::SetVideoSqrFactor(int32_t sourceId, int32_t sqrFactor)
 
 int32_t RecorderServer::SetMetaSource(MetaSourceType source, int32_t &sourceId)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetMetaSource in, source(%{public}d), "
-        "sourceId(%{public}d)", FAKE_POINTER(this), source, sourceId);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetMetaSource in, source(%{public}d), "
+        "sourceId(%{public}d)", instanceId_, source, sourceId);
 
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_INITIALIZED, MSERR_INVALID_OPERATION);
@@ -417,8 +417,8 @@ int32_t RecorderServer::SetMetaSource(MetaSourceType source, int32_t &sourceId)
 
 int32_t RecorderServer::SetMetaMimeType(int32_t sourceId, const std::string_view &type)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetMetaMimeType in, sourceId(%{public}d), "
-        "MimeType(%{public}s)", FAKE_POINTER(this), sourceId, type.data());
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetMetaMimeType in, sourceId(%{public}d), "
+        "MimeType(%{public}s)", instanceId_, sourceId, type.data());
 
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
@@ -440,8 +440,8 @@ int32_t RecorderServer::SetMetaMimeType(int32_t sourceId, const std::string_view
 
 int32_t RecorderServer::SetMetaTimedKey(int32_t sourceId, const std::string_view &timedKey)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetMetaTimedKey in, sourceId(%{public}d), "
-        "MetaTimedKey(%{public}s)", FAKE_POINTER(this), sourceId, timedKey.data());
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetMetaTimedKey in, sourceId(%{public}d), "
+        "MetaTimedKey(%{public}s)", instanceId_, sourceId, timedKey.data());
 
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
@@ -462,8 +462,8 @@ int32_t RecorderServer::SetMetaTimedKey(int32_t sourceId, const std::string_view
 
 int32_t RecorderServer::SetMetaSourceTrackMime(int32_t sourceId, const std::string_view &srcTrackMime)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetMetaSourceTrackMime in, sourceId(%{public}d), "
-        "sourceTrackMime(%{public}s)", FAKE_POINTER(this), sourceId, srcTrackMime.data());
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetMetaSourceTrackMime in, sourceId(%{public}d), "
+        "sourceTrackMime(%{public}s)", instanceId_, sourceId, srcTrackMime.data());
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -502,8 +502,8 @@ int32_t RecorderServer::SetCaptureRate(int32_t sourceId, double fps)
 
 sptr<OHOS::Surface> RecorderServer::GetSurface(int32_t sourceId)
 {
-    MEDIA_LOGI("ecorderServer:0x%{public}06" PRIXPTR " GetSurface in, sourceId(%{public}d)",
-        FAKE_POINTER(this), sourceId);
+    MEDIA_LOGI("ecorderServer:%{public}" PRIu64 " GetSurface in, sourceId(%{public}d)",
+        instanceId_, sourceId);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_PREPARED && status_ != REC_RECORDING && status_ != REC_PAUSED,
         nullptr);
@@ -521,8 +521,8 @@ sptr<OHOS::Surface> RecorderServer::GetSurface(int32_t sourceId)
 
 sptr<OHOS::Surface> RecorderServer::GetMetaSurface(int32_t sourceId)
 {
-    MEDIA_LOGI("ecorderServer:0x%{public}06" PRIXPTR " GetMetaSurface in, sourceId(%{public}d)",
-        FAKE_POINTER(this), sourceId);
+    MEDIA_LOGI("ecorderServer:%{public}" PRIu64 " GetMetaSurface in, sourceId(%{public}d)",
+        instanceId_, sourceId);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_PREPARED && status_ != REC_RECORDING && status_ != REC_PAUSED,
         nullptr);
@@ -541,8 +541,8 @@ sptr<OHOS::Surface> RecorderServer::GetMetaSurface(int32_t sourceId)
 int32_t RecorderServer::SetAudioSource(AudioSourceType source, int32_t &sourceId)
 {
     MediaTrace trace("RecorderServer::SetAudioSource");
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetAudioSource in, source(%{public}d), sourceId(%{public}d)",
-        FAKE_POINTER(this), source, sourceId);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetAudioSource in, source(%{public}d), sourceId(%{public}d)",
+        instanceId_, source, sourceId);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_INITIALIZED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -579,8 +579,8 @@ int32_t RecorderServer::SetAudioDataSource(const std::shared_ptr<IAudioDataSourc
 
 int32_t RecorderServer::SetAudioEncoder(int32_t sourceId, AudioCodecFormat encoder)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetAudioEncoder in, sourceId(%{public}d), encoder(%{public}d)",
-        FAKE_POINTER(this), sourceId, encoder);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetAudioEncoder in, sourceId(%{public}d), encoder(%{public}d)",
+        instanceId_, sourceId, encoder);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -602,8 +602,8 @@ int32_t RecorderServer::SetAudioEncoder(int32_t sourceId, AudioCodecFormat encod
 
 int32_t RecorderServer::SetAudioSampleRate(int32_t sourceId, int32_t rate)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetAudioSampleRate in, sourceId(%{public}d), rate(%{public}d)",
-        FAKE_POINTER(this), sourceId, rate);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetAudioSampleRate in, sourceId(%{public}d), rate(%{public}d)",
+        instanceId_, sourceId, rate);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -623,8 +623,8 @@ int32_t RecorderServer::SetAudioSampleRate(int32_t sourceId, int32_t rate)
 
 int32_t RecorderServer::SetAudioChannels(int32_t sourceId, int32_t num)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetAudioChannels in, sourceId(%{public}d), num(%{public}d)",
-        FAKE_POINTER(this), sourceId, num);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetAudioChannels in, sourceId(%{public}d), num(%{public}d)",
+        instanceId_, sourceId, num);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -643,8 +643,8 @@ int32_t RecorderServer::SetAudioChannels(int32_t sourceId, int32_t num)
 
 int32_t RecorderServer::SetAudioEncodingBitRate(int32_t sourceId, int32_t bitRate)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetAudioEncodingBitRate in, sourceId(%{public}d), "
-        "bitRate(%{public}d)", FAKE_POINTER(this), sourceId, bitRate);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetAudioEncodingBitRate in, sourceId(%{public}d), "
+        "bitRate(%{public}d)", instanceId_, sourceId, bitRate);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -666,8 +666,8 @@ int32_t RecorderServer::SetAudioEncodingBitRate(int32_t sourceId, int32_t bitRat
 
 int32_t RecorderServer::SetAudioAacProfile(int32_t sourceId, AacProfile aacProfile)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetAudioAacProfile in, sourceId(%{public}d), "
-        "aacProfile(%{public}d)", FAKE_POINTER(this), sourceId, aacProfile);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetAudioAacProfile in, sourceId(%{public}d), "
+        "aacProfile(%{public}d)", instanceId_, sourceId, aacProfile);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -686,8 +686,8 @@ int32_t RecorderServer::SetAudioAacProfile(int32_t sourceId, AacProfile aacProfi
 
 int32_t RecorderServer::SetMetaConfigs(int32_t sourceId)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetMetaConfigs in, sourceId(%{public}d)",
-        FAKE_POINTER(this), sourceId);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetMetaConfigs in, sourceId(%{public}d)",
+        instanceId_, sourceId);
     int32_t ret = SetMetaMimeType(sourceId, Plugins::MimeType::TIMED_METADATA);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_SET_META_CONFIGS_FAILED_5400103,
         "set meta mime type failed, ret: %{public}d", ret);
@@ -707,8 +707,8 @@ int32_t RecorderServer::SetDataSource(DataSourceType dataType, int32_t &sourceId
 {
     (void)dataType;
     (void)sourceId;
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetDataSource in, dataType(%{public}d), sourceId(%{public}d)",
-        FAKE_POINTER(this), dataType, sourceId);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetDataSource in, dataType(%{public}d), sourceId(%{public}d)",
+        instanceId_, dataType, sourceId);
     return MSERR_INVALID_OPERATION;
 }
 
@@ -752,8 +752,8 @@ int32_t RecorderServer::SetGenre(std::string &genre)
 
 int32_t RecorderServer::SetMaxDuration(int32_t duration)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetMaxDuration in, duration(%{public}d)",
-        FAKE_POINTER(this), duration);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetMaxDuration in, duration(%{public}d)",
+        instanceId_, duration);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -772,8 +772,8 @@ int32_t RecorderServer::SetMaxDuration(int32_t duration)
 
 int32_t RecorderServer::SetOutputFormat(OutputFormatType format)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetOutputFormat in, format(%{public}d)",
-        FAKE_POINTER(this), format);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetOutputFormat in, format(%{public}d)",
+        instanceId_, format);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_INITIALIZED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -793,8 +793,8 @@ int32_t RecorderServer::SetOutputFormat(OutputFormatType format)
 
 int32_t RecorderServer::SetOutputFile(int32_t fd)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetOutputFile in, fd: %{public}d, lseek: %{public}" PRId64,
-        FAKE_POINTER(this), fd, lseek(fd, 0, SEEK_CUR));
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetOutputFile in, fd: %{public}d, lseek: %{public}" PRId64,
+        instanceId_, fd, lseek(fd, 0, SEEK_CUR));
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -814,7 +814,7 @@ int32_t RecorderServer::SetOutputFile(int32_t fd)
 int32_t RecorderServer::SetFileGenerationMode(FileGenerationMode mode)
 {
 #ifdef SUPPORT_RECORDER_CREATE_FILE
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetFileGenerationMode in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetFileGenerationMode in", instanceId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -839,7 +839,7 @@ int32_t RecorderServer::SetFileGenerationMode(FileGenerationMode mode)
 
 int32_t RecorderServer::SetNextOutputFile(int32_t fd)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetNextOutputFile in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetNextOutputFile in", instanceId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -857,8 +857,8 @@ int32_t RecorderServer::SetNextOutputFile(int32_t fd)
 
 int32_t RecorderServer::SetMaxFileSize(int64_t size)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetMaxFileSize in, size: %{public}" PRIi64 "",
-        FAKE_POINTER(this), size);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetMaxFileSize in, size: %{public}" PRIi64 "",
+        instanceId_, size);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -877,7 +877,7 @@ int32_t RecorderServer::SetMaxFileSize(int64_t size)
 
 void RecorderServer::SetLocation(float latitude, float longitude)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetLocation in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetLocation in", instanceId_);
     std::lock_guard<std::mutex> lock(mutex_);
     if (status_ != REC_CONFIGURED) {
         return;
@@ -899,8 +899,8 @@ void RecorderServer::SetLocation(float latitude, float longitude)
 
 void RecorderServer::SetOrientationHint(int32_t rotation)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetOrientationHint in, rotation: %{public}d",
-        FAKE_POINTER(this), rotation);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetOrientationHint in, rotation: %{public}d",
+        instanceId_, rotation);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_LOG(recorderEngine_ != nullptr, "engine is nullptr");
     config_.rotation = rotation;
@@ -917,7 +917,7 @@ void RecorderServer::SetOrientationHint(int32_t rotation)
 
 int32_t RecorderServer::SetRecorderCallback(const std::shared_ptr<RecorderCallback> &callback)
 {
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetRecorderCallback in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " SetRecorderCallback in", instanceId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_INITIALIZED && status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
 
@@ -944,7 +944,7 @@ int32_t RecorderServer::Prepare()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     MediaTrace trace("RecorderServer::Prepare");
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Prepare in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " Prepare in", instanceId_);
     OHOS::Media::MediaEvent event;
     event.MediaKitStatistics("AVRecorder", bundleName_, std::to_string(instanceId_), "Prepare", "");
     if (status_ == REC_PREPARED) {
@@ -971,7 +971,7 @@ int32_t RecorderServer::Start()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     MediaTrace trace("RecorderServer::Start");
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Start in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " Start in", instanceId_);
     startTime_ = GetCurrentMillisecond();
     if (status_ == REC_RECORDING) {
         MEDIA_LOGE("Can not repeat Start");
@@ -1008,7 +1008,7 @@ int32_t RecorderServer::Start()
 int32_t RecorderServer::Pause()
 {
     MediaTrace trace("RecorderServer::Pause");
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Pause in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " Pause in", instanceId_);
     std::lock_guard<std::mutex> lock(mutex_);
     if (status_ == REC_PAUSED) {
         MEDIA_LOGE("Can not repeat Pause");
@@ -1033,7 +1033,7 @@ int32_t RecorderServer::Pause()
 int32_t RecorderServer::Resume()
 {
     MediaTrace trace("RecorderServer::Resume");
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Resume in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " Resume in", instanceId_);
     std::lock_guard<std::mutex> lock(mutex_);
     if (status_ == REC_RECORDING) {
         MEDIA_LOGE("Can not repeat Resume");
@@ -1059,7 +1059,7 @@ int32_t RecorderServer::Stop(bool block)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     MediaTrace trace("RecorderServer::Stop");
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Stop in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " Stop in", instanceId_);
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_RECORDING && status_ != REC_PAUSED, MSERR_INVALID_OPERATION);
 
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -1072,7 +1072,7 @@ int32_t RecorderServer::Stop(bool block)
     auto result = task->GetResult();
     CHECK_AND_RETURN_RET_LOG(result.HasResult(), MSERR_INVALID_OPERATION, "task has no result");
     int32_t statusCode = result.Value();
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Stop out ret: %{public}d", FAKE_POINTER(this), statusCode);
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " Stop out ret: %{public}d", instanceId_, statusCode);
     status_ = (statusCode == static_cast<int32_t>(Status::OK) ? REC_INITIALIZED : REC_ERROR);
     if (status_ == REC_INITIALIZED) {
         int64_t endTime = GetCurrentMillisecond();
@@ -1096,7 +1096,7 @@ int32_t RecorderServer::Reset()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     MediaTrace trace("RecorderServer::Reset");
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Reset in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " Reset in", instanceId_);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
     auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {
         return recorderEngine_->Reset();
@@ -1118,7 +1118,7 @@ int32_t RecorderServer::Reset()
 int32_t RecorderServer::Release()
 {
     MediaTrace trace("RecorderServer::Release");
-    MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Release in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " Release in", instanceId_);
     {
         std::lock_guard<std::mutex> lock(mutex_);
         auto task = std::make_shared<TaskHandler<void>>([&, this] {

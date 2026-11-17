@@ -20,6 +20,7 @@
 #include "napi/native_node_api.h"
 #include "common_napi.h"
 #include "loading_request.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -63,6 +64,7 @@ private:
     static thread_local napi_ref constructor_;
     napi_env env_ = nullptr;
     std::shared_ptr<LoadingRequest> request_;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class RequestContainer {
@@ -112,6 +114,7 @@ public:
         data_.clear();
     }
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     RequestContainer() = default;
     ~RequestContainer() = default;
     RequestContainer(const RequestContainer&) = delete;

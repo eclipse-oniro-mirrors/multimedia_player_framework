@@ -18,6 +18,7 @@
 
 #include <string>
 #include <memory>
+#include "media_log.h"
 #ifdef SUPPORT_PLAYER
 #include "i_player_engine.h"
 #endif
@@ -123,6 +124,7 @@ public:
 protected:
     static constexpr int32_t MAX_SCORE = 100;
     static constexpr int32_t MIN_SCORE = 0;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 } // namespace Media
 } // namespace OHOS

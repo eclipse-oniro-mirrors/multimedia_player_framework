@@ -21,6 +21,7 @@
 #include "i_standard_media_listener.h"
 #include "media_death_recipient.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -36,6 +37,7 @@ protected:
     int32_t SetDeathListener(const sptr<IRemoteObject> &object);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     void Init();
     int32_t GetSystemAbility(MessageParcel &data, MessageParcel &reply);
     int32_t GetSystemAbilityAync(MessageParcel &data, MessageParcel &reply);

@@ -46,7 +46,7 @@ LppAudioStreamerServiceStub::LppAudioStreamerServiceStub()
     : taskQue_("LppAudioStreamerRequest")
 {
     (void)taskQue_.Start();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 LppAudioStreamerServiceStub::~LppAudioStreamerServiceStub()
@@ -61,7 +61,7 @@ LppAudioStreamerServiceStub::~LppAudioStreamerServiceStub()
         (void)task->GetResult();
     }
     (void)taskQue_.Stop();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t LppAudioStreamerServiceStub::Init()
@@ -137,7 +137,7 @@ int LppAudioStreamerServiceStub::OnRemoteRequest(
     uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option)
 {
     MEDIA_LOGD(
-        "0x%{public}06" PRIXPTR " Stub: OnRemoteRequest of code: %{public}u is received", FAKE_POINTER(this), code);
+        "%{public}" PRIu64 " Stub: OnRemoteRequest of code: %{public}u is received", uniqueId_, code);
 
     auto remoteDescriptor = data.ReadInterfaceToken();
     if (LppAudioStreamerServiceStub::GetDescriptor() != remoteDescriptor) {

@@ -26,6 +26,7 @@
 #include "image_source.h"
 #include "media_core.h"
 #include "metadatahelper_util.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -45,6 +46,7 @@ public:
     RetDataI64 FetchFrameByTime(int64_t timeUs, int32_t option, const CPixelMapParams& param);
     void Release();
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<AVMetadataHelper> helper_ = nullptr;
     std::shared_ptr<CJHelperDataSourceCallback> dataSrcCb_ = nullptr;
     CAVFileDescriptor fileDescriptor_ = { .fd = 0, .offset = 0, .length = -1 };

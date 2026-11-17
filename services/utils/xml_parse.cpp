@@ -27,7 +27,7 @@ namespace Media {
 XmlParser::~XmlParser()
 {
     Destroy();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 bool XmlParser::LoadConfiguration(const char *xmlPath)

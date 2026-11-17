@@ -19,6 +19,7 @@
 #include "i_standard_lpp_audio_streamer_service.h"
 #include "lpp_audio_streamer_server.h"
 #include "task_queue.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -77,6 +78,7 @@ public:
     void FillPlayerFuncPart1();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     LppAudioStreamerServiceStub();
     std::mutex aServiceStubMutex_;
 

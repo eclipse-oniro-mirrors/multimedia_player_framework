@@ -33,6 +33,7 @@
 #include "color_space.h"
 #include "v1_0/cm_color_space.h"
 #include "network_security_config.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -70,6 +71,7 @@ public:
     int32_t GetTimeByFrameIndex(uint32_t index, uint64_t &time) override;
     int32_t GetFrameIndexByTime(uint64_t time, uint32_t &index) override;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     struct PixelMapInfo {
         int32_t rotation = 0;
         int32_t orientation = 0;

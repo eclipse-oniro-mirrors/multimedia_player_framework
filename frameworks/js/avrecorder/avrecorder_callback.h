@@ -22,6 +22,7 @@
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
 #include "common_napi.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -87,6 +88,7 @@ public:
     napi_status SetDeviceInfo(napi_env env, napi_value &deviceDescriptors, napi_value &result);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     AudioRecorderChangeInfo value_;
     napi_status SetDeviceProperty(napi_env env, napi_value &element);
 };

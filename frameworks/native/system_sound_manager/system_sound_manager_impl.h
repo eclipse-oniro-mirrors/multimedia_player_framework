@@ -42,6 +42,7 @@
 #include "audio_system_manager.h"
 
 #include "system_sound_manager.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -297,6 +298,7 @@ public:
     void OnRingerModeUpdated(const AudioStandard::AudioRingerMode &ringerMode) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     SystemSoundManagerImpl &sysSoundMgr_;
     AudioStandard::AudioRingerMode ringerMode_ { AudioStandard::AudioRingerMode::RINGER_MODE_NORMAL };
 };

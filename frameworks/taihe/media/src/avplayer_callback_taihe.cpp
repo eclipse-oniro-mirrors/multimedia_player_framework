@@ -958,7 +958,7 @@ void AVPlayerCallback::InitInfoFuncsPart2()
 AVPlayerCallback::AVPlayerCallback(AVPlayerNotify *listener)
     : listener_(listener)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
     InitInfoFuncsPart1();
     InitInfoFuncsPart2();
 }
@@ -977,8 +977,8 @@ void AVPlayerCallback::NotifyIsLiveStream(const int32_t extra, const Format &inf
 void AVPlayerCallback::OnStateChangeCb(const int32_t extra, const Format &infoBody)
 {
     PlayerStates state = static_cast<PlayerStates>(extra);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instance OnStateChanged is called, current state: %{public}d",
-        FAKE_POINTER(this), state);
+    MEDIA_LOGI("%{public}" PRIu64 " Instance OnStateChanged is called, current state: %{public}d",
+        uniqueId_, state);
 
     if (listener_ != nullptr) {
         listener_->NotifyState(state);
@@ -1118,15 +1118,15 @@ void AVPlayerCallback::OnDurationUpdateCb(const int32_t extra, const Format &inf
     (void)infoBody;
     CHECK_AND_RETURN_LOG(isLoaded_.load(), "current source is unready");
     int32_t duration = extra;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnDurationUpdateCb is called, duration: %{public}d",
-        FAKE_POINTER(this), duration);
+    MEDIA_LOGI("%{public}" PRIu64 " OnDurationUpdateCb is called, duration: %{public}d",
+        uniqueId_, duration);
 
     if (listener_ != nullptr) {
         listener_->NotifyDuration(duration);
     }
 
     if (refMap_.find(AVPlayerEvent::EVENT_DURATION_UPDATE) == refMap_.end()) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " can not find duration update callback!", FAKE_POINTER(this));
+        MEDIA_LOGD("%{public}" PRIu64 " can not find duration update callback!", uniqueId_);
         return;
     }
 
@@ -1366,7 +1366,7 @@ void AVPlayerCallback::OnInfo(PlayerOnInfoType type, int32_t extra, const Format
 
 AVPlayerCallback::~AVPlayerCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instance destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instance destroy", uniqueId_);
 }
 
 void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
@@ -1389,7 +1389,7 @@ void AVPlayerCallback::OnErrorCb(MediaServiceExtErrCodeAPI9 errorCode, const std
     MEDIA_LOGE("OnErrorCb:errorCode %{public}d, errorMsg %{public}s", errorCode, message.c_str());
     std::lock_guard<std::mutex> lock(mutex_);
     if (refMap_.find(AVPlayerEvent::EVENT_ERROR) == refMap_.end()) {
-        MEDIA_LOGW("0x%{public}06" PRIXPTR " can not find error callback!", FAKE_POINTER(this));
+        MEDIA_LOGW("%{public}" PRIu64 " can not find error callback!", uniqueId_);
         return;
     }
 
@@ -1502,8 +1502,8 @@ void AVPlayerCallback::OnSuperResolutionChangedCb(const int32_t extra, const For
     CHECK_AND_RETURN_LOG(isLoaded_.load(), "current source is unready");
     int32_t enabled = 0;
     (void)infoBody.GetIntValue(PlayerKeys::SUPER_RESOLUTION_ENABLED, enabled);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnSuperResolutionChangedCb is called, enabled = %{public}d",
-        FAKE_POINTER(this), enabled);
+    MEDIA_LOGI("%{public}" PRIu64 " OnSuperResolutionChangedCb is called, enabled = %{public}d",
+        uniqueId_, enabled);
 
     if (refMap_.find(AVPlayerEvent::EVENT_SUPER_RESOLUTION_CHANGED) == refMap_.end()) {
         MEDIA_LOGI("can not find super resolution changed callback!");
@@ -1602,7 +1602,7 @@ void AVPlayerCallback::OnAudioDeviceChangeCb(const int32_t extra, const Format &
     (void)extra;
     CHECK_AND_RETURN_LOG(isLoaded_.load(), "current source is unready");
     if (refMap_.find(AVPlayerEvent::EVENT_AUDIO_DEVICE_CHANGE) == refMap_.end()) {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " can not find audio AudioDeviceChange callback!", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " can not find audio AudioDeviceChange callback!", uniqueId_);
         return;
     }
 
@@ -1767,10 +1767,10 @@ void AVPlayerCallback::PushContentChangedStringsToCb(const ContentChangedData &d
     std::vector<std::string>& stringVec)
 {
     bool isLocalFd = data.isLocalFd;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnMetricsEventCb MEDIA_CHANGED, timestamp = %{public}" PRId64
+    MEDIA_LOGI("%{public}" PRIu64 " OnMetricsEventCb MEDIA_CHANGED, timestamp = %{public}" PRId64
         ", playbackPosition = %{public}" PRId64 ", streamType = %{public}s"
         ", changeReason = %{public}s, changeResult = %{public}s",
-        FAKE_POINTER(this), data.timestamp, data.playbackPosition,
+        uniqueId_, data.timestamp, data.playbackPosition,
         data.streamType.c_str(), data.changeReason.c_str(), data.changeResult.c_str());
     if (!isLocalFd) {
         stringVec.push_back(data.streamType);
@@ -2065,8 +2065,8 @@ void AVPlayerCallback::OnTimedMetaDataCb(const int32_t extra, const Format &info
         }
     }
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnTimedMetaDataCb id=%{public}s classify=%{public}s",
-        FAKE_POINTER(this), cb->meta.id.c_str(), cb->meta.classify.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " OnTimedMetaDataCb id=%{public}s classify=%{public}s",
+        uniqueId_, cb->meta.id.c_str(), cb->meta.classify.c_str());
     AniCallback::CompleteCallback(cb, mainHandler_);
 }
 
@@ -2086,8 +2086,8 @@ void AVPlayerCallback::OnAdsChangeCb(const int32_t extra, const Format &infoBody
     (void)infoBody.GetIntValue(std::string(PlaybackAds::PLAYER_ADS_ERROR_CODE), errorCode);
     (void)infoBody.GetStringValue(std::string(PlaybackAds::PLAYER_ADS_ERROR_MESSAGE), errorMessage);
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnAdsChangeCb type=%{public}d eventId=%{public}s",
-        FAKE_POINTER(this), type, eventId.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " OnAdsChangeCb type=%{public}d eventId=%{public}s",
+        uniqueId_, type, eventId.c_str());
 
     switch (type) {
         case OHOS::Media::ADS_STARTED:

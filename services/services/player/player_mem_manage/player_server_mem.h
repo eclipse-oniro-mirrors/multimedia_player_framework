@@ -20,6 +20,7 @@
 #include <chrono>
 #include "player_server.h"
 #include "player_server_state.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -79,6 +80,7 @@ public:
     void RecoverByMemManage();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     class MemBaseState;
     class MemIdleState;
     class MemInitializedState;

@@ -26,6 +26,7 @@
 #include "media_source.h"
 #include "play_strategy_serializer.h"
 #include "url_key_util.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -53,6 +54,7 @@ public:
     std::map<std::string, std::string> BuildHttpHeaders(const std::string& url, int64_t fileSize);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     void LoadCacheMapping();
     bool CreateDirectories(const std::string& path);
     std::string ComputeHashIndex(const std::string& url) const;

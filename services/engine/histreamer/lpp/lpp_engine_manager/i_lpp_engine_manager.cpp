@@ -16,6 +16,7 @@
 #include "../lpp_engine_manager/i_lpp_engine_manager.h"
 #include "common/log.h"
 #include "media_errors.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -40,21 +41,21 @@ ILppEngineManager::~ILppEngineManager()
 
 void ILppEngineManager::AddLppVideoInstance(const std::string &key, std::shared_ptr<ILppVideoStreamerEngine> instance)
 {
-    MEDIA_LOG_I("0x%{public}06" PRIXPTR " AddLppVideoInstancee", FAKE_POINTER(this));
+    MEDIA_LOG_I("%{public}" PRIu64 " AddLppVideoInstancee", uniqueId_);
     std::lock_guard<std::mutex> lock(videoMapMutex_);
     lppVideoStreamerMap_[key] = instance;
 }
 
 void ILppEngineManager::AddLppAudioInstance(const std::string &key, std::shared_ptr<ILppAudioStreamerEngine> instance)
 {
-    MEDIA_LOG_I("0x%{public}06" PRIXPTR " AddLppAudioInstance", FAKE_POINTER(this));
+    MEDIA_LOG_I("%{public}" PRIu64 " AddLppAudioInstance", uniqueId_);
     std::lock_guard<std::mutex> lock(audioMapMutex_);
     lppAudioStreamerMap_[key] = instance;
 }
 
 std::shared_ptr<ILppVideoStreamerEngine> ILppEngineManager::GetLppVideoInstance(const std::string &key)
 {
-    MEDIA_LOG_I("0x%{public}06" PRIXPTR " GetLppVideoInstance", FAKE_POINTER(this));
+    MEDIA_LOG_I("%{public}" PRIu64 " GetLppVideoInstance", uniqueId_);
     std::lock_guard<std::mutex> lock(videoMapMutex_);
     auto it = lppVideoStreamerMap_.find(key);
     if (it != lppVideoStreamerMap_.end()) {
@@ -65,7 +66,7 @@ std::shared_ptr<ILppVideoStreamerEngine> ILppEngineManager::GetLppVideoInstance(
 
 std::shared_ptr<ILppAudioStreamerEngine> ILppEngineManager::GetLppAudioInstance(const std::string &key)
 {
-    MEDIA_LOG_I("0x%{public}06" PRIXPTR " GetLppAudioInstance", FAKE_POINTER(this));
+    MEDIA_LOG_I("%{public}" PRIu64 " GetLppAudioInstance", uniqueId_);
     std::lock_guard<std::mutex> lock(audioMapMutex_);
     auto it = lppAudioStreamerMap_.find(key);
     if (it != lppAudioStreamerMap_.end()) {

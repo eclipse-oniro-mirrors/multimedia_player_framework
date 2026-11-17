@@ -24,6 +24,7 @@
 #include "monitor_client_object.h"
 #include "dolby_passthrough_stub.h"
 #include "pcm_output_callback_stub.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -127,6 +128,7 @@ public:
     int32_t CheckSupportPlaybackCommand(PlaybackCommand command, bool &support) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t CreateListenerObject();
     int32_t DisableWhenOK(int32_t ret);
     int32_t CreatePCMCallbackObject();

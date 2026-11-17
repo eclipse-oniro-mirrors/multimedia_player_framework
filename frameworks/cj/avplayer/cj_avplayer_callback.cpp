@@ -28,7 +28,7 @@ namespace OHOS {
 namespace Media {
 CJAVPlayerCallback::CJAVPlayerCallback(CJAVPlayerNotify *listener) : listener_(listener)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
     onInfoFuncs_ = {
         {INFO_TYPE_STATE_CHANGE,
          [this](const int32_t extra, const Format &infoBody) { OnStateChangeCb(extra, infoBody); }},
@@ -72,7 +72,7 @@ void CJAVPlayerCallback::OnAudioDeviceChangeCb(const int32_t extra, const Format
     (void)extra;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     if (audioDeviceChangeCallback == nullptr) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " can not find audio AudioDeviceChange callback!", FAKE_POINTER(this));
+        MEDIA_LOGD("%{public}" PRIu64 " can not find audio AudioDeviceChange callback!", uniqueId_);
         return;
     }
 
@@ -92,7 +92,7 @@ void CJAVPlayerCallback::OnAudioDeviceChangeCb(const int32_t extra, const Format
 
 CJAVPlayerCallback::~CJAVPlayerCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void CJAVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
@@ -112,7 +112,7 @@ void CJAVPlayerCallback::OnErrorCb(MediaServiceExtErrCodeAPI9 errorCode, const s
     std::string message = MSExtAVErrorToString(errorCode) + errorMsg;
     MEDIA_LOGE("OnErrorCb:errorCode %{public}d, errorMsg %{public}s", errorCode, message.c_str());
     if (errorCallback == nullptr) {
-        MEDIA_LOGW("0x%{public}06" PRIXPTR " can not find error callback!", FAKE_POINTER(this));
+        MEDIA_LOGW("%{public}" PRIu64 " can not find error callback!", uniqueId_);
         return;
     }
     errorCallback(errorCode, errorMsg);
@@ -125,7 +125,7 @@ void CJAVPlayerCallback::OnInfo(PlayerOnInfoType type, int32_t extra, const Form
     if (onInfoFuncs_.count(type) > 0) {
         onInfoFuncs_[type](extra, infoBody);
     } else {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " OnInfo: no member func supporting, %{public}d", FAKE_POINTER(this), type);
+        MEDIA_LOGD("%{public}" PRIu64 " OnInfo: no member func supporting, %{public}d", uniqueId_, type);
     }
 }
 
@@ -168,8 +168,8 @@ bool CJAVPlayerCallback::IsValidState(PlayerStates state, std::string &stateStr)
 void CJAVPlayerCallback::OnStateChangeCb(const int32_t extra, const Format &infoBody)
 {
     PlayerStates state = static_cast<PlayerStates>(extra);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instance OnStateChanged is called, current state: %{public}d",
-               FAKE_POINTER(this), state);
+    MEDIA_LOGI("%{public}" PRIu64 " Instance OnStateChanged is called, current state: %{public}d",
+               uniqueId_, state);
 
     if (listener_ != nullptr) {
         listener_->NotifyState(state);
@@ -214,10 +214,10 @@ void CJAVPlayerCallback::OnSeekDoneCb(const int32_t extra, const Format &infoBod
     (void)infoBody;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     int32_t currentPositon = extra;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnSeekDone is called, currentPositon: %{public}d", FAKE_POINTER(this),
+    MEDIA_LOGI("%{public}" PRIu64 " OnSeekDone is called, currentPositon: %{public}d", uniqueId_,
                currentPositon);
     if (seekDoneCallback == nullptr) {
-        MEDIA_LOGW("0x%{public}06" PRIXPTR " can not find seekdone callback!", FAKE_POINTER(this));
+        MEDIA_LOGW("%{public}" PRIu64 " can not find seekdone callback!", uniqueId_);
         return;
     }
     seekDoneCallback(currentPositon);
@@ -272,7 +272,7 @@ void CJAVPlayerCallback::OnDurationUpdateCb(const int32_t extra, const Format &i
     (void)infoBody;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     int32_t duration = extra;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnDurationUpdateCb is called, duration: %{public}d", FAKE_POINTER(this),
+    MEDIA_LOGI("%{public}" PRIu64 " OnDurationUpdateCb is called, duration: %{public}d", uniqueId_,
                duration);
 
     if (listener_ != nullptr) {
@@ -280,7 +280,7 @@ void CJAVPlayerCallback::OnDurationUpdateCb(const int32_t extra, const Format &i
     }
 
     if (durationUpdateCallback == nullptr) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " can not find duration update callback!", FAKE_POINTER(this));
+        MEDIA_LOGD("%{public}" PRIu64 " can not find duration update callback!", uniqueId_);
         return;
     }
     durationUpdateCallback(duration);
@@ -344,8 +344,8 @@ void CJAVPlayerCallback::OnVideoSizeChangedCb(const int32_t extra, const Format 
     int32_t height = 0;
     (void)infoBody.GetIntValue(PlayerKeys::PLAYER_WIDTH, width);
     (void)infoBody.GetIntValue(PlayerKeys::PLAYER_HEIGHT, height);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnVideoSizeChangedCb is called, width = %{public}d, height = %{public}d",
-               FAKE_POINTER(this), width, height);
+    MEDIA_LOGI("%{public}" PRIu64 " OnVideoSizeChangedCb is called, width = %{public}d, height = %{public}d",
+               uniqueId_, width, height);
 
     if (listener_ != nullptr) {
         listener_->NotifyVideoSize(width, height);
@@ -567,9 +567,9 @@ void CJAVPlayerCallback::OnEosCb(const int32_t extra, const Format &infoBody)
     (void)infoBody;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     int32_t isLooping = extra;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnEndOfStream is called, isloop: %{public}d", FAKE_POINTER(this), isLooping);
+    MEDIA_LOGI("%{public}" PRIu64 " OnEndOfStream is called, isloop: %{public}d", uniqueId_, isLooping);
     if (endOfStreamCallback == nullptr) {
-        MEDIA_LOGW("0x%{public}06" PRIXPTR " can not find EndOfStream callback!", FAKE_POINTER(this));
+        MEDIA_LOGW("%{public}" PRIu64 " can not find EndOfStream callback!", uniqueId_);
         return;
     }
     endOfStreamCallback();

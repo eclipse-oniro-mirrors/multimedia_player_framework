@@ -24,7 +24,7 @@ namespace {
 
 UniqueIDGenerator::UniqueIDGenerator(int32_t limit)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances create", uniqueId_);
     limit_ = limit;
     std::unique_lock<std::mutex> lock(queueMtx_);
     for (int32_t i = 1; i <= limit_; i++) {
@@ -34,7 +34,7 @@ UniqueIDGenerator::UniqueIDGenerator(int32_t limit)
 
 UniqueIDGenerator::~UniqueIDGenerator()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances destroy", uniqueId_);
 }
 
 int32_t UniqueIDGenerator::GetNewID()

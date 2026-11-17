@@ -20,6 +20,7 @@
 #include "i_standard_screen_capture_service.h"
 #include "screen_capture_listener_stub.h"
 #include "screen_capture_local_surface.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -77,6 +78,7 @@ public:
         int32_t &watermarkCount) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     sptr<IStandardScreenCaptureService> screenCaptureProxy_ = nullptr;
     sptr<ScreenCaptureListenerStub> listenerStub_ = nullptr;
     std::shared_ptr<ScreenCaptureCallBack> callback_ = nullptr;

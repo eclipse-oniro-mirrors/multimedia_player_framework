@@ -20,6 +20,7 @@
 #include "player.h"
 #include "meta/format.h"
 #include "monitor_client_object.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -40,6 +41,7 @@ public:
     void SetMonitor(const std::weak_ptr<MonitorClientObject> &monitor);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     void OnMonitor(PlayerOnInfoType type, int32_t extra, const Format &infoBody);
     std::weak_ptr<PlayerCallback> callback_;
     std::weak_ptr<MonitorClientObject> monitor_;

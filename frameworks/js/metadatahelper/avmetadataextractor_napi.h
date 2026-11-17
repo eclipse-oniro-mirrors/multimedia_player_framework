@@ -25,6 +25,7 @@
 #include "audio_effect.h"
 #include "task_queue.h"
 #include "avmetadatahelper.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -96,6 +97,7 @@ private:
         napi_env env, napi_value option, napi_value params);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static thread_local napi_ref constructor_;
     napi_env env_ = nullptr;
     static bool releaseFlag;

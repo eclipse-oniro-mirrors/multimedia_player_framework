@@ -52,6 +52,7 @@ protected:
     void OnErrorOccurred(Format &errorInfo) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     struct SoundPoolJsCallBack {
         void RunJsErrorCallBackTask(SoundPoolJsCallBack *event);
         void RunJsErrorOccurredCallBackTask(SoundPoolJsCallBack *event);

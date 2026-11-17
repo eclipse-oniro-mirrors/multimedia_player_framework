@@ -20,6 +20,7 @@
 #include "media_death_recipient.h"
 #include "media_source_loading_request_proxy.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -47,6 +48,7 @@ public:
     int32_t RespondHeader(int64_t uuid, std::map<std::string, std::string> header, std::string redirectUrl) override;
     int32_t FinishLoading(int64_t uuid, LoadingRequestError requestedError) override;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
 
     static inline BrokerDelegator<MediaSourceLoadingRequestProxy> delegator_;

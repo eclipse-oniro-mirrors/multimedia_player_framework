@@ -22,6 +22,7 @@
 #include <string>
 #include <unordered_map>
 #include "avcodec_info.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -49,6 +50,7 @@ protected:
         const std::string &capabilityKey, const std::string &capabilityValue) const final;
     virtual bool SetCapabilityRangeData(std::unordered_map<std::string, Range&> dataMap,
         const std::string &capabilityKey, const std::string &capabilityValue) const final;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 }  //  namespace Media
 }  //  namespace OHOS

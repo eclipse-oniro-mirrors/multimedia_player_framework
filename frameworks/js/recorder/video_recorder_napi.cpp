@@ -37,7 +37,7 @@ const std::string CLASS_NAME = "VideoRecorder";
 
 VideoRecorderNapi::VideoRecorderNapi()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR "Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 "Instances create", uniqueId_);
 }
 
 VideoRecorderNapi::~VideoRecorderNapi()
@@ -45,7 +45,7 @@ VideoRecorderNapi::~VideoRecorderNapi()
     CancelCallback();
     recorder_ = nullptr;
     callbackNapi_ = nullptr;
-    MEDIA_LOGD("0x%{public}06" PRIXPTR "Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 "Instances destroy", uniqueId_);
 }
 
 static void SignError(VideoRecorderAsyncContext *asyncCtx, int32_t code,

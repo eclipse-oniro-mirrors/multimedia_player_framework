@@ -30,6 +30,7 @@
 #include "media_demuxer.h"
 #include "pipeline/pipeline.h"
 #include "video_decoder_adapter.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -66,6 +67,7 @@ public:
     void SetClientBundleName(std::string appName);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     OutputConfiguration outputConfig_;
     Format outputFormat_;
     int64_t seekTime_{0};

@@ -18,6 +18,7 @@
 
 #include "i_standard_dolby_passthrough.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -42,6 +43,7 @@ public:
     std::vector<std::string> GetList() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<DolbyPassthroughProxy> delegator_;
 };
 } // namespace Media

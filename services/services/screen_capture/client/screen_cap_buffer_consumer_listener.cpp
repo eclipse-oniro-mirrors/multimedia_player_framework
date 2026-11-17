@@ -28,7 +28,7 @@ void ScreenCapBufferConsumerListener::OnBufferAvailable()
     {
         std::lock_guard<std::mutex> lock(notifyMtx_);
         if (messageQueue_.size() > MAX_MESSAGE_QUEUE_SIZE) {
-            MEDIA_LOGE("0x%{public}06" PRIXPTR " notify queue full, skip", FAKE_POINTER(this));
+            MEDIA_LOGE("%{public}" PRIu64 " notify queue full, skip", uniqueId_);
             return;
         }
         messageQueue_.push({SCBufferMessageType::NOTIFY});
@@ -78,7 +78,7 @@ void ScreenCapBufferConsumerListener::StopBufferThread()
 {
     std::lock_guard<std::mutex> lock(notifyMtx_);
     messageQueue_.push({SCBufferMessageType::EXIT});
-    MEDIA_LOGI("StopBufferThread: 0x%{public}06" PRIXPTR " EXIT.", FAKE_POINTER(this));
+    MEDIA_LOGI("StopBufferThread: %{public}" PRIu64 " EXIT.", uniqueId_);
     notifyCv_.notify_one();
 }
 
@@ -90,7 +90,7 @@ void ScreenCapBufferConsumerListener::SetCallback(const std::shared_ptr<ScreenCa
 
 ScreenCapBufferConsumerListener::~ScreenCapBufferConsumerListener()
 {
-    MEDIA_LOGD("ScreenCapBufferConsumerListener: 0x%{public}06" PRIXPTR " Destroy.", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCapBufferConsumerListener: %{public}" PRIu64 " Destroy.", uniqueId_);
     {
         std::lock_guard<std::mutex> lock(mutex_);
         screenCaptureCb_ = nullptr;

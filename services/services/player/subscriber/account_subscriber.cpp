@@ -85,7 +85,7 @@ void AccountSubscriber::OnReceiveEvent(const EventFwk::CommonEventData &eventDat
 void AccountSubscriber::RegisterCommonEventReceiver(int32_t userId,
     const std::shared_ptr<CommonEventReceiver> &receiver)
 {
-    MEDIA_LOGI("receiver is 0x%{public}06" PRIXPTR ", userId %{public}d", FAKE_POINTER(receiver.get()), userId);
+    MEDIA_LOGI("receiver is %{public}" PRIu64 ", userId %{public}d", receiver->uniqueId_, userId);
     if (userId < 0 || receiver == nullptr) {
         return;
     }
@@ -113,7 +113,7 @@ void AccountSubscriber::RegisterCommonEventReceiver(int32_t userId,
 void AccountSubscriber::UnregisterCommonEventReceiver(int32_t userId,
     const std::shared_ptr<CommonEventReceiver> &receiver)
 {
-    MEDIA_LOGI("receiver is 0x%{public}06" PRIXPTR ", userId %{public}d", FAKE_POINTER(receiver.get()), userId);
+    MEDIA_LOGI("receiver is %{public}" PRIu64 ", userId %{public}d", receiver->uniqueId_, userId);
     if (userId < 0 || receiver == nullptr) {
         return;
     }

@@ -22,6 +22,7 @@
 #include "i_lpp_video_streamer_service.h"
 #include "i_lpp_video_streamer.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -109,6 +110,7 @@ public:
     int32_t GetShareBufferFd(int32_t &fd) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t CreateStreamerEngine();
     bool StateEnter(VideoState targetState, const std::string funcName = "");
     bool StateCheck(VideoState curState);

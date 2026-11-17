@@ -20,6 +20,7 @@
 #include "media_death_recipient.h"
 #include "nocopyable.h"
 #include "media_source_loading_request_stub.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -47,6 +48,7 @@ public:
     int32_t Read(int64_t uuid, int64_t requestedOffset, int64_t requestedLength) override;
     int32_t Close(int64_t uuid) override;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<MediaSourceLoaderProxy> delegator_;
     sptr<MediaSourceLoadingRequestStub> loadingRequestStub_ = nullptr;
 };

@@ -28,12 +28,12 @@ namespace OHOS {
 namespace Media {
 PlayerServerTaskMgr::PlayerServerTaskMgr()
 {
-    MEDIA_LOGD("enter ctor, instance: 0x%{public}06" PRIXPTR "", FAKE_POINTER(this));
+    MEDIA_LOGD("enter ctor, instance: %{public}" PRIu64 "", uniqueId_);
 }
 
 PlayerServerTaskMgr::~PlayerServerTaskMgr()
 {
-    MEDIA_LOGD("enter dtor, instance: 0x%{public}06" PRIXPTR "", FAKE_POINTER(this));
+    MEDIA_LOGD("enter dtor, instance: %{public}" PRIu64 "", uniqueId_);
     (void)Reset();
 }
 
@@ -60,11 +60,11 @@ int32_t PlayerServerTaskMgr::EnqueueTask(const std::shared_ptr<ITaskHandler> &ta
     currTwoPhaseType_ = type;
     currTwoPhaseTaskName_ = taskName;
     if (taskName.compare("volume") == 0) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " task[%{public}s] start",
-            FAKE_POINTER(this), currTwoPhaseTaskName_.c_str());
+        MEDIA_LOGD("%{public}" PRIu64 " task[%{public}s] start",
+            uniqueId_, currTwoPhaseTaskName_.c_str());
     } else {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " task[%{public}s] start",
-            FAKE_POINTER(this), currTwoPhaseTaskName_.c_str());
+        MEDIA_LOGI("%{public}" PRIu64 " task[%{public}s] start",
+            uniqueId_, currTwoPhaseTaskName_.c_str());
     }
 
     return MSERR_OK;
@@ -91,11 +91,11 @@ int32_t PlayerServerTaskMgr::LaunchTask(const std::shared_ptr<ITaskHandler> &tas
     }
     
     if (taskName.compare("volume") == 0) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " task[%{public}s] is in processing, the new task[%{public}s]",
-            FAKE_POINTER(this), currTwoPhaseTaskName_.c_str(), taskName.c_str());
+        MEDIA_LOGD("%{public}" PRIu64 " task[%{public}s] is in processing, the new task[%{public}s]",
+            uniqueId_, currTwoPhaseTaskName_.c_str(), taskName.c_str());
     } else {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " task[%{public}s] is in processing, the new task[%{public}s]",
-            FAKE_POINTER(this), currTwoPhaseTaskName_.c_str(), taskName.c_str());
+        MEDIA_LOGI("%{public}" PRIu64 " task[%{public}s] is in processing, the new task[%{public}s]",
+            uniqueId_, currTwoPhaseTaskName_.c_str(), taskName.c_str());
     }
     
     pendingTwoPhaseTasks_.push_back({ type, task, nullptr, taskName });
@@ -138,8 +138,8 @@ int32_t PlayerServerTaskMgr::EnqueueSeekTask(const std::shared_ptr<ITaskHandler>
     currTwoPhaseTaskName_ = taskName;
     currentSeekMode_ = seekMode;
     currentSeekTime_ = seekTime;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " seek task[%{public}s] start",
-        FAKE_POINTER(this), currTwoPhaseTaskName_.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " seek task[%{public}s] start",
+        uniqueId_, currTwoPhaseTaskName_.c_str());
     return MSERR_OK;
 }
 
@@ -218,8 +218,8 @@ int32_t PlayerServerTaskMgr::SeekContinousTask(const std::shared_ptr<ITaskHandle
     if (currTwoPhaseTask_ == nullptr) {
         return EnqueueTask(task, PlayerServerTaskType::SEEKING, taskName);
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " task[%{public}s] is in processing, the new task[%{public}s]",
-        FAKE_POINTER(this), currTwoPhaseTaskName_.c_str(), taskName.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " task[%{public}s] is in processing, the new task[%{public}s]",
+        uniqueId_, currTwoPhaseTaskName_.c_str(), taskName.c_str());
     pendingTwoPhaseTasks_.push_back({ PlayerServerTaskType::SEEKING, task, nullptr, taskName });
     return MSERR_OK;
 }
@@ -231,8 +231,8 @@ int32_t PlayerServerTaskMgr::SetVideoSurfaeTask(const std::shared_ptr<ITaskHandl
     if (currTwoPhaseTask_ == nullptr) {
         return EnqueueTask(task, PlayerServerTaskType::SET_VIDEO_SURFACE, taskName);
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " task[%{public}s] is in processing, the new task[%{public}s]",
-        FAKE_POINTER(this), currTwoPhaseTaskName_.c_str(), taskName.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " task[%{public}s] is in processing, the new task[%{public}s]",
+        uniqueId_, currTwoPhaseTaskName_.c_str(), taskName.c_str());
     pendingTwoPhaseTasks_.push_back({ PlayerServerTaskType::SET_VIDEO_SURFACE, task, nullptr, taskName });
     return MSERR_OK;
 }
@@ -243,9 +243,9 @@ int32_t PlayerServerTaskMgr::MarkTaskDone(const std::string &taskName)
     CHECK_AND_RETURN_RET_LOG(isInited_, MSERR_INVALID_OPERATION, "not init");
 
     if (taskName.compare("volume done") == 0) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " task[%{public}s] end", FAKE_POINTER(this), taskName.c_str());
+        MEDIA_LOGD("%{public}" PRIu64 " task[%{public}s] end", uniqueId_, taskName.c_str());
     } else {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " task[%{public}s] end", FAKE_POINTER(this), taskName.c_str());
+        MEDIA_LOGI("%{public}" PRIu64 " task[%{public}s] end", uniqueId_, taskName.c_str());
     }
     currTwoPhaseTask_ = nullptr;
     currTwoPhaseType_ = PlayerServerTaskType::BUTT;
@@ -273,8 +273,8 @@ int32_t PlayerServerTaskMgr::MarkTaskDone(const std::string &taskName)
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret,
             "execute the stack top task failed, type: %{public}hhu", item.type);
 
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " task[%{public}s] start",
-            FAKE_POINTER(this), currTwoPhaseTaskName_.c_str());
+        MEDIA_LOGD("%{public}" PRIu64 " task[%{public}s] start",
+            uniqueId_, currTwoPhaseTaskName_.c_str());
     }
     return MSERR_OK;
 }
@@ -290,7 +290,7 @@ void PlayerServerTaskMgr::ClearAllTask()
     pendingTwoPhaseTasks_.clear();
 
     auto dummyTask = std::make_shared<TaskHandler<void>>([this]() {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " execute dummy task...", FAKE_POINTER(this));
+        MEDIA_LOGD("%{public}" PRIu64 " execute dummy task...", uniqueId_);
     });
     (void)taskThread_->EnqueueTask(dummyTask, true, 0);
     MEDIA_LOGD("exit");

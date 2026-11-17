@@ -23,6 +23,7 @@
 #include <mutex>
 #include "media_data_source.h"
 #include "nocopyable.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -64,6 +65,7 @@ public:
     int32_t SaveCallbackReference(const std::string &name, int64_t id);
     void ClearCallbackReference();
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::mutex mutex_;
     std::map<std::string, std::pair<int64_t, std::function<int32_t(uint8_t *, uint32_t, int64_t)>>> funcMap_;
     int64_t size_ = -1;

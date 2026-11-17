@@ -19,6 +19,7 @@
 #include "i_lpp_audio_streamer_service.h"
 #include "i_standard_lpp_audio_streamer_service.h"
 #include "lpp_audio_streamer_listener_stub.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -71,6 +72,7 @@ public:
     void MediaServerDied();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t CreateListenerObject();
 
     sptr<IStandardLppAudioStreamerService> playerProxy_ = nullptr;

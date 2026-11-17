@@ -45,6 +45,7 @@ protected:
     void OnInfo(int32_t type, int32_t extra) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::mutex mutex_;
     CjAVTransCoderState currentState_ = CjAVTransCoderState::STATE_IDLE;
     std::function<void(int32_t)> onprogressfunc;
