@@ -2442,9 +2442,6 @@ int32_t ScreenCaptureServer::CreateVirtualScreen()
     if (captureConfig_.dataType == DataType::ORIGINAL_STREAM) {
         PrivacyProtected();
     }
-    if (!showCursor_) {
-        ShowCursorInner();
-    }
     MEDIA_LOGI("CreateVirtualScreen success, screenId: %{public}" PRIu64, virtualScreen_->GetScreenId());
     return PrepareVirtualScreenMirror();
 }
@@ -2457,11 +2454,9 @@ int32_t ScreenCaptureServer::PrepareVirtualScreenMirror()
     SetScreenScaleMode();
     std::vector<uint64_t> emptySurfaceIds;
     std::vector<uint8_t> surfaceTypes;
-    if (!showCursor_) {
-        surfaceTypes.push_back(static_cast<uint8_t>(Rosen::RSSurfaceNodeType::CURSOR_NODE));
-    }
     Rosen::DisplayManager::GetInstance().SetVirtualScreenBlackList(virtualScreen_->GetScreenId(),
         contentFilter_.windowIDsVec, emptySurfaceIds, surfaceTypes);
+    ShowCursorInner();
     MEDIA_LOGI("PrepareVirtualScreenMirror screenId: %{public}" PRIu64, virtualScreen_->GetScreenId());
     auto screen = Rosen::ScreenManager::GetInstance().GetScreenById(virtualScreen_->GetScreenId());
     if (screen == nullptr) {
@@ -2786,11 +2781,9 @@ int32_t ScreenCaptureServer::ExcludeContent(ScreenCaptureContentFilter &contentF
     if (IsState(CAP_ACTIVE)) {
         std::vector<uint64_t> emptySurfaceIds;
         std::vector<uint8_t> surfaceTypes;
-        if (!showCursor_) {
-            surfaceTypes.push_back(static_cast<uint8_t>(Rosen::RSSurfaceNodeType::CURSOR_NODE));
-        }
         Rosen::DisplayManager::GetInstance().SetVirtualScreenBlackList(virtualScreen_->GetScreenId(),
             contentFilter_.windowIDsVec, emptySurfaceIds, surfaceTypes);
+        ShowCursorInner();
     }
     int32_t ret = MSERR_OK;
     {
@@ -3008,7 +3001,7 @@ int32_t ScreenCaptureServer::AudioRendererStateUpdate(
     uint32_t headSetCount = 0;
     uint32_t newState = 0;
     for (const std::shared_ptr<AudioRendererChangeInfo> &changeInfo : audioRendererChangeInfos) {
-        CHECK_AND_CONTINUE(changeInfo);
+        CHECK_AND_CONTINUE(changeInfo && changeInfo->rendererState != RendererState::RENDERER_RELEASED);
 #ifdef SUPPORT_CALL
         if (changeInfo->rendererInfo.streamUsage ==
                 AudioStandard::StreamUsage::STREAM_USAGE_VOICE_MODEM_COMMUNICATION &&
@@ -3217,16 +3210,10 @@ int32_t ScreenCaptureServer::ShowCursorInner()
     MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " ShowCursorInner start.", instanceId_);
     CHECK_AND_RETURN_RET_LOG(virtualScreen_ != nullptr, MSERR_INVALID_VAL,
         "ShowCursorInner failed, virtual screen not init");
-    std::vector<uint64_t> emptySurfaceIds;
-    std::vector<uint8_t> surfaceTypes;
-    if (!showCursor_) {
-        MEDIA_LOGI("ScreenCaptureServer %{public}" PRIu64 " ShowCursorInner not show cursor", instanceId_);
-        surfaceTypes.push_back(static_cast<uint8_t>(Rosen::RSSurfaceNodeType::CURSOR_NODE));
-    } else {
-        MEDIA_LOGI("ScreenCaptureServer %{public}" PRIu64 " ShowCursorInner, show cursor", instanceId_);
-    }
-    Rosen::DisplayManager::GetInstance().SetVirtualScreenBlackList(virtualScreen_->GetScreenId(),
-        contentFilter_.windowIDsVec, emptySurfaceIds, surfaceTypes);
+    MEDIA_LOGI("ScreenCaptureServer %{public}" PRIu64 " ShowCursorInner showCursor_:%{public}d",
+        instanceId_, showCursor_);
+    Rosen::ScreenManager::GetInstance().SetVirtualScreenCursorMode(virtualScreen_->GetScreenId(),
+        showCursor_ ? Rosen::RSVirtualScreenCursorMode::FORCE_RENDER : Rosen::RSVirtualScreenCursorMode::HIDE);
     MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " ShowCursorInner OK.", instanceId_);
     return MSERR_OK;
 }
