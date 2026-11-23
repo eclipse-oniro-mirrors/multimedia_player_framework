@@ -1261,12 +1261,12 @@ napi_status MediaJsResultRangeArray::GetJsResult(napi_env env, napi_value &resul
 MediaAsyncContext::MediaAsyncContext(napi_env env)
     : env_(env)
 {
-    MEDIA_LOGD("MediaAsyncContext Create %{public}" PRIu64 "", uniqueId_);
+    MEDIA_LOGD("MediaAsyncContext Create %{public}" PRIu64 "", uniqueId);
 }
 
 MediaAsyncContext::~MediaAsyncContext()
 {
-    MEDIA_LOGD("MediaAsyncContext Destroy %{public}" PRIu64 "", uniqueId_);
+    MEDIA_LOGD("MediaAsyncContext Destroy %{public}" PRIu64 "", uniqueId);
 }
 
 void MediaAsyncContext::SignError(int32_t code, const std::string &message, bool del)
@@ -1296,7 +1296,7 @@ void MediaAsyncContext::CompleteCallback(napi_env env, napi_status status, void 
 
     std::string memoryTag = asyncContext->memoryTagHead + asyncContext->memoryTagTail;
     MEDIA_LOGD("MediaAsyncContext Create %{public}" PRIu64 " memoryTag = %{public}s",
-        asyncContext->uniqueId_, memoryTag.c_str());
+        asyncContext->uniqueId, memoryTag.c_str());
 
     if (status != napi_ok) {
         asyncContext->SignError(MSERR_EXT_UNKNOWN, "napi_create_async_work status != napi_ok");
@@ -1380,7 +1380,7 @@ napi_status MediaAsyncContext::SendCompleteEvent(napi_env env, MediaAsyncContext
         
         std::string memoryTag = asyncContext->memoryTagHead + asyncContext->memoryTagTail;
         MEDIA_LOGD("MediaAsyncContext %{public}" PRIu64 " memoryTag = %{public}s",
-            asyncContext->uniqueId_, memoryTag.c_str());
+            asyncContext->uniqueId, memoryTag.c_str());
 
         napi_value result = nullptr;
         napi_get_undefined(env, &result);

@@ -81,7 +81,7 @@ struct RecorderObject : public OH_AVRecorder {
         info = nullptr;
     }
 
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId = AllocateUniqueId();
     const std::shared_ptr<Recorder> recorder_ = nullptr;
     std::shared_ptr<NativeRecorderCallback> callback_ = nullptr;
     OH_AVRecorder_Config *config_ = nullptr;
@@ -507,7 +507,7 @@ OH_AVRecorder *OH_AVRecorder_Create(void)
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, nullptr, "failed to create recorder in RecorderFactory.");
     struct RecorderObject *recorderObj = new (std::nothrow) RecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, nullptr, "failed to new RecorderObject");
-    MEDIA_LOGI("%{public}" PRIu64 " OH_AVRecorder_Create", recorderObj->uniqueId_);
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVRecorder_Create", recorderObj->uniqueId);
 
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Create out.");
     return recorderObj;
@@ -828,7 +828,7 @@ OH_AVErrCode OH_AVRecorder_Release(OH_AVRecorder *recorder)
     int32_t ret = recorderObj->recorder_->Release();
     recorderObj->isReleased_.store(true);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "recorder Release failed");
-    MEDIA_LOGI("%{public}" PRIu64 " OH_AVRecorder_Release", recorderObj->uniqueId_);
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVRecorder_Release", recorderObj->uniqueId);
 
     CHECK_AND_RETURN_RET_LOG(recorderObj->callback_ != nullptr, AV_ERR_INVALID_VAL,
         "recorderObj->callback_ is nullptr!");

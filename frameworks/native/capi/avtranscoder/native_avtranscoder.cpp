@@ -320,7 +320,7 @@ struct NativeAVTranscoder : public OH_AVTranscoder {
 
     std::shared_ptr<TransCoderCallback> transcoderCb_ = nullptr;
     const std::shared_ptr<TransCoder> transcoder_ = nullptr;
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId = AllocateUniqueId();
 };
 
 NativeAVTranscoderCallback::NativeAVTranscoderCallback(OH_AVTranscoder *transcoder)
@@ -540,7 +540,7 @@ OH_AVErrCode NativeAVTranscoder::AVTranscoderConfiguration(NativeAVTranscoderCon
 NativeAVTranscoder::NativeAVTranscoder(const std::shared_ptr<TransCoder> &transcoder)
     : transcoder_(transcoder)
 {
-    MEDIA_LOGI("%{public}" PRIu64 " NativeAVTranscoder create", uniqueId_);
+    MEDIA_LOGI("%{public}" PRIu64 " NativeAVTranscoder create", uniqueId);
     transcoderCb_ = std::make_shared<NativeAVTranscoderCallback>(this);
     if (transcoder_ != nullptr && transcoderCb_ != nullptr) {
         int32_t ret = transcoder_->SetTransCoderCallback(transcoderCb_);

@@ -88,7 +88,6 @@ std::shared_ptr<IPlayerService> PlayerServer::Create()
 PlayerServer::PlayerServer()
 {
     MEDIA_LOGD("%{public}" PRIu64 " Instances create", instanceId_);
-
 }
 
 PlayerServer::~PlayerServer()

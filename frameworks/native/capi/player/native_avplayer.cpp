@@ -237,7 +237,7 @@ struct PlayerObject : public OH_AVPlayer {
     std::multimap<std::vector<uint8_t>, std::vector<uint8_t>> localDrmInfos_;
     std::atomic<bool> isReleased_ = false;
     OH_AVPlayerVideoOutput* videoOutput_ = nullptr;
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId = AllocateUniqueId();
 };
 
 #ifdef SUPPORT_AVPLAYER_DRM
@@ -1225,7 +1225,7 @@ OH_AVPlayer *OH_AVPlayer_Create(void)
 
     PlayerObject *object = new(std::nothrow) PlayerObject(player);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "failed to new PlayerObject");
-    MEDIA_LOGI("%{public}" PRIu64 " OH_AVPlayer_Create", object->uniqueId_);
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVPlayer_Create", object->uniqueId);
 
     return object;
 }
@@ -1328,7 +1328,7 @@ OH_AVErrCode OH_AVPlayer_Release(OH_AVPlayer *player)
         playerObj->callback_->OnInfo(INFO_TYPE_STATE_CHANGE, PLAYER_RELEASED, format);
     }
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "player Release failed");
-    MEDIA_LOGI("%{public}" PRIu64 " OH_AVPlayer_Release", playerObj->uniqueId_);
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVPlayer_Release", playerObj->uniqueId);
     return AV_ERR_OK;
 }
 
@@ -1350,7 +1350,7 @@ OH_AVErrCode OH_AVPlayer_ReleaseSync(OH_AVPlayer *player)
         playerObj->callback_->OnInfo(INFO_TYPE_STATE_CHANGE, PLAYER_RELEASED, format);
     }
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "player ReleaseSync failed");
-    MEDIA_LOGI("%{public}" PRIu64 " OH_AVPlayer_ReleaseSync", playerObj->uniqueId_);
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVPlayer_ReleaseSync", playerObj->uniqueId);
     return AV_ERR_OK;
 }
 

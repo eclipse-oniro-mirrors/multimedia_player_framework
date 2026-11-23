@@ -391,7 +391,7 @@ struct MediaAsyncContext {
     bool delFlag = true;
     bool ctorFlag = false;
     std::string memoryTagTail = "memory";
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId = AllocateUniqueId();
 };
 
 struct AutoRef {
