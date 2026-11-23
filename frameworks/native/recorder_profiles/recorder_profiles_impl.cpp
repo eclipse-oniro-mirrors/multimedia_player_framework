@@ -72,7 +72,6 @@ RecorderProfilesImpl::~RecorderProfilesImpl()
         (void)MediaServiceFactory::GetInstance().DestroyMediaProfileService(service);
     }
     MEDIA_LOGD("RecorderProfilesImpl:%{public}" PRIu64 " Instances destroy", uniqueId_);
-
 }
 
 bool RecorderProfilesImpl::IsAudioRecorderConfigSupported(const AudioRecorderProfile &profile)
