@@ -21,7 +21,7 @@
 #include "i_standard_recorder_service.h"
 #include "recorder_listener_stub.h"
 #include "monitor_client_object.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

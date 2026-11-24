@@ -20,7 +20,7 @@
 #include "cj_avplayer_utils.h"
 #include "cj_common_ffi.h"
 #include "nocopyable.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

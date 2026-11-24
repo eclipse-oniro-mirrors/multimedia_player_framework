@@ -28,7 +28,7 @@
 #include "media_data_source_callback_taihe.h"
 #include "task_queue.h"
 #include "media_taihe_utils.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace ANI::Media {
 using namespace taihe;

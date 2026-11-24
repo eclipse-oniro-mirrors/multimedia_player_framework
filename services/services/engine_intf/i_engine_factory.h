@@ -18,7 +18,7 @@
 
 #include <string>
 #include <memory>
-#include "media_log.h"
+#include "media_unique_id.h"
 #ifdef SUPPORT_PLAYER
 #include "i_player_engine.h"
 #endif

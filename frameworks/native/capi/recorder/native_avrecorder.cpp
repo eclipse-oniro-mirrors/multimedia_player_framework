@@ -21,6 +21,7 @@
 #include <unordered_map>
 
 #include "media_log.h"
+#include "media_unique_id.h"
 #include "string_ex.h"
 #include "av_common.h"
 #include "meta/meta.h"
@@ -540,12 +541,6 @@ OH_AVRecorder *OH_AVRecorder_Create(void)
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, nullptr, "failed to create recorder in RecorderFactory.");
     auto recorderObj = std::make_shared<RecorderObject>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, nullptr, "failed to new RecorderObject");
-<<<<<<< HEAD
-    MEDIA_LOGI("%{public}" PRIu64 " OH_AVRecorder_Create", recorderObj->uniqueId);
-=======
-<<<<<<< master
-    MEDIA_LOGI("%{public}" PRIu64 " OH_AVRecorder_Create", recorderObj->uniqueId_);
-=======
 
     // Register the native callback up front so that state reporting and release do not depend on the
     // app registering its own callbacks. If registration fails, clear callback_ so that the
@@ -566,9 +561,7 @@ OH_AVRecorder *OH_AVRecorder_Create(void)
         g_recorderObjs[recorderObj.get()] = recorderObj;
     }
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVRecorder_Create", FAKE_POINTER(recorderObj.get()));
->>>>>>> master
->>>>>>> 2a633cc4b7b075e6fba78986c5c3bdf18295c8d6
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVRecorder_Create", recorderObj->uniqueId);
 
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Create out.");
     return recorderObj.get();

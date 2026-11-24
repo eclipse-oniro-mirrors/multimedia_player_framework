@@ -22,7 +22,7 @@
 #include <string>
 #include <unordered_map>
 #include "avcodec_info.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

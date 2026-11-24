@@ -20,7 +20,7 @@
 #include <uv.h>
 #include "player_callback_napi.h"
 #include "video_player_napi.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

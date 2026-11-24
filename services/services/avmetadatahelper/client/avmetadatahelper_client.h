@@ -20,7 +20,7 @@
 #include "i_standard_avmetadatahelper_service.h"
 #include "media_data_source_stub.h"
 #include "helper_listener_stub.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

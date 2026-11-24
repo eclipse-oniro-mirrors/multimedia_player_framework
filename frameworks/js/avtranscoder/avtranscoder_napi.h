@@ -25,7 +25,7 @@
 #include "transcoder.h"
 #include "pixel_map_napi.h"
 #include "buffer/avbuffer.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

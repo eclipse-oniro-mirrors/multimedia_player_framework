@@ -21,7 +21,7 @@
 #include <set>
 #include "monitor_client_object.h"
 #include "i_standard_monitor_service.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 namespace OHOS {
 namespace Media {
 class MonitorClient {

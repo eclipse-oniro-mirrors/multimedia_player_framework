@@ -30,7 +30,7 @@
 #include "screen_capture.h"
 #include "screen_capture_server_base.h"
 #include "securec.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

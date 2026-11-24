@@ -22,7 +22,7 @@
 #include "i_player_service.h"
 #include "hitrace/tracechain.h"
 #include "common/fdsan_fd.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

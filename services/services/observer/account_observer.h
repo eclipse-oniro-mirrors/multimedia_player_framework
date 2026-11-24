@@ -20,7 +20,7 @@
 #include "os_account_subscribe_info.h"
 #include "os_account_subscriber.h"
 #include "account_listener.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

@@ -20,7 +20,7 @@
 #include "media_death_recipient.h"
 #include "nocopyable.h"
 #include "media_source_loading_request_stub.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

@@ -21,7 +21,7 @@
 #include "media_ani_common.h"
 #include "loading_request.h"
 #include "nocopyable.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace ANI {
 namespace Media {

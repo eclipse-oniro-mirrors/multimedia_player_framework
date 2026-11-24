@@ -18,7 +18,7 @@
 
 #include "screen_capture.h"
 #include "screen_capture_controller.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 #include "cj_avscreen_capture.h"
 #include <shared_mutex>
 #include <mutex>

@@ -25,7 +25,7 @@
 #include "audio_effect.h"
 #include "audio_device_descriptor.h"
 #include "common_taihe.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace ANI {
 namespace Media {

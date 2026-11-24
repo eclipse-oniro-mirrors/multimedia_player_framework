@@ -19,7 +19,7 @@
 #include "screen_capture_monitor.h"
 #include "nocopyable.h"
 #include "i_screen_capture_monitor_service.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

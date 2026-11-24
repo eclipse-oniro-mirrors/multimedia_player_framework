@@ -25,7 +25,7 @@
 #include "media_errors.h"
 #include "media_ani_common.h"
 #include "pixel_map.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace ANI::Media {
 using namespace taihe;

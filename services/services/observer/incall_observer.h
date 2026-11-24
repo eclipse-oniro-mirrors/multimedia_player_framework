@@ -21,7 +21,7 @@
 #include <chrono>
 #include <atomic>
 #include "incall_observer_callback.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

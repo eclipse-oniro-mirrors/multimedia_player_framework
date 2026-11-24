@@ -22,7 +22,7 @@
 #include "i_lpp_video_streamer_service.h"
 #include "i_lpp_video_streamer.h"
 #include "nocopyable.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

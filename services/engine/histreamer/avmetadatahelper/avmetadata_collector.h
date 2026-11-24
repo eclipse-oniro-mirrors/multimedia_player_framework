@@ -25,7 +25,7 @@
 #include "media_demuxer.h"
 #include "meta/meta.h"
 #include "meta/meta_key.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

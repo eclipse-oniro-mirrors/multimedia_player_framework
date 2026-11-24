@@ -26,7 +26,7 @@
 #include "image_source.h"
 #include "media_core.h"
 #include "metadatahelper_util.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

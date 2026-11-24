@@ -19,7 +19,7 @@
 #include "i_standard_helper_listener.h"
 #include "avmetadatahelper.h"
 #include "meta/format.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

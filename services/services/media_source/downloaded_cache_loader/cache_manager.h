@@ -26,7 +26,7 @@
 #include "media_source.h"
 #include "play_strategy_serializer.h"
 #include "url_key_util.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

@@ -28,7 +28,7 @@
 #include "osal/task/mutex.h"
 #include "common/log.h"
 #include "media_errors.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

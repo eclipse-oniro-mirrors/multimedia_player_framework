@@ -19,7 +19,7 @@
 #include <map>
 #include "i_standard_monitor_service.h"
 #include "nocopyable.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

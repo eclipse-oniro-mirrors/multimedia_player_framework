@@ -22,7 +22,7 @@
 #include "media_errors.h"
 #include "common_napi.h"
 #include "event_handler.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

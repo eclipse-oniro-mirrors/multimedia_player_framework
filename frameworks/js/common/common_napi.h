@@ -32,7 +32,7 @@
 #include "media_core.h"
 #include "audio_info.h"
 #include "audio_system_manager.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

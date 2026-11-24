@@ -17,7 +17,7 @@
 #define AVMETADATAHELPER_SERVICE_PROXY_H
 
 #include "i_standard_avmetadatahelper_service.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

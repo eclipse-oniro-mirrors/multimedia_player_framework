@@ -16,7 +16,7 @@
 #ifndef ACCOUNT_OBSERVER_CALLBACK_H
 #define ACCOUNT_OBSERVER_CALLBACK_H
 
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

@@ -22,7 +22,7 @@
 #include "multimedia_audio_common.h"
 #include "multimedia_audio_ffi.h"
 #include "player.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

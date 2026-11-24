@@ -19,7 +19,7 @@
 #include "transcoder.h"
 #include "av_common.h"
 #include "media_errors.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 #include "cj_avtranscoder.h"
 #include <shared_mutex>
 #include <mutex>

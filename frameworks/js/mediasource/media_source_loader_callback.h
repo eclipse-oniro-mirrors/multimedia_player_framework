@@ -24,7 +24,7 @@
 #include "napi/native_node_api.h"
 #include "media_source_loading_request_napi.h"
 #include "nocopyable.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

@@ -19,7 +19,7 @@
 #include "i_standard_pcm_output_callback.h"
 #include "iremote_proxy.h"
 #include "dolby_passthrough.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

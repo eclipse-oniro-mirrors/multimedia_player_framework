@@ -19,7 +19,7 @@
 #include <uv.h>
 #include "screen_capture.h"
 #include "avscreen_capture_napi.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

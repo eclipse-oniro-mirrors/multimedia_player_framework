@@ -19,7 +19,7 @@
 #include <mutex>
 #include "meta/format.h"
 #include "recorder_profiles_xml_parser.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

@@ -17,9 +17,7 @@
 #define OHOS_MEDIA_LOG_H
 
 #include <hilog/log.h>
-#include <atomic>
 #include <cinttypes>
-#include <cstdint>
 
 #ifdef OHOS_MEDIA_LOG_DFX
 #include "dfx_log_dump.h"
@@ -187,11 +185,5 @@ namespace OHOS {
         void(0)
 
 #define POINTER_MASK 0x00FFFFFF
-
-inline uint64_t AllocateUniqueId()
-{
-    static std::atomic<uint64_t> counter{0};
-    return counter.fetch_add(1, std::memory_order_relaxed);
-}
 }  // namespace OHOS
 #endif  // OHOS_MEDIA_LOG_H

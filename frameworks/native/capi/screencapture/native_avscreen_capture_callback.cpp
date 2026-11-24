@@ -136,9 +136,11 @@ OH_AVSCREEN_CAPTURE_ErrCode NativeScreenCaptureDataCallback::OnProcessAudioBuffe
     OH_AVSCREEN_CAPTURE_ErrCode errCode = AcquireAudioBuffer(screenCaptureObj->screenCapture_, ohAvBuffer, timestamp,
         audioSourceType);
     if (errCode == AV_SCREEN_CAPTURE_ERR_OK) {
-        MEDIA_LOGD("OnProcessAudioBuffer: 0x%{public}06" PRIXPTR " In", FAKE_POINTER(capture));
+        MEDIA_LOGD("OnProcessAudioBuffer: %{public}" PRIu64 " In",
+            reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId_);
         callback_(capture, reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()), bufferType, timestamp, userData_);
-        MEDIA_LOGD("OnProcessAudioBuffer: 0x%{public}06" PRIXPTR " Out", FAKE_POINTER(capture));
+        MEDIA_LOGD("OnProcessAudioBuffer: %{public}" PRIu64 " Out",
+            reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId_);
         if (ohAvBuffer->buffer_ == nullptr || ohAvBuffer->buffer_->memory_ == nullptr) {
             return AV_SCREEN_CAPTURE_ERR_INVALID_VAL;
         }
@@ -203,10 +205,12 @@ OH_AVSCREEN_CAPTURE_ErrCode NativeScreenCaptureDataCallback::OnProcessVideoBuffe
     int64_t timestamp = 0;
     OH_AVSCREEN_CAPTURE_ErrCode errCode = AcquireVideoBuffer(screenCaptureObj->screenCapture_, ohAvBuffer, timestamp);
     if (errCode == AV_SCREEN_CAPTURE_ERR_OK) {
-        MEDIA_LOGD("OnProcessVideoBuffer: 0x%{public}06" PRIXPTR " In", FAKE_POINTER(capture));
+        MEDIA_LOGD("OnProcessVideoBuffer: %{public}" PRIu64 " In",
+            reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId_);
         callback_(capture, reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()),
             OH_AVScreenCaptureBufferType::OH_SCREEN_CAPTURE_BUFFERTYPE_VIDEO, timestamp, userData_);
-        MEDIA_LOGD("OnProcessVideoBuffer: 0x%{public}06" PRIXPTR " Out", FAKE_POINTER(capture));
+        MEDIA_LOGD("OnProcessVideoBuffer: %{public}" PRIu64 " Out",
+            reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId_);
     }
     errCode = ReleaseVideoBuffer(screenCaptureObj->screenCapture_);
     return errCode;

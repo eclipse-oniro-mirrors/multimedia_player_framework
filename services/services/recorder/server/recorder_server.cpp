@@ -1101,7 +1101,7 @@ int32_t RecorderServer::Stop(bool block)
     {
         std::lock_guard<std::mutex> lock(mutex_);
         MediaTrace trace("RecorderServer::Stop");
-        MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Stop in", FAKE_POINTER(this));
+        MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " Stop in", instanceId_);
         CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_RECORDING && status_ != REC_PAUSED, MSERR_INVALID_OPERATION);
 
         CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
@@ -1114,7 +1114,7 @@ int32_t RecorderServer::Stop(bool block)
         auto result = task->GetResult();
         CHECK_AND_RETURN_RET_LOG(result.HasResult(), MSERR_INVALID_OPERATION, "task has no result");
         statusCode = result.Value();
-        MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " Stop out ret: %{public}d", FAKE_POINTER(this), statusCode);
+        MEDIA_LOGI("RecorderServer:%{public}" PRIu64 " Stop out ret: %{public}d", instanceId_, statusCode);
         status_ = (statusCode == static_cast<int32_t>(Status::OK) ? REC_INITIALIZED : REC_ERROR);
         if (status_ == REC_INITIALIZED) {
             int64_t endTime = GetCurrentMillisecond();

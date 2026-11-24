@@ -18,7 +18,7 @@
 
 #include "i_standard_screen_capture_listener.h"
 #include "screen_capture.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

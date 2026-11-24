@@ -28,7 +28,7 @@
 #include "media_demuxer.h"
 #include "nocopyable.h"
 #include "interrupt_monitor.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

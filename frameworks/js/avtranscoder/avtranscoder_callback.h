@@ -24,7 +24,7 @@
 #include "common_napi.h"
 #include <uv.h>
 #include "scope_guard.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

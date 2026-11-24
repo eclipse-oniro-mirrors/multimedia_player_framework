@@ -45,7 +45,7 @@
 #include "lpp_video_streamer_client.h"
 #endif
 #include "nocopyable.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

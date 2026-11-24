@@ -17,7 +17,7 @@
 #define APP_STATE_LISTENER_H
 
 #include "app_state_subscriber.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

@@ -21,7 +21,7 @@
 #include <map>
 #include "audio_system_manager.h"
 #include "i_player_service.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

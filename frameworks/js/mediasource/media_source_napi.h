@@ -20,6 +20,7 @@
 #include "napi/native_node_api.h"
 #include "media_source_loader_callback.h"
 #include "common_napi.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

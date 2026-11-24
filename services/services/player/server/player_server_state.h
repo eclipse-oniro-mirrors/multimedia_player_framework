@@ -17,7 +17,7 @@
 #define PLAYER_SERVER_STATE_H
 
 #include "player_server.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

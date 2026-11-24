@@ -25,7 +25,7 @@
 #include <atomic>
 #include <memory>
 #include <securec.h>
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -40,7 +40,7 @@ enum class CacheFieldId : uint32_t {
     REQUEST_URL = 7,
 };
 
-// 结构体定义
+// 结构体定�?
 struct CacheEntryHeader {
     uint32_t version;
     uint32_t fieldCount;
@@ -64,7 +64,7 @@ struct FileInfo {
     std::filesystem::file_time_type writeTime;
     uint64_t size;
 
-    // 按修改时间升序排序
+    // 按修改时间升序排�?
     bool operator<(const FileInfo& other) const {
         return writeTime < other.writeTime;
     }

@@ -33,7 +33,7 @@
 #include "color_space.h"
 #include "v1_0/cm_color_space.h"
 #include "network_security_config.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

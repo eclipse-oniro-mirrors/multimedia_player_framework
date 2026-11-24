@@ -30,7 +30,7 @@
 #include "media_demuxer.h"
 #include "pipeline/pipeline.h"
 #include "video_decoder_adapter.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

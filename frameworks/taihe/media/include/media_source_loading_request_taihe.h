@@ -20,7 +20,7 @@
 #include "taihe/runtime.hpp"
 #include "media_ani_common.h"
 #include "loading_request.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace ANI::Media {
 using namespace taihe;

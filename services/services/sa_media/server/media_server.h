@@ -23,7 +23,7 @@
 #ifdef CROSS_PLATFORM
 #inlcude <fstream>
 #include "nlohmann/json.hpp"
-#include "media_log.h"
+#include "media_unique_id.h"
 #endif
 #endif
 

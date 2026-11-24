@@ -28,7 +28,7 @@
 #include "nocopyable.h"
 #include "qos.h"
 #include <shared_mutex>
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

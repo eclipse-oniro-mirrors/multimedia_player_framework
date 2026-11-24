@@ -27,7 +27,7 @@
 #include "osal/task/task.h"
 #include <set>
 #include "lpp_capability.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 namespace OHOS {
 namespace Media {
 using DumperEntry = std::function<int32_t(int32_t)>;

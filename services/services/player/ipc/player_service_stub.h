@@ -23,7 +23,7 @@
 #include "player_server.h"
 #include "monitor_server_object.h"
 #include "media_source.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

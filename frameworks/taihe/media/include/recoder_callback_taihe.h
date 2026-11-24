@@ -18,7 +18,7 @@
 #include "recorder.h"
 #include "media_ani_common.h"
 #include "event_handler.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 namespace ANI {
 namespace Media {
 using namespace OHOS::Media;

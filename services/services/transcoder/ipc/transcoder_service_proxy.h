@@ -18,7 +18,7 @@
 
 #include "i_standard_transcoder_service.h"
 #include "nocopyable.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

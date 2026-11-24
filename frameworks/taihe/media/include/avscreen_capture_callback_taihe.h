@@ -18,7 +18,7 @@
 #include "screen_capture.h"
 #include "avscreen_capture_taihe.h"
 #include "event_handler.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 namespace ANI {
 namespace Media {
 using namespace OHOS::Media;

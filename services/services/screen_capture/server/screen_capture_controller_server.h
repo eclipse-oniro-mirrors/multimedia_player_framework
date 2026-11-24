@@ -24,7 +24,7 @@
 #include <vector>
 #include "i_screen_capture_controller.h"
 #include "nocopyable.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

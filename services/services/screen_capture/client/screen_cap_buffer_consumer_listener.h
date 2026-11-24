@@ -20,7 +20,7 @@
 #include <memory>
 #include <queue>
 #include <surface.h>
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS::Media {
 enum class SCBufferMessageType { EXIT, NOTIFY };

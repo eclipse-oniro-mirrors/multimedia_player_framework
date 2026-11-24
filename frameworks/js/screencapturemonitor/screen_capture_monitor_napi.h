@@ -22,7 +22,7 @@
 #include "napi/native_node_api.h"
 #include "common_napi.h"
 #include <mutex>
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

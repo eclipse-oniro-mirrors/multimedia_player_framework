@@ -20,7 +20,7 @@
 #include "common_event_support.h"
 #include <vector>
 #include <mutex>
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

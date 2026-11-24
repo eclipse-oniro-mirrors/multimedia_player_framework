@@ -27,6 +27,7 @@
 #include "hitrace/tracechain.h"
 #include "plugin/plugin_time.h"
 #include "meta/media_types.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {

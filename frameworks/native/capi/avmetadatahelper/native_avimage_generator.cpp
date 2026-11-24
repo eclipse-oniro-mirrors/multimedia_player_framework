@@ -14,6 +14,7 @@
  */
 
 #include "media_log.h"
+#include "media_unique_id.h"
 #include "media_errors.h"
 #include "native_mfmagic.h"
 #include "native_player_magic.h"

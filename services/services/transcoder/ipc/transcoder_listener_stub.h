@@ -19,7 +19,7 @@
 #include "i_standard_transcoder_listener.h"
 #include "transcoder.h"
 #include "monitor_client_object.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
