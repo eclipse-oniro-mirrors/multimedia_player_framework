@@ -617,7 +617,7 @@ void SystemTonePlayerImpl::GetHapticUriInRingtoneLibrary(const std::string &audi
     supportedHapticsFeatures_.clear();
     ToneHapticsSettings settings;
     int32_t result = systemSoundMgr_.GetToneHapticsSettings(databaseTool_, audioUri,
-        ConvertToToneHapticsType(systemToneType_), settings);
+        ConvertToToneHapticsType(systemToneType_), settings, systemSoundMgr_.GetRingerMode());
     if (result != 0) {
         MEDIA_LOGW("GetHapticUriInRingtoneLibrary: get haptic settings fail");
         return;

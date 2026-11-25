@@ -238,7 +238,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PauseResume_With_Mic_Audio_001, TestSi
     screenCaptureServer_->captureConfig_.strategy.enablePause = true;
 
     ASSERT_EQ(screenCaptureServer_->PauseScreenCapture(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->captureState_, AVScreenCaptureState::PAUSED);
     ASSERT_EQ(screenCaptureServer_->ResumeScreenCapture(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->captureState_, AVScreenCaptureState::RESUMED);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, PauseResume_With_Inner_Audio_001, TestSize.Level2)
@@ -250,7 +252,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PauseResume_With_Inner_Audio_001, Test
     screenCaptureServer_->captureConfig_.strategy.enablePause = true;
 
     ASSERT_EQ(screenCaptureServer_->PauseScreenCapture(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->isTimePaused_, true);
     ASSERT_EQ(screenCaptureServer_->ResumeScreenCapture(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->isTimePaused_, false);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, PauseResume_File_Mode_With_Audio_001, TestSize.Level2)
@@ -278,7 +282,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PauseResume_File_Mode_With_Mic_Only_00
     screenCaptureServer_->captureConfig_.strategy.enablePause = true;
 
     ASSERT_EQ(screenCaptureServer_->PauseScreenCapture(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->captureState_, AVScreenCaptureState::PAUSED);
     ASSERT_EQ(screenCaptureServer_->ResumeScreenCapture(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->captureState_, AVScreenCaptureState::RESUMED);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, PauseResume_File_Mode_With_Inner_Only_001, TestSize.Level2)
@@ -292,7 +298,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PauseResume_File_Mode_With_Inner_Only_
     screenCaptureServer_->captureConfig_.strategy.enablePause = true;
 
     ASSERT_EQ(screenCaptureServer_->PauseScreenCapture(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->isTimePaused_, true);
     ASSERT_EQ(screenCaptureServer_->ResumeScreenCapture(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->isTimePaused_, false);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, PauseResume_Multiple_Cycles_001, TestSize.Level2)
@@ -388,6 +396,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnResponse_PauseButton_001, TestSize.L
     screenCaptureServerInner->InitVideoCap(config_.videoInfo.videoCapInfo);
     screenCaptureServerInner->InitAudioCap(config_.audioInfo.micCapInfo);
     screenCaptureServerInner->captureConfig_.strategy.enablePause = true;
+    screenCaptureServerInner->surface_ = OHOS::Surface::CreateSurfaceAsConsumer();
     int32_t ret = screenCaptureServerInner->StartScreenCapture(false);
     ASSERT_EQ(ret, MSERR_OK);
     sleep(RECORDER_TIME);
@@ -418,6 +427,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnResponse_ResumeButton_001, TestSize.
     screenCaptureServerInner->InitVideoCap(config_.videoInfo.videoCapInfo);
     screenCaptureServerInner->InitAudioCap(config_.audioInfo.micCapInfo);
     screenCaptureServerInner->captureConfig_.strategy.enablePause = true;
+    screenCaptureServerInner->surface_ = OHOS::Surface::CreateSurfaceAsConsumer();
     int32_t ret = screenCaptureServerInner->StartScreenCapture(false);
     ASSERT_EQ(ret, MSERR_OK);
     sleep(RECORDER_TIME);
@@ -453,7 +463,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, MakeVirtualScreenExtended_EmptyDisplay
 HWTEST_F(ScreenCaptureServerFunctionTest, ResumeVideoCapture_ExtendedMode_002, TestSize.Level2)
 {
     screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_VIRTUAL_EXTENDED_SCREEN;
-    screenCaptureServer_->isSurfaceMode_ = true;
+    screenCaptureServer_->captureConfig_.dataType = DataType::ORIGINAL_STREAM;
     screenCaptureServer_->surface_ = nullptr;
     ASSERT_EQ(screenCaptureServer_->CreateVirtualScreen(), MSERR_UNKNOWN);
 }
@@ -486,9 +496,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ResumeScreenCaptureInner_InCallStop_B1
 HWTEST_F(ScreenCaptureServerFunctionTest, ResumeVideoCapture_ExtendedSurfaceNull_B1, TestSize.Level2)
 {
     screenCaptureServer_->captureConfig_.captureMode = CAPTURE_VIRTUAL_EXTENDED_SCREEN;
-    screenCaptureServer_->isSurfaceMode_ = false;
+    screenCaptureServer_->captureConfig_.dataType = DataType::CAPTURE_FILE;
     screenCaptureServer_->surface_ = nullptr;
-    screenCaptureServer_->producerSurface_ = nullptr;
     EXPECT_EQ(screenCaptureServer_->CreateVirtualScreen(), MSERR_UNKNOWN);
 }
 
@@ -510,7 +519,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_NotStarted_001, TestS
 {
     screenCaptureServer_->virtualScreen_.reset();
     screenCaptureServer_->consumer_ = nullptr;
-    screenCaptureServer_->isSurfaceMode_ = false;
+    screenCaptureServer_->captureConfig_.dataType = DataType::CAPTURE_FILE;
     EXPECT_EQ(screenCaptureServer_->StopVideoCapture(), MSERR_OK);
 }
 

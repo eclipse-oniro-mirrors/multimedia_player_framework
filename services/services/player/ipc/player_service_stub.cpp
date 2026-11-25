@@ -1306,6 +1306,8 @@ int32_t PlayerServiceStub::SetMediaSource(MessageParcel &data, MessageParcel &re
     ReadPlayStrategyFromMessageParcel(data, strategy);
     bool enableOfflineCache = data.ReadBool();
     mediaSource->enableOfflineCache(enableOfflineCache);
+    int32_t transparentVideoLayoutMode = data.ReadInt32();
+    mediaSource->SetTransparentVideoLayoutMode(transparentVideoLayoutMode);
 
     // Stub-layer URL security check after deserialization: reject file/fd URLs (aligned with SetSource stub guard)
     ret = ValidateMediaSourceUrl(mediaSource, mimeType, fd);
@@ -1550,6 +1552,7 @@ void PlayerServiceStub::ReadPlayStrategyFromMessageParcel(MessageParcel &data, A
     strategy.preferredAudioLanguage = data.ReadString();
     strategy.preferredSubtitleLanguage = data.ReadString();
     strategy.keepDecodingOnMute = data.ReadBool();
+    strategy.disableMedia = static_cast<OHOS::Media::MediaType>(data.ReadInt32());
 }
 
 int32_t PlayerServiceStub::GetPlaybackSpeed(MessageParcel &data, MessageParcel &reply)
@@ -1731,7 +1734,8 @@ int32_t PlayerServiceStub::SetPlaybackStrategy(MessageParcel &data, MessageParce
         .mutedMediaType = static_cast<OHOS::Media::MediaType>(data.ReadInt32()),
         .preferredAudioLanguage = data.ReadString(),
         .preferredSubtitleLanguage = data.ReadString(),
-        .keepDecodingOnMute = data.ReadBool()
+        .keepDecodingOnMute = data.ReadBool(),
+        .disableMedia = static_cast<OHOS::Media::MediaType>(data.ReadInt32()),
     };
     reply.WriteInt32(SetPlaybackStrategy(avPlaybackStrategy));
     return MSERR_OK;
@@ -2294,11 +2298,12 @@ int32_t PlayerServiceStub::AddAdsMediaSource(MessageParcel &data, MessageParcel 
         return ret;
     }
 
-    if (mimeType == AVMimeType::APPLICATION_M3U8 && fd != -1) {
-        (void)::close(fd);
-    }
+    ON_SCOPE_EXIT(fdGuard) {
+        FdUtils::CloseFdSafely(fd);
+        CHECK_AND_RETURN_NOLOG(mediaSource != nullptr && mediaSource->IsFileDescriptorSet());
+        FdsanFd fdsanFd(mediaSource->GetFileDescriptor().fd);
+    };
 
-    // Stub-layer URL security check: reject file/fd URLs (aligned with SetMediaSource stub guard)
     ret = ValidateMediaSourceUrl(mediaSource, mimeType, fd);
     if (ret != MSERR_OK) {
         MEDIA_LOGE("AddAdsMediaSource rejected: file/fd URL not allowed");

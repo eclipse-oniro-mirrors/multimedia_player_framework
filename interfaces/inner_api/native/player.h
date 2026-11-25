@@ -65,6 +65,7 @@ struct AVPlayStrategy {
     std::string preferredAudioLanguage = "";
     std::string preferredSubtitleLanguage = "";
     bool keepDecodingOnMute = false;
+    OHOS::Media::MediaType disableMedia = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
 };
 
 struct AVPlayTrackSelectionFilter {
@@ -195,6 +196,14 @@ public:
     {
         return enable_;
     }
+    void SetTransparentVideoLayoutMode(int32_t mode)
+    {
+        transparentVideoLayoutMode_ = mode;
+    }
+    int32_t GetTransparentVideoLayoutMode() const
+    {
+        return transparentVideoLayoutMode_;
+    }
 
     const std::vector<AVPlayMediaStream>& GetAVPlayMediaStreamList()
     {
@@ -259,6 +268,7 @@ public:
     std::string url {};
     std::string mimeType_ {};
     bool enable_ {false};
+    int32_t transparentVideoLayoutMode_ {-1};
     std::map<std::string, std::string> header;
     std::shared_ptr<LoaderCallback> mediaSourceLoaderCb_ {nullptr};
     std::shared_ptr<Plugins::IMediaSourceLoader> sourceLoader_ {nullptr};
@@ -585,6 +595,8 @@ enum PlayerOnInfoType : int32_t {
     INFO_TYPE_ADS_CHANGE,
     /* return the message when media source changed in list mode. */
     INFO_TYPE_PLAYBACK_CONTENT_CHANGE,
+    /* Return warning-level error to app's onError without entering ERROR state. */
+    INFO_TYPE_WARN_MSG,
 };
 
 enum PlayerStates : int32_t {

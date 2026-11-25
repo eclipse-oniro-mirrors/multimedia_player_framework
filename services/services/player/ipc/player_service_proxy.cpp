@@ -914,6 +914,7 @@ int32_t PlayerServiceProxy::SetMediaSource(const std::shared_ptr<AVMediaSource> 
     WriteMediaStreamListToMessageParcel(mediaSource, data);
     WritePlaybackStrategy(data, strategy);
     data.WriteBool(mediaSource->GetenableOfflineCache());
+    data.WriteInt32(mediaSource->GetTransparentVideoLayoutMode());
     int32_t error = SendRequest(SET_MEDIA_SOURCE, data, reply, option);
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, MSERR_INVALID_OPERATION,
         "SetMediaSource failed, error: %{public}d", error);
@@ -1592,6 +1593,7 @@ void PlayerServiceProxy::WritePlaybackStrategy(MessageParcel &data, const AVPlay
     (void)data.WriteString(strategy.preferredAudioLanguage);
     (void)data.WriteString(strategy.preferredSubtitleLanguage);
     (void)data.WriteBool(strategy.keepDecodingOnMute);
+    (void)data.WriteInt32(static_cast<int32_t>(strategy.disableMedia));
 }
 
 void PlayerServiceProxy::WriteTrackSelectionFilter(MessageParcel &data, const AVPlayTrackSelectionFilter &filter)
