@@ -23,6 +23,18 @@ ohos_fuzztest("ScreenCaptureAddSaConcurrentFuzzTest") {
   fuzz_config_file = "$MEDIA_ROOT_DIR/test/fuzztest/screen_capture_fuzztest/screencaptureaddsaconcurrent_fuzzer"
   resource_config_file = "$MEDIA_ROOT_DIR/test/fuzztest/resource/ohos_test.xml"
 
+  defines = []
+  defines += player_framework_defines
+  if (player_framework_support_power_manager) {
+    defines += [ "SCREEN_CAPTURE_SUPPORT_POWER" ]
+  }
+  if (player_framework_feature_pc_select_window) {
+    defines += [ "PC_STANDARD" ]
+  }
+  if (player_framework_feature_phone_pad_select_window) {
+    defines += [ "SUPPORT_PICKER_PHONE_PAD" ]
+  }
+
   include_dirs = [
     "./",
     "$MEDIA_ROOT_DIR/interfaces/inner_api/native",
