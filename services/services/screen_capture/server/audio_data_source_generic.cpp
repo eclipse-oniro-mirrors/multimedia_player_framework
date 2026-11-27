@@ -327,9 +327,11 @@ AudioDataSourceReadAtActionState AudioDataSourceGeneric::Combine()
 
 void AudioDataSourceGeneric::MixAudio(const std::vector<const CacheBuffer *> &srcs, uint8_t *out)
 {
-    CHECK_AND_RETURN(!srcs.empty());
+    auto it = std::find_if(srcs.begin(), srcs.end(), [](const CacheBuffer *src) { return src != nullptr; });
+    CHECK_AND_RETURN(it != srcs.end() && out != nullptr);
+    const CacheBuffer *ref = *it;
     int16_t *dst = reinterpret_cast<int16_t *>(out);
-    int32_t totalLen = srcs.front()->length / static_cast<int32_t>(sizeof(int16_t));
+    int32_t totalLen = ref->length / static_cast<int32_t>(sizeof(int16_t));
     constexpr int32_t max = 32767;
     constexpr int32_t min = -32768;
     constexpr int32_t splitNum = 32;
