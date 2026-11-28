@@ -45,6 +45,8 @@ public:
     static bool CheckCurrentUser();
     static bool GetScannerFirstParameter(const char* key, int32_t maxSize);
     static int32_t GetTypeForSystemSoundUri(const std::string &audioUri);
+    static constexpr int32_t HAPTIC_SOURCE_INVALID = -5;
+    static bool IsSupportVibrator();
     static std::string GetErrorReason(const int32_t &errorCode);
     static std::string GetTonePlaybackErrorReason(const int32_t &errorCode);
     static std::string ExtractDisplayName(const std::string &uri);

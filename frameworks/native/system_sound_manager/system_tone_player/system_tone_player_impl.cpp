@@ -160,7 +160,23 @@ int32_t SystemTonePlayerImpl::CreatePlayerWithOptions(const AudioHapticPlayerOpt
     CHECK_AND_RETURN_RET_LOG(callbackMap_[streamId_] != nullptr, MSERR_OPEN_FILE_FAILED,
         "Failed to create system tone player callback object");
     (void)playerMap_[streamId_]->SetAudioHapticPlayerCallback(callbackMap_[streamId_]);
-    playerMap_[streamId_]->SetHapticsMode(hapticsMode_);
+    HapticsMode hapticsMode = hapticsMode_;
+    if (!SystemSoundManagerUtils::IsSupportVibrator()) {
+        MEDIA_LOGW("Vibrator is not supported. Set haptics mode to none.");
+        hapticsMode = HapticsMode::HAPTICS_MODE_NONE;
+    } else if (hapticsMode != HapticsMode::HAPTICS_MODE_NONE) {
+        std::string hapticUri = "";
+        auto hapticUriIter = hapticUriMap_.find(hapticsFeature_);
+        if (hapticUriIter != hapticUriMap_.end()) {
+            hapticUri = hapticUriIter->second;
+        }
+        if (hapticUri.empty() || !SystemSoundManagerUtils::IsFileExisting(hapticUri)) {
+            MEDIA_LOGW("Haptic uri is invalid, mute haptic. uri: %{public}s", hapticUri.c_str());
+            systemSoundMgr_.SendPlaybackFailedEvent(SystemSoundManagerUtils::HAPTIC_SOURCE_INVALID);
+            hapticsMode = HapticsMode::HAPTICS_MODE_NONE;
+        }
+    }
+    playerMap_[streamId_]->SetHapticsMode(hapticsMode);
 
     int32_t result = playerMap_[streamId_]->Prepare();
     CHECK_AND_RETURN_RET_LOG(result == MSERR_OK, result,

@@ -25,6 +25,7 @@
 #include "system_sound_manager.h"
 #include "system_tone_player_impl.h"
 #include "parameter.h"
+#include "parameters.h"
 #include "hitrace_meter.h"
 #include "access_token.h"
 #include "accesstoken_kit.h"
@@ -259,6 +260,11 @@ std::string SystemSoundManagerUtils::GetErrorReason(const int32_t &errorCode)
     return errorReason;
 }
 
+bool SystemSoundManagerUtils::IsSupportVibrator()
+{
+    return OHOS::system::GetBoolParameter("const.vibrator.support_vibrator", true);
+}
+
 std::string SystemSoundManagerUtils::GetTonePlaybackErrorReason(const int32_t &errorCode)
 {
     std::string errorReason = "";
@@ -268,6 +274,8 @@ std::string SystemSoundManagerUtils::GetTonePlaybackErrorReason(const int32_t &e
         errorReason = "Open audio uri failed!";
     } else if (errorCode == QUERY_FAILED) {
         errorReason = "query failed, ringtone library error!";
+    } else if (errorCode == HAPTIC_SOURCE_INVALID) {
+        errorReason = "Haptic source is invalid, haptic playback is muted!";
     } else {
         errorReason = "Invalid error";
     }

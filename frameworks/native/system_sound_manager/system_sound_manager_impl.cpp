@@ -1977,11 +1977,6 @@ int32_t SystemSoundManagerImpl::GetDefaultToneHapticsSettings(
         settings.mode = ToneHapticsMode::NON_SYNC;
         return SUCCESS;
     }
-    settings.hapticsUri = GetHapticsUriFromTonefile();
-        if (!settings.hapticsUri.empty()) {
-        settings.mode = ToneHapticsMode::NONE;
-        return SUCCESS;
-    }
     return IO_ERROR;
 }
 

@@ -319,7 +319,17 @@ void RingtonePlayerImpl::InitPlayer(std::string &audioUri, ToneHapticsSettings &
         ringerMode, hapticsSwitchStatus, options.muteAudio, options.muteHaptics);
     player_ = audioHapticManager_->CreatePlayer(sourceId_, options);
     CHECK_AND_RETURN_LOG(player_ != nullptr, "Failed to create ringtone player instance");
-    player_->SetHapticsMode(ConvertToHapticsMode(settings.mode));
+    HapticsMode hapticsMode = ConvertToHapticsMode(settings.mode);
+    if (!SystemSoundManagerUtils::IsSupportVibrator()) {
+        MEDIA_LOGW("Vibrator is not supported. Set haptics mode to none.");
+        hapticsMode = HapticsMode::HAPTICS_MODE_NONE;
+    } else if (hapticsMode != HapticsMode::HAPTICS_MODE_NONE &&
+        !SystemSoundManagerUtils::IsFileExisting(settings.hapticsUri)) {
+        MEDIA_LOGW("Haptic uri is invalid, mute haptic. uri: %{public}s", settings.hapticsUri.c_str());
+        systemSoundMgr_.SendPlaybackFailedEvent(SystemSoundManagerUtils::HAPTIC_SOURCE_INVALID);
+        hapticsMode = HapticsMode::HAPTICS_MODE_NONE;
+    }
+    player_->SetHapticsMode(hapticsMode);
     int32_t result = player_->Prepare();
     if (audioUri == NO_RING_SOUND) {
         MEDIA_LOGW("The incoming audioUri is no_ring_sound.");
