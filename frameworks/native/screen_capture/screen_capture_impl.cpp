@@ -437,7 +437,7 @@ int32_t ScreenCaptureImpl::StartScreenRecording()
     MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " StartScreenCapture in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_UNKNOWN, "screen capture service does not exist.");
     if (dataType_ == CAPTURE_FILE) {
-        return screenCaptureService_->StartScreenCapture(isPrivacyAuthorityEnabled_);
+        return screenCaptureService_->StartScreenRecording(isPrivacyAuthorityEnabled_);
     } else {
         MEDIA_LOGE("ScreenCaptureImpl::StartScreenRecording error , dataType_ : %{public}d", dataType_);
         return MSERR_INVALID_VAL;

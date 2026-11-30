@@ -52,6 +52,7 @@ group("media_unit_test") {
       "unittest/downloaded_cache_loader_test/file_cache_manager_test:downloaded_file_cache_manager_test",
       "unittest/av_downloader_manager_test:av_downloader_manager_test",
       "unittest/media_source_napi_test:media_source_napi_test",
+      "unittest/media_source_loader_proxy_test:media_source_loader_proxy_test",
       "unittest/network_utils_test:network_utils_test",
       "unittest/dragging_player_agent_unittest:dragging_player_agent_unittest",
       "unittest/hiplayer_impl_test:hiplayer_impl_unit_test",
