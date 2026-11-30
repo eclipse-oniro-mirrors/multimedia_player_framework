@@ -170,7 +170,7 @@ HWTEST_F(MediaSourceLoaderProxyTest, Init_SendRequestSuccess_ReturnReplyValue, T
  * @tc.number: MediaSourceLoaderProxy_Init_002
  * @tc.desc: Test MediaSourceLoaderProxy Init interface
  */
-HWTEST_F(MediaSourceLoaderProxyTest, Init_SendRequestFail_ReturnReplyInvalidOperation, TestSize.Level0)
+HWTEST_F(MediaSourceLoaderProxyTest, Init_SendRequestFail_ReturnInvalidOperation, TestSize.Level0)
 {
     std::shared_ptr<IMediaSourceLoadingRequest> request = std::make_shared<TestLoadingRequest>();
     ASSERT_NE(request, nullptr);
@@ -329,7 +329,7 @@ HWTEST_F(MediaSourceLoaderProxyTest, Callback_DelegateOpenToProxy_ReturnUuid, Te
     ASSERT_NE(loaderProxy, nullptr);
     MediaSourceLoaderCallback callback(loaderProxy);
     std::string url = "http://example.com/video.mp4";
-    std::map<std::string, std::string> header = {{"Range", "byte=0-1023"}};
+    std::map<std::string, std::string> header = {{"Range", "bytes=0-1023"}};
     loaderStub_->openReplyUuid_ = TEST_OPEN_UUID;
 
     int64_t uuid = callback.Open(url, header);

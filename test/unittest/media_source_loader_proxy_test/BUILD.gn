@@ -63,7 +63,7 @@ ohos_unittest("media_source_loader_proxy_test") {
 
   sources = [
     "$MEDIA_PLAYER_ROOT_DIR/services/services/common/avsharedmemory_ipc.cpp",
-    "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/ipc/media_source_loader.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/ipc/media_source_loader_proxy.cpp",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/ipc/media_source_loading_request_stub.cpp",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/ipc/media_source_loading_request_proxy.cpp",
     "media_source_loader_proxy_test.cpp",
