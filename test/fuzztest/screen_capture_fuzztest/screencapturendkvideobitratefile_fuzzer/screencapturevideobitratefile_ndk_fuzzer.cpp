@@ -137,7 +137,7 @@ bool FuzzTestScreenCaptureVideoBitrateFileNdk(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     MEDIA_LOGI("FuzzTest ScreenCaptureVideoBitrateFileNdkFuzzer start");
-    MEDIA_LOGI("FuzzTest ScreenCaptureVideoBitrateFileNdkFuzzer data: %{public}d ", *data);
+    MEDIA_LOGI("ScreenCaptureVideoBitrateFileNdkFuzzer data: %{public}d ", *data);
     /* Run your code on data */
     OHOS::FuzzTestScreenCaptureVideoBitrateFileNdk(data, size);
     MEDIA_LOGI("FuzzTest ScreenCaptureVideoBitrateFileNdkFuzzer end");
