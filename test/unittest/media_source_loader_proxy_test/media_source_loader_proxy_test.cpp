@@ -122,7 +122,7 @@ int32_t TestMediaSourceLoaderStub::Close(int64_t uuid)
     return MSERR_OK;
 }
 
-int32_t TestLoadingRequest::RespondData(int64_t uuid, int64_t offset,const std::shared_ptr<AVSharedMemory> &mem)
+int32_t TestLoadingRequest::RespondData(int64_t uuid,int64_t offset,const std::shared_ptr<AVSharedMemory> &mem)
 {
     (void)uuid;
     (void)offset;
