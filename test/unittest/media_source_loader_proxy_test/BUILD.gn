@@ -20,10 +20,10 @@ ohos_unittest("media_source_loader_proxy_test") {
   module_out_path = module_output_path
 
   include_dirs = [
-    "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native",
-    "$MEDIA_PLAYER_ROOT_DIR/services/include",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/ipc",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/common",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/ipc",
+    "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native",
     "$MEDIA_PLAYER_ROOT_DIR/services/utils/include",
   ]
 
@@ -45,10 +45,11 @@ ohos_unittest("media_source_loader_proxy_test") {
     "googletest:gmock",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
-    "hitrace:histrace_meter",
-    "hitrace:libbegetutil",
+    "hitrace:hitrace_meter",
+    "hitrace:libhitracechain",
+    "init:libbegetutil",
     "ipc:ipc_single",
-    "json:nlohman_json_static",
+    "json:nlohmann_json_static",
     "media_foundation:media_foundation",
     "media_foundation:native_media_core",
   ]
@@ -61,13 +62,10 @@ ohos_unittest("media_source_loader_proxy_test") {
   ]
 
   sources = [
-    "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/ipc/media_source_loader_proxy.cpp",
-    "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/ipc/media_source_loader_stub.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/common/avsharedmemory_ipc.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/ipc/media_source_loader.cpp",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/ipc/media_source_loading_request_stub.cpp",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/media_source/ipc/media_source_loading_request_proxy.cpp",
     "media_source_loader_proxy_test.cpp",
   ]
-
-  resource_config_file =
-      "$MEDIA_PLAYER_ROOT_DIR/test/unittest/resources/ohos_test.xml"
 }

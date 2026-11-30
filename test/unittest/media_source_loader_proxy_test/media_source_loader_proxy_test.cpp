@@ -122,8 +122,7 @@ int32_t TestMediaSourceLoaderStub::Close(int64_t uuid)
     return MSERR_OK;
 }
 
-int32_t TestMediaSourceLoaderStub::RespondData(int64_t uuid, int64_t offset,
-    const std::shared_ptr<AVSharedMemory> &mem)
+int32_t TestLoadingRequest::RespondData(int64_t uuid, int64_t offset,const std::shared_ptr<AVSharedMemory> &mem)
 {
     (void)uuid;
     (void)offset;
@@ -131,7 +130,7 @@ int32_t TestMediaSourceLoaderStub::RespondData(int64_t uuid, int64_t offset,
     return MSERR_OK;
 }
 
-int32_t TestMediaSourceLoaderStub::RespondHeader(int64_t uuid, std::map<std::string, std::string> header,
+int32_t TestLoadingRequest::RespondHeader(int64_t uuid, std::map<std::string, std::string> header,
     std::string redirectUrl)
 {
     (void)uuid;
@@ -140,7 +139,7 @@ int32_t TestMediaSourceLoaderStub::RespondHeader(int64_t uuid, std::map<std::str
     return MSERR_OK;
 }
 
-int32_t TestMediaSourceLoaderStub::FinishLoading(int64_t uuid, LoadingRequestError requestedError)
+int32_t TestLoadingRequest::FinishLoading(int64_t uuid, LoadingRequestError requestedError)
 {
     (void)uuid;
     (void)requestedError;
@@ -175,7 +174,7 @@ HWTEST_F(MediaSourceLoaderProxyTest, Init_SendRequestFail_ReturnReplyInvalidOper
 {
     std::shared_ptr<IMediaSourceLoadingRequest> request = std::make_shared<TestLoadingRequest>();
     ASSERT_NE(request, nullptr);
-    loaderStub_->initReply_ = MSERR_UNKNOWN;
+    loaderStub_->remoteErr_ = MSERR_UNKNOWN;
 
     int32_t ret = proxy_->Init(request);
 
@@ -246,7 +245,7 @@ HWTEST_F(MediaSourceLoaderProxyTest, Open_SendRequestFail_ReturnMediaSourceError
  * @tc.number: MediaSourceLoaderProxy_Read_001
  * @tc.desc: Test MediaSourceLoaderProxy Read interface
  */
-HWTEST_F(MediaSourceLoaderProxyTest, Read_SendRequestSucess_RetrunMserrOk, TestSize.Level0)
+HWTEST_F(MediaSourceLoaderProxyTest, Read_SendRequestSuccess_RetrunMserrOk, TestSize.Level0)
 {
     int32_t ret = proxy_->Read(TEST_READ_UUID, TEST_READ_OFFSET, TEST_READ_LENGTH);
 
@@ -276,7 +275,7 @@ HWTEST_F(MediaSourceLoaderProxyTest, Read_SendRequestFail_RetrunInvalidOperation
  * @tc.number: MediaSourceLoaderProxy_Close_001
  * @tc.desc: Test MediaSourceLoaderProxy Close interface
  */
-HWTEST_F(MediaSourceLoaderProxyTest, Close_SendRequestSucess_RetrunMserrOk, TestSize.Level0)
+HWTEST_F(MediaSourceLoaderProxyTest, Close_SendRequestSuccess_RetrunMserrOk, TestSize.Level0)
 {
     int32_t ret = proxy_->Close(TEST_CLOSE_UUID);
 
@@ -324,13 +323,13 @@ HWTEST_F(MediaSourceLoaderProxyTest, Callback_DelegateInitToProxy_ReturnReplyVal
  * @tc.number: MediaSourceLoaderCallback_Open_001
  * @tc.desc: Test MediaSourceLoaderCallback Open interface
  */
-HWTEST_F(MediaSourceLoaderProxyTest, Callback_DelegateOpenToProxy_ReturnReplyValue, TestSize.Level0)
+HWTEST_F(MediaSourceLoaderProxyTest, Callback_DelegateOpenToProxy_ReturnUuid, TestSize.Level0)
 {
     sptr<IStandardMediaSourceLoader> loaderProxy = proxy_.GetRefPtr();
     ASSERT_NE(loaderProxy, nullptr);
     MediaSourceLoaderCallback callback(loaderProxy);
     std::string url = "http://example.com/video.mp4";
-    std::map<std::string, std::string> header = {{"Range", "byte-0-1023"}};
+    std::map<std::string, std::string> header = {{"Range", "byte=0-1023"}};
     loaderStub_->openReplyUuid_ = TEST_OPEN_UUID;
 
     int64_t uuid = callback.Open(url, header);
@@ -345,7 +344,7 @@ HWTEST_F(MediaSourceLoaderProxyTest, Callback_DelegateOpenToProxy_ReturnReplyVal
  * @tc.number: MediaSourceLoaderCallback_Read_001
  * @tc.desc: Test MediaSourceLoaderCallback Read interface
  */
-HWTEST_F(MediaSourceLoaderProxyTest, Callback_DelegateReadToProxy_ReturnReplyValue, TestSize.Level0)
+HWTEST_F(MediaSourceLoaderProxyTest, Callback_DelegateReadToProxy_ReturnMserrOk, TestSize.Level0)
 {
     sptr<IStandardMediaSourceLoader> loaderProxy = proxy_.GetRefPtr();
     ASSERT_NE(loaderProxy, nullptr);
@@ -365,7 +364,7 @@ HWTEST_F(MediaSourceLoaderProxyTest, Callback_DelegateReadToProxy_ReturnReplyVal
  * @tc.number: MediaSourceLoaderCallback_Close_001
  * @tc.desc: Test MediaSourceLoaderCallback Close interface
  */
-HWTEST_F(MediaSourceLoaderProxyTest, Callback_DelegateCloseToProxy_ReturnReplyValue, TestSize.Level0)
+HWTEST_F(MediaSourceLoaderProxyTest, Callback_DelegateCloseToProxy_ReturnMserrOk, TestSize.Level0)
 {
     sptr<IStandardMediaSourceLoader> loaderProxy = proxy_.GetRefPtr();
     ASSERT_NE(loaderProxy, nullptr);
@@ -385,7 +384,7 @@ HWTEST_F(MediaSourceLoaderProxyTest, Callback_DelegateCloseToProxy_ReturnReplyVa
  */
 HWTEST_F(MediaSourceLoaderProxyTest, Callback_NullProxyInit_ReturnInvalidVal, TestSize.Level0)
 {
-    sptr<IStandardMediaSourceLoader> nullProxy = null;
+    sptr<IStandardMediaSourceLoader> nullProxy = nullptr;
     MediaSourceLoaderCallback callback(nullProxy);
     std::shared_ptr<IMediaSourceLoadingRequest> request = std::make_shared<TestLoadingRequest>();
     ASSERT_NE(request, nullptr);
