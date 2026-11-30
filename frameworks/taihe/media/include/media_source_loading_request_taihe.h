@@ -37,6 +37,7 @@ public:
         std::shared_ptr<OHOS::Media::LoadingRequest> request);
 private:
     std::shared_ptr<OHOS::Media::LoadingRequest> request_;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class RequestContainer {

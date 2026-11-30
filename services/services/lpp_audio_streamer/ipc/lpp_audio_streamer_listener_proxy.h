@@ -34,6 +34,7 @@ public:
 
 private:
     sptr<IStandardLppAudioStreamerListener> listener_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class LppAudioStreamerListenerProxy : public IRemoteProxy<IStandardLppAudioStreamerListener>, public NoCopyable {

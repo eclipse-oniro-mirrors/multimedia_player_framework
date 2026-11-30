@@ -193,6 +193,7 @@ private:
     bool isSwitchUpdate_ = false; // whether switch item update state, protected by listMutex_
     bool isListPaused_ = false; // whether list is paused when switching item, protected by listMutex_
     bool isListStopped_ = false; // whether list is stopped when switching item, protected by listMutex_
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class PlayerImplCallback : public PlayerCallback {

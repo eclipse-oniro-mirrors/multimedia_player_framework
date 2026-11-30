@@ -624,7 +624,7 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_Release(struct OH_AVScreenCapture
 #endif
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
     MEDIA_LOGI("OH_AVScreenCapture_Release In: %{public}" PRIu64,
-        reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId);
+        reinterpret_cast<uintptr_t>(capture));
 
     std::shared_ptr<ScreenCaptureObject> screenCaptureObj;
     {
@@ -633,7 +633,7 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_Release(struct OH_AVScreenCapture
         if (it == g_captureMap.end()) {
             MEDIA_LOGW("OH_AVScreenCapture_Release: capture %{public}" PRIu64
                 " is not a valid or already released capture, skip release.",
-                reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId);
+                reinterpret_cast<uintptr_t>(capture));
             return AV_SCREEN_CAPTURE_ERR_INVALID_VAL;
         }
         screenCaptureObj = it->second;

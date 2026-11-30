@@ -146,9 +146,9 @@ napi_value AVMetadataExtractorNapi::Constructor(napi_env env, napi_callback_info
 void AVMetadataExtractorNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
 {
     (void)finalize;
+    CHECK_AND_RETURN(nativeObject != nullptr);
     AVMetadataExtractorNapi *napi = reinterpret_cast<AVMetadataExtractorNapi *>(nativeObject);
     MEDIA_LOGI("%{public}" PRIu64 " Destructor", napi != nullptr ? napi->uniqueId_ : 0);
-    CHECK_AND_RETURN(nativeObject != nullptr);
     if (releaseFlag == true) {
         MEDIA_LOGD("Destructor Release enter");
         if (napi != nullptr && napi->helper_ != nullptr) {

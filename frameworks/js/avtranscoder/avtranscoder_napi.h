@@ -264,6 +264,7 @@ private:
     int32_t dstFd_ = -1;
     std::atomic<int32_t> watermarkCount_{0};
     std::atomic<bool> isAudioV2Valid{false};
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 struct AVTransCoderAsyncContext : public MediaAsyncContext {

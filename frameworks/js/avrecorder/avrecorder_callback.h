@@ -74,6 +74,7 @@ private:
     std::mutex mutex_;
     std::string currentState_ = AVRecorderState::STATE_IDLE;
     std::map<std::string, std::weak_ptr<AutoRef>> refMap_;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class AudioCaptureChangeInfoJsCallback : public MediaJsResult {

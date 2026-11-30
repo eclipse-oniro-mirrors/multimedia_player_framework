@@ -41,6 +41,8 @@ namespace OHOS {
 namespace Media {
 class IEngineFactory {
 public:
+    uint64_t uniqueId_ = AllocateUniqueId();
+
     enum class Scene {
         SCENE_PLAYBACK,
         SCENE_AVMETADATA,
@@ -124,7 +126,6 @@ public:
 protected:
     static constexpr int32_t MAX_SCORE = 100;
     static constexpr int32_t MIN_SCORE = 0;
-    uint64_t uniqueId_ = AllocateUniqueId();
 };
 } // namespace Media
 } // namespace OHOS

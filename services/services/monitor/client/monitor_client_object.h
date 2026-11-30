@@ -27,11 +27,11 @@ public:
     virtual ~MonitorClientObject() = default;
     int32_t EnableMonitor();
     int32_t DisableMonitor();
+    uint64_t uniqueId_ = AllocateUniqueId();
 
 protected:
     bool monitorEnable_ = false;
     std::mutex monitorMutex_;
-    uint64_t uniqueId_ = AllocateUniqueId();
 };
 } // namespace Media
 } // namespace OHOS

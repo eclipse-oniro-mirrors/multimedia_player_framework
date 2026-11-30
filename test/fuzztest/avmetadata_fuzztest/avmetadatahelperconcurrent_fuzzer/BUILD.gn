@@ -33,6 +33,7 @@ ohos_fuzztest("AVmetadataHelperConcurrentFuzzTest") {
     "$MEDIA_ROOT_DIR/services/services/sa_media/server_manager",
     "$MEDIA_ROOT_DIR/test/fuzztest/avmetadata_fuzztest",
     "$MEDIA_ROOT_DIR/test/fuzztest/common",
+    "$MEDIA_ROOT_DIR/services/utils/include",
   ]
 
   sources = [

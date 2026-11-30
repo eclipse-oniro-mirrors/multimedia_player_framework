@@ -34,6 +34,7 @@ public:
 
 private:
     sptr<IStandardLppVideoStreamerListener> listener_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class LppVideoStreamerListenerProxy : public IRemoteProxy<IStandardLppVideoStreamerListener>, public NoCopyable {

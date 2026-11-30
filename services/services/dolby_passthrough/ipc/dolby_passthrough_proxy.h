@@ -32,6 +32,7 @@ public:
     
 private:
     sptr<IStandardDolbyPassthrough> callbackProxy_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class DolbyPassthroughProxy : public IRemoteProxy<IStandardDolbyPassthrough>, public NoCopyable {
