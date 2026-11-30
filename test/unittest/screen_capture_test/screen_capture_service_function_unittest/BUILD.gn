@@ -47,6 +47,7 @@ ohos_unittest("screen_capture_server_function_unit_test") {
     sources = [
       "../mock/mock_audio_capturer_create.cpp",
       "../mock/mock_media_utils.cpp",
+      "../mock/mock_os_account_manager.cpp",
       "../mock/mock_screen_capture_service_providers.cpp",
       "../mock/mock_screen_display_manager.cpp",
       "../mock/mock_session_manager_lite_injector.cpp",
