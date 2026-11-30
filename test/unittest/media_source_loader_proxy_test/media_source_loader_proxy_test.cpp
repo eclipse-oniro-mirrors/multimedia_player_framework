@@ -245,7 +245,7 @@ HWTEST_F(MediaSourceLoaderProxyTest, Open_SendRequestFail_ReturnMediaSourceError
  * @tc.number: MediaSourceLoaderProxy_Read_001
  * @tc.desc: Test MediaSourceLoaderProxy Read interface
  */
-HWTEST_F(MediaSourceLoaderProxyTest, Read_SendRequestSuccess_RetrunMserrOk, TestSize.Level0)
+HWTEST_F(MediaSourceLoaderProxyTest, Read_SendRequestSuccess_ReturnMserrOk, TestSize.Level0)
 {
     int32_t ret = proxy_->Read(TEST_READ_UUID, TEST_READ_OFFSET, TEST_READ_LENGTH);
 
@@ -261,7 +261,7 @@ HWTEST_F(MediaSourceLoaderProxyTest, Read_SendRequestSuccess_RetrunMserrOk, Test
  * @tc.number: MediaSourceLoaderProxy_Read_002
  * @tc.desc: Test MediaSourceLoaderProxy Read interface
  */
-HWTEST_F(MediaSourceLoaderProxyTest, Read_SendRequestFail_RetrunInvalidOperation, TestSize.Level0)
+HWTEST_F(MediaSourceLoaderProxyTest, Read_SendRequestFail_ReturnInvalidOperation, TestSize.Level0)
 {
     loaderStub_->remoteErr_ = MSERR_UNKNOWN;
 
@@ -271,11 +271,11 @@ HWTEST_F(MediaSourceLoaderProxyTest, Read_SendRequestFail_RetrunInvalidOperation
 }
 
 /**
- * @tc.name: Test MediaSourceLoaderProxy Close API on the sucess path
+ * @tc.name: Test MediaSourceLoaderProxy Close API on the success path
  * @tc.number: MediaSourceLoaderProxy_Close_001
  * @tc.desc: Test MediaSourceLoaderProxy Close interface
  */
-HWTEST_F(MediaSourceLoaderProxyTest, Close_SendRequestSuccess_RetrunMserrOk, TestSize.Level0)
+HWTEST_F(MediaSourceLoaderProxyTest, Close_SendRequestSuccess_ReturnMserrOk, TestSize.Level0)
 {
     int32_t ret = proxy_->Close(TEST_CLOSE_UUID);
 
@@ -285,11 +285,11 @@ HWTEST_F(MediaSourceLoaderProxyTest, Close_SendRequestSuccess_RetrunMserrOk, Tes
 }
 
 /**
- * @tc.name: Test MediaSourceLoaderProxy Close API when SendRequests fails
+ * @tc.name: Test MediaSourceLoaderProxy Close API when SendRequest fails
  * @tc.number: MediaSourceLoaderProxy_Close_002
  * @tc.desc: Test MediaSourceLoaderProxy Close interface
  */
-HWTEST_F(MediaSourceLoaderProxyTest, Close_SendRequestFail_RetrunInvalidOperation, TestSize.Level0)
+HWTEST_F(MediaSourceLoaderProxyTest, Close_SendRequestFail_ReturnInvalidOperation, TestSize.Level0)
 {
     loaderStub_->remoteErr_ = MSERR_UNKNOWN;
 
