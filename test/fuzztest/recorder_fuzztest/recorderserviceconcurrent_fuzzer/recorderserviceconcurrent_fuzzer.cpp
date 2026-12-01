@@ -78,7 +78,8 @@ int FuzzRecorderConconcurrentTestOne(FuzzedDataProvider& provider, int code)
         }
         case SET_VIDEO_ENCODER: {
             int32_t sourceId = provider.ConsumeIntegral<int32_t>();
-            recoderServer->SetVideoEncoder(sourceId, VideoCodecFormat::MPEG4);
+            recoderServer->SetVideoEncoder(sourceId,
+                static_cast<VideoCodecFormat>(provider.ConsumeIntegral<uint8_t>()));
             break;
         }
         case SET_VIDEO_SIZE: {
@@ -116,22 +117,22 @@ int FuzzRecorderConconcurrentTestTwo(FuzzedDataProvider& provider, int code)
         }
         case SET_VIDEO_IS_HDR: {
             int32_t sourceId = provider.ConsumeIntegral<int32_t>();
-            recoderServer->SetVideoIsHdr(sourceId, true);
+            recoderServer->SetVideoIsHdr(sourceId, provider.ConsumeBool());
             break;
         }
         case SET_VIDEO_ENABLE_TEMPORAL_SCALE: {
             int32_t sourceId = provider.ConsumeIntegral<int32_t>();
-            recoderServer->SetVideoEnableTemporalScale(sourceId, true);
+            recoderServer->SetVideoEnableTemporalScale(sourceId, provider.ConsumeBool());
             break;
         }
         case SET_VIDEO_ENABLE_STABLE_QUALITY_MODE: {
             int32_t sourceId = provider.ConsumeIntegral<int32_t>();
-            recoderServer->SetVideoEnableStableQualityMode(sourceId, true);
+            recoderServer->SetVideoEnableStableQualityMode(sourceId, provider.ConsumeBool());
             break;
         }
         case SET_VIDEO_ENABLE_B_FRAME: {
             int32_t sourceId = provider.ConsumeIntegral<int32_t>();
-            recoderServer->SetVideoEnableBFrame(sourceId, true);
+            recoderServer->SetVideoEnableBFrame(sourceId, provider.ConsumeBool());
             break;
         }
         default:
@@ -148,13 +149,13 @@ int FuzzRecorderConconcurrentTestThree(FuzzedDataProvider& provider, int code)
     switch (code) {
         case SET_META_MIME_TYPE: {
             int32_t sourceId = provider.ConsumeIntegral<int32_t>();
-            const std::string_view type;
+            std::string type = provider.ConsumeRandomLengthString(64);
             recoderServer->SetMetaMimeType(sourceId, type);
             break;
         }
         case SET_META_TIMED_KEY: {
             int32_t sourceId = provider.ConsumeIntegral<int32_t>();
-            const std::string_view timedKey;
+            std::string timedKey = provider.ConsumeRandomLengthString(64);
             recoderServer->SetMetaTimedKey(sourceId, timedKey);
             break;
         }
@@ -166,7 +167,8 @@ int FuzzRecorderConconcurrentTestThree(FuzzedDataProvider& provider, int code)
         }
         case SET_AUDIO_ENCODER: {
             int32_t sourceId = provider.ConsumeIntegral<int32_t>();
-            recoderServer->SetAudioEncoder(sourceId, AudioCodecFormat::AUDIO_MPEG);
+            recoderServer->SetAudioEncoder(sourceId,
+                static_cast<AudioCodecFormat>(provider.ConsumeIntegral<uint8_t>()));
             break;
         }
         default:
@@ -209,7 +211,8 @@ int FuzzRecorderConconcurrentTestFour(FuzzedDataProvider& provider, int code)
         }
         case SET_AUDIO_AACPROFILE: {
             int32_t sourceId = provider.ConsumeIntegral<int32_t>();
-            recoderServer->SetAudioAacProfile(sourceId, AacProfile::AAC_LC);
+            recoderServer->SetAudioAacProfile(sourceId,
+                static_cast<AacProfile>(provider.ConsumeIntegral<uint8_t>()));
             break;
         }
         default:

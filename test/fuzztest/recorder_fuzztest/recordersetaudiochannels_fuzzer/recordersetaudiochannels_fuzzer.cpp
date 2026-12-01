@@ -70,7 +70,11 @@ bool RecorderSetAudioChannelsFuzzer::FuzzRecorderSetAudioChannels(uint8_t *data,
         TestRecorder::SetOutputFile(g_videoRecorderConfig);
         TestRecorder::SetRecorderCallback(g_videoRecorderConfig);
         TestRecorder::Prepare(g_videoRecorderConfig);
-        RETURN_IF(TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig), false);
+        if (!TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig)) {
+            TestRecorder::Release(g_videoRecorderConfig);
+            close(g_videoRecorderConfig.outputFd);
+            return false;
+        }
         TestRecorder::Start(g_videoRecorderConfig);
         usleep(recorderTime * millisecondToMicrosecond);
         TestRecorder::Stop(false, g_videoRecorderConfig);
