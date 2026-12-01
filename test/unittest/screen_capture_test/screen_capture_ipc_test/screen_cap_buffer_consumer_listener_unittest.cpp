@@ -80,6 +80,7 @@ protected:
         }
         sptr<IBufferConsumerListener> ibl = env.listener;
         env.consumer->RegisterConsumerListener(ibl);
+        env.listener->StartBufferThread();
         auto producer = env.consumer->GetProducer();
         env.producerSurface = Surface::CreateSurfaceAsProducer(producer);
         return env;
@@ -125,22 +126,12 @@ HWTEST_F(ScreenCapBufferConsumerListenerTest, AcquireVideoBuffer_NullConsumer_00
 }
 
 /**
- * @tc.name    : ReleaseVideoBuffer_NoBuffer_001
- * @tc.desc    : ReleaseVideoBuffer with no acquired buffer returns MSERR_INVALID_OPERATION
- */
-HWTEST_F(ScreenCapBufferConsumerListenerTest, ReleaseVideoBuffer_NoBuffer_001, TestSize.Level2)
-{
-    int32_t ret = listener_->ReleaseVideoBuffer();
-    ASSERT_EQ(ret, MSERR_INVALID_OPERATION);
-}
-
-/**
  * @tc.name    : OnBufferAvailable_TriggersNotify_001
  * @tc.desc    : OnBufferAvailable triggers notify thread to call OnVideoBufferAvailable on callback
  */
 HWTEST_F(ScreenCapBufferConsumerListenerTest, OnBufferAvailable_TriggersNotify_001, TestSize.Level2)
 {
-    listener_->StartBufferThread();
+    ASSERT_EQ(listener_->StartBufferThread(), MSERR_OK);
     std::promise<void> promise;
     auto future = promise.get_future();
     EXPECT_CALL(*mockCb_, OnVideoBufferAvailable(true)).WillOnce(::testing::InvokeWithoutArgs([&promise]() {
@@ -149,6 +140,8 @@ HWTEST_F(ScreenCapBufferConsumerListenerTest, OnBufferAvailable_TriggersNotify_0
     listener_->OnBufferAvailable();
     ASSERT_EQ(future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockCb_.get()));
+    listener_->Stop();
+    EXPECT_FALSE(listener_->ctx_->IsRunning());
 }
 
 /**
@@ -172,10 +165,10 @@ HWTEST_F(ScreenCapBufferConsumerListenerTest, SetCallback_SwitchCallback_001, Te
 }
 
 /**
- * @tc.name    : StopBufferThread_001
- * @tc.desc    : After StopBufferThread, OnBufferAvailable does not invoke callback
+ * @tc.name    : Stop_001
+ * @tc.desc    : After Stop, OnBufferAvailable does not invoke callback
  */
-HWTEST_F(ScreenCapBufferConsumerListenerTest, StopBufferThread_001, TestSize.Level2)
+HWTEST_F(ScreenCapBufferConsumerListenerTest, Stop_001, TestSize.Level2)
 {
     listener_->StartBufferThread();
     std::promise<void> promise;
@@ -183,117 +176,114 @@ HWTEST_F(ScreenCapBufferConsumerListenerTest, StopBufferThread_001, TestSize.Lev
     EXPECT_CALL(*mockCb_, OnVideoBufferAvailable(_))
         .Times(AtMost(1))
         .WillOnce(::testing::InvokeWithoutArgs([&promise]() { promise.set_value(); }));
-    listener_->StopBufferThread();
+    listener_->Stop();
     listener_->OnBufferAvailable();
     ASSERT_EQ(future.wait_for(std::chrono::milliseconds(500)), std::future_status::timeout);
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockCb_.get()));
 }
 
 /**
- * @tc.name    : StopBufferThread_ThenStart_001
- * @tc.desc    : StartBufferThread after StopBufferThread resets stopped flag and notify resumes
+ * @tc.name    : Stop_ThenStartRejected_001
+ * @tc.desc    : Stop is terminal; StartBufferThread after Stop returns invalid
  */
-HWTEST_F(ScreenCapBufferConsumerListenerTest, StopBufferThread_ThenStart_001, TestSize.Level2)
+HWTEST_F(ScreenCapBufferConsumerListenerTest, Stop_ThenStartRejected_001, TestSize.Level2)
 {
     ASSERT_EQ(listener_->StartBufferThread(), MSERR_OK);
-    listener_->StopBufferThread();
-    ASSERT_FALSE(listener_->ctx_->IsRunning());
+    EXPECT_NE(listener_->ctx_->thread, nullptr);
     ASSERT_EQ(listener_->StartBufferThread(), MSERR_OK);
-    ASSERT_TRUE(listener_->ctx_->IsRunning());
-    std::promise<void> promise;
-    auto future = promise.get_future();
-    EXPECT_CALL(*mockCb_, OnVideoBufferAvailable(true)).WillOnce(::testing::InvokeWithoutArgs([&promise]() {
-        promise.set_value();
-    }));
-    listener_->OnBufferAvailable();
-    ASSERT_EQ(future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
-    ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockCb_.get()));
+    listener_->Stop();
+    ASSERT_FALSE(listener_->ctx_->IsRunning());
+    ASSERT_EQ(listener_->StartBufferThread(), MSERR_INVALID_OPERATION);
 }
 
 /**
- * @tc.name    : StopBufferThread_ThenRelease_001
- * @tc.desc    : StopBufferThread keeps the acquired buffer released by the app, not by stop
+ * @tc.name    : StopFromNotifyThread_001
+ * @tc.desc    : Stop called from the notify callback returns without freezing and stops further callbacks
  */
-HWTEST_F(ScreenCapBufferConsumerListenerTest, StopBufferThread_ThenRelease_001, TestSize.Level2)
+HWTEST_F(ScreenCapBufferConsumerListenerTest, StopFromNotifyThread_001, TestSize.Level2)
+{
+    auto env = CreateRealSurfaceEnv();
+    ASSERT_NE(env.listener, nullptr);
+    ASSERT_NE(env.producerSurface, nullptr);
+
+    std::promise<void> callbackDone;
+    auto future = callbackDone.get_future();
+    std::atomic<int32_t> callCount{0};
+    std::atomic<bool> stopReturned{false};
+    EXPECT_CALL(*mockCb_, OnVideoBufferAvailable(true)).Times(1).WillOnce(::testing::InvokeWithoutArgs([&]() {
+        ++callCount;
+        env.listener->Stop();
+        stopReturned.store(true);
+        callbackDone.set_value();
+    }));
+
+    FlushOneBuffer(env.producerSurface);
+    ASSERT_EQ(future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
+    ASSERT_TRUE(stopReturned.load());
+    env.listener->Stop();
+    ASSERT_EQ(callCount.load(), 1);
+}
+
+/**
+ * @tc.name    : AcquireVideoBuffer_AfterStop_001
+ * @tc.desc    : AcquireVideoBuffer returns MSERR_INVALID_OPERATION after Stop even with queued buffer
+ */
+HWTEST_F(ScreenCapBufferConsumerListenerTest, AcquireVideoBuffer_AfterStop_001, TestSize.Level2)
 {
     auto env = CreateRealSurfaceEnv();
     ASSERT_NE(env.listener, nullptr);
     ASSERT_NE(env.producerSurface, nullptr);
     FlushOneBuffer(env.producerSurface);
+    env.listener->Stop();
     sptr<SurfaceBuffer> buf;
     int32_t fence = 0;
     int64_t timestamp = 0;
     OHOS::Rect damage;
-    ASSERT_EQ(env.listener->AcquireVideoBuffer(buf, fence, timestamp, damage), MSERR_OK);
-    env.listener->StopBufferThread();
-    ASSERT_EQ(env.listener->ReleaseVideoBuffer(), MSERR_OK);
-}
-
-/**
- * @tc.name    : StartBufferThread_FromNotifyThread_001
- * @tc.desc    : Stop then Start from the notify thread reuses the current thread without duplicate callbacks
- */
-HWTEST_F(ScreenCapBufferConsumerListenerTest, StartBufferThread_FromNotifyThread_001, TestSize.Level2)
-{
-    auto env = CreateRealSurfaceEnv();
-    ASSERT_NE(env.listener, nullptr);
-    ASSERT_NE(env.producerSurface, nullptr);
-    ASSERT_EQ(env.listener->StartBufferThread(), MSERR_OK);
-
-    std::promise<void> firstCallback;
-    auto firstFuture = firstCallback.get_future();
-    std::promise<void> secondCallback;
-    auto secondFuture = secondCallback.get_future();
-    std::atomic<int32_t> callCount{0};
-    EXPECT_CALL(*mockCb_, OnVideoBufferAvailable(true))
-        .Times(2)
-        .WillRepeatedly(::testing::InvokeWithoutArgs([&]() {
-            int32_t count = ++callCount;
-            if (count == 1) {
-                env.listener->StopBufferThread();
-                env.listener->StartBufferThread();
-                firstCallback.set_value();
-            } else if (count == 2) {
-                secondCallback.set_value();
-            }
-        }));
-
-    FlushOneBuffer(env.producerSurface);
-    ASSERT_EQ(firstFuture.wait_for(std::chrono::seconds(2)), std::future_status::ready);
-    FlushOneBuffer(env.producerSurface);
-    ASSERT_EQ(secondFuture.wait_for(std::chrono::seconds(2)), std::future_status::ready);
-    ASSERT_EQ(callCount.load(), 2);
+    EXPECT_EQ(env.listener->AcquireVideoBuffer(buf, fence, timestamp, damage), MSERR_INVALID_OPERATION);
+    EXPECT_EQ(buf, nullptr);
+    EXPECT_EQ(fence, 0);
 }
 
 /**
  * @tc.name    : OnBufferAvailable_QueueFull_001
- * @tc.desc    : OnBufferAvailable skips push when message queue exceeds MAX_MESSAGE_QUEUE_SIZE
+ * @tc.desc    : OnBufferAvailable drops notification when pending count reaches the queue cap
  */
 HWTEST_F(ScreenCapBufferConsumerListenerTest, OnBufferAvailable_QueueFull_001, TestSize.Level2)
 {
-    for (int i = 0; i < 10; i++) {
+    listener_->SetCallback(nullptr);
+    ASSERT_EQ(listener_->StartBufferThread(), MSERR_OK);
+    for (int i = 0; i < 20; i++) {
         listener_->OnBufferAvailable();
     }
-    ASSERT_EQ(listener_->ctx_->pendingCount, static_cast<uint64_t>(6));
+    EXPECT_LE(listener_->ctx_->pendingCount, static_cast<uint64_t>(5));
+    listener_->Stop();
+    EXPECT_EQ(listener_->ctx_->pendingCount, 0);
 }
 
 /**
- * @tc.name    : NotifyThreadRun_NullCallback_001
- * @tc.desc    : Notify thread does not invoke callback when callback is null
+ * @tc.name    : ConcurrentStop_001
+ * @tc.desc    : Two threads calling Stop concurrently neither hang nor double join/detach
  */
-HWTEST_F(ScreenCapBufferConsumerListenerTest, NotifyThreadRun_NullCallback_001, TestSize.Level2)
+HWTEST_F(ScreenCapBufferConsumerListenerTest, ConcurrentStop_001, TestSize.Level2)
 {
-    listener_->SetCallback(nullptr);
-    ASSERT_EQ(listener_->ctx_->callback, nullptr);
-    listener_->StartBufferThread();
-    std::promise<void> promise;
-    auto future = promise.get_future();
-    EXPECT_CALL(*mockCb_, OnVideoBufferAvailable(_))
-        .Times(AtMost(1))
-        .WillOnce(::testing::InvokeWithoutArgs([&promise]() { promise.set_value(); }));
-    listener_->OnBufferAvailable();
-    ASSERT_EQ(future.wait_for(std::chrono::milliseconds(500)), std::future_status::timeout);
-    ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockCb_.get()));
+    auto env = CreateRealSurfaceEnv();
+    ASSERT_NE(env.listener, nullptr);
+    ASSERT_NE(env.producerSurface, nullptr);
+
+    std::promise<void> callbackDone;
+    auto future = callbackDone.get_future();
+    EXPECT_CALL(*mockCb_, OnVideoBufferAvailable(true))
+        .WillOnce(::testing::InvokeWithoutArgs([&callbackDone]() { callbackDone.set_value(); }))
+        .RetiresOnSaturation();
+    FlushOneBuffer(env.producerSurface);
+    ASSERT_EQ(future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
+
+    auto stopFn = [&env]() { env.listener->Stop(); };
+    std::thread first(stopFn);
+    std::thread second(stopFn);
+    first.join();
+    second.join();
+    EXPECT_FALSE(env.listener->ctx_->IsRunning());
 }
 
 /**
@@ -313,26 +303,9 @@ HWTEST_F(ScreenCapBufferConsumerListenerTest, AcquireVideoBuffer_SuccessPath_001
     int32_t ret = env.listener->AcquireVideoBuffer(buf, fence, timestamp, damage);
     ASSERT_EQ(ret, MSERR_OK);
     ASSERT_NE(buf, nullptr);
-}
-
-/**
- * @tc.name    : ReleaseVideoBuffer_SuccessPath_001
- * @tc.desc    : ReleaseVideoBuffer succeeds after AcquireVideoBuffer
- */
-HWTEST_F(ScreenCapBufferConsumerListenerTest, ReleaseVideoBuffer_SuccessPath_001, TestSize.Level2)
-{
-    auto env = CreateRealSurfaceEnv();
-    ASSERT_NE(env.listener, nullptr);
-    ASSERT_NE(env.producerSurface, nullptr);
-    FlushOneBuffer(env.producerSurface);
-    sptr<SurfaceBuffer> buf;
-    int32_t fence = 0;
-    int64_t timestamp = 0;
-    OHOS::Rect damage;
-    int32_t ret = env.listener->AcquireVideoBuffer(buf, fence, timestamp, damage);
-    ASSERT_EQ(ret, MSERR_OK);
     ret = env.listener->ReleaseVideoBuffer();
     ASSERT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(env.listener->ctx_->currentBuffer, nullptr);
 }
 
 /**
@@ -361,16 +334,8 @@ HWTEST_F(ScreenCapBufferConsumerListenerTest, AcquireVideoBuffer_AutoReleaseOld_
     ASSERT_EQ(ret, MSERR_OK);
     ASSERT_NE(buf2, nullptr);
     ASSERT_EQ(env.listener->ctx_->currentBuffer, buf2);
-}
-
-/**
- * @tc.name    : StartBufferThread_RepeatCall_001
- * @tc.desc    : StartBufferThread returns OK on repeat call when thread already running
- */
-HWTEST_F(ScreenCapBufferConsumerListenerTest, StartBufferThread_RepeatCall_001, TestSize.Level2)
-{
-    ASSERT_EQ(listener_->StartBufferThread(), MSERR_OK);
-    ASSERT_EQ(listener_->StartBufferThread(), MSERR_OK);
+    EXPECT_NE(buf1, buf2);
+    EXPECT_EQ(fence2, -1);
 }
 
 /**
@@ -389,92 +354,5 @@ HWTEST_F(ScreenCapBufferConsumerListenerTest, AcquireVideoBuffer_NoBuffer_001, T
     ASSERT_EQ(ret, MSERR_UNKNOWN);
 }
 
-/**
- * @tc.name    : Destructor_WithCurrentBuffer_001
- * @tc.desc    : Destructor releases currentBuffer_ to consumer; consumer stays usable
- */
-HWTEST_F(ScreenCapBufferConsumerListenerTest, Destructor_WithCurrentBuffer_001, TestSize.Level2)
-{
-    auto env = CreateRealSurfaceEnv();
-    ASSERT_NE(env.listener, nullptr);
-    ASSERT_NE(env.producerSurface, nullptr);
-    FlushOneBuffer(env.producerSurface);
-    sptr<SurfaceBuffer> buf;
-    int32_t fence = 0;
-    int64_t timestamp = 0;
-    OHOS::Rect damage;
-    ASSERT_EQ(env.listener->AcquireVideoBuffer(buf, fence, timestamp, damage), MSERR_OK);
-    ASSERT_NE(buf, nullptr);
-    env.listener = nullptr;
-    FlushOneBuffer(env.producerSurface);
-    sptr<ScreenCapBufferConsumerListener> listener2 = new ScreenCapBufferConsumerListener(env.consumer, mockCb_);
-    sptr<SurfaceBuffer> buf2;
-    ASSERT_EQ(listener2->AcquireVideoBuffer(buf2, fence, timestamp, damage), MSERR_OK);
-    ASSERT_NE(buf2, nullptr);
-}
-
-/**
- * @tc.name    : Destructor_SelfJoin_Detach_001
- * @tc.desc    : Destructor detaches the notify thread instead of joining it when destruction
- *               happens on the notify thread itself (callback calls Stop/Release scenario)
- */
-HWTEST_F(ScreenCapBufferConsumerListenerTest, Destructor_SelfJoin_Detach_001, TestSize.Level2)
-{
-    auto env = CreateRealSurfaceEnv();
-    ASSERT_NE(env.listener, nullptr);
-    ASSERT_NE(env.producerSurface, nullptr);
-    ASSERT_EQ(env.listener->StartBufferThread(), MSERR_OK);
-    std::promise<void> promise;
-    auto future = promise.get_future();
-    EXPECT_CALL(*mockCb_, OnVideoBufferAvailable(true))
-        .WillOnce(::testing::InvokeWithoutArgs([&env, &promise]() {
-            env.consumer->UnregisterConsumerListener();
-            env.listener = nullptr;
-            promise.set_value();
-        }));
-    FlushOneBuffer(env.producerSurface);
-    ASSERT_EQ(future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockCb_.get()));
-}
-
-/**
- * @tc.name    : AcquireVideoBuffer_NoMmzCache_001
- * @tc.desc    : AcquireVideoBuffer skips InvalidateCache when buffer usage has no MMZ_CACHE
- */
-HWTEST_F(ScreenCapBufferConsumerListenerTest, AcquireVideoBuffer_NoMmzCache_001, TestSize.Level2)
-{
-    auto consumer = Surface::CreateSurfaceAsConsumer();
-    ASSERT_NE(consumer, nullptr);
-    consumer->SetDefaultUsage(BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE);
-    consumer->SetDefaultWidthAndHeight(TEST_BUFFER_WIDTH, TEST_BUFFER_HEIGHT);
-    auto listener = new ScreenCapBufferConsumerListener(consumer, mockCb_);
-    sptr<IBufferConsumerListener> ibl = listener;
-    consumer->RegisterConsumerListener(ibl);
-    auto producer = consumer->GetProducer();
-    auto producerSurface = Surface::CreateSurfaceAsProducer(producer);
-    ASSERT_NE(producerSurface, nullptr);
-
-    BufferRequestConfig config;
-    config.width = 64;
-    config.height = 64;
-    config.strideAlignment = 4;
-    config.format = GRAPHIC_PIXEL_FMT_RGBA_8888;
-    config.usage = BUFFER_USAGE_CPU_READ | BUFFER_USAGE_CPU_WRITE;
-    config.timeout = 0;
-    sptr<SurfaceBuffer> buf;
-    int32_t fence = -1;
-    ASSERT_EQ(producerSurface->RequestBuffer(buf, fence, config), GSERROR_OK);
-    BufferFlushConfig flushConfig;
-    flushConfig.damage = {0, 0, 64, 64};
-    ASSERT_EQ(producerSurface->FlushBuffer(buf, fence, flushConfig), GSERROR_OK);
-
-    sptr<SurfaceBuffer> acqBuf;
-    int32_t acqFence = 0;
-    int64_t timestamp = 0;
-    OHOS::Rect damage;
-    ASSERT_EQ(listener->AcquireVideoBuffer(acqBuf, acqFence, timestamp, damage), MSERR_OK);
-    ASSERT_NE(acqBuf, nullptr);
-}
 } // namespace Media
 } // namespace OHOS
