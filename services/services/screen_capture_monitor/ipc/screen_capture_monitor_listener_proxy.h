@@ -37,6 +37,7 @@ public:
 
 private:
     sptr<IStandardScreenCaptureMonitorListener> listener_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class ScreenCaptureMonitorListenerProxy : public IRemoteProxy<IStandardScreenCaptureMonitorListener>,
