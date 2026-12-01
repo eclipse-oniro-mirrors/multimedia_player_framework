@@ -258,10 +258,6 @@ public:
         size_t size, bool isFuzz);
     static int32_t GetTrackSelectionFilterStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData,
         size_t size, bool isFuzz);
-    static int32_t SendFdSourceFuzzData(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, MessageParcel &data,
-        MessageParcel &reply, MessageOption &option);
-    static int32_t SendFdSourceFromFile(PlayerServiceProxyFuzzer* ptr, MessageParcel &data, MessageParcel &reply,
-        MessageOption &option);
 
 private:
     int32_t SendRequest(uint32_t code, MessageParcel &inputData, MessageParcel &reply, MessageOption &option);

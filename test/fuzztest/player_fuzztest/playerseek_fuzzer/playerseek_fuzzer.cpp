@@ -15,13 +15,11 @@
 
 #include "playerseek_fuzzer.h"
 #include <iostream>
-#include <unistd.h>
 #include "string_ex.h"
 #include "media_errors.h"
 #include "directory_ex.h"
 #include "ui/rs_surface_node.h"
 #include "window_option.h"
-#include "fuzzer/FuzzedDataProvider.h"
 
 using namespace std;
 using namespace OHOS;
@@ -37,8 +35,6 @@ PlayerSeekFuzzer::~PlayerSeekFuzzer()
 
 namespace OHOS {
 namespace Media {
-constexpr uint32_t WAIT_TIME_US = 1000;
-
 bool PlayerSeekFuzzer::FuzzSeek(uint8_t* data, size_t size)
 {
     player_ = OHOS::Media::PlayerFactory::CreatePlayer();
@@ -57,13 +53,12 @@ bool PlayerSeekFuzzer::FuzzSeek(uint8_t* data, size_t size)
     producerSurface = GetVideoSurface();
     player_->SetVideoSurface(producerSurface);
     player_->PrepareAsync();
-    usleep(WAIT_TIME_US);
+    sleep(1);
     player_->Play();
     if (size >= sizeof(int32_t)) {
-        FuzzedDataProvider fdp(data, size);
-        int32_t mSeconds = fdp.ConsumeIntegral<int32_t>();
+        int32_t mSeconds = *reinterpret_cast<int32_t *>(data);
         player_->Seek(mSeconds, SEEK_NEXT_SYNC);
-        usleep(WAIT_TIME_US);
+        sleep(1);
     }
     player_->Release();
     return true;

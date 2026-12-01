@@ -15,13 +15,11 @@
 
 #include "playersetvolume_fuzzer.h"
 #include <iostream>
-#include <unistd.h>
 #include "string_ex.h"
 #include "media_errors.h"
 #include "directory_ex.h"
 #include "ui/rs_surface_node.h"
 #include "window_option.h"
-#include "fuzzer/FuzzedDataProvider.h"
 
 using namespace std;
 using namespace OHOS;
@@ -37,11 +35,8 @@ PlayerSetVolumeFuzzer::~PlayerSetVolumeFuzzer()
 
 namespace OHOS {
 namespace Media {
-constexpr uint32_t WAIT_TIME_US = 1000;
-
 bool PlayerSetVolumeFuzzer::FuzzSetVolume(uint8_t* data, size_t size)
 {
-    constexpr size_t volumeParamCount = 2;
     player_ = OHOS::Media::PlayerFactory::CreatePlayer();
     if (player_ == nullptr) {
         cout << "player_ is null" << endl;
@@ -55,12 +50,11 @@ bool PlayerSetVolumeFuzzer::FuzzSetVolume(uint8_t* data, size_t size)
     producerSurface = GetVideoSurface();
     player_->SetVideoSurface(producerSurface);
     player_->PrepareAsync();
-    usleep(WAIT_TIME_US);
+    sleep(1);
     player_->Play();
-    if (size >= volumeParamCount * sizeof(float)) {
-        FuzzedDataProvider fdp(data, size);
-        player_->SetVolume(fdp.ConsumeFloatingPoint<float>(), fdp.ConsumeFloatingPoint<float>());
-        usleep(WAIT_TIME_US);
+    if (size >= sizeof(float)) {
+        player_->SetVolume(*reinterpret_cast<float *>(data), *reinterpret_cast<float *>(data));
+        sleep(1);
     }
     player_->Release();
     return true;

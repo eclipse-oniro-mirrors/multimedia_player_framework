@@ -75,45 +75,6 @@ PlayerServiceProxyFuzzer::PlayerServiceProxyFuzzer(const sptr<IRemoteObject> &im
 {
 }
 
-int32_t PlayerServiceProxyFuzzer::SendFdSourceFuzzData(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData,
-    MessageParcel &data, MessageParcel &reply, MessageOption &option)
-{
-    int32_t fdValue = *reinterpret_cast<int32_t *>(inputData);
-    int64_t lengthValue = *reinterpret_cast<int64_t *>(inputData);
-    int64_t divisor = *reinterpret_cast<int64_t *>(inputData);
-    int64_t offsetValue = (divisor != 0) ? (*reinterpret_cast<uint32_t *>(inputData) % divisor) : 0;
-    (void)data.WriteFileDescriptor(fdValue);
-    (void)data.WriteInt64(offsetValue);
-    (void)data.WriteInt64(lengthValue);
-    return ptr->SendRequest(SET_FD_SOURCE, data, reply, option);
-}
-
-int32_t PlayerServiceProxyFuzzer::SendFdSourceFromFile(PlayerServiceProxyFuzzer* ptr, MessageParcel &data,
-    MessageParcel &reply, MessageOption &option)
-{
-    const std::string path = "/data/test/media/H264_AAC.mp4";
-    int32_t fdValue = open(path.c_str(), O_RDONLY);
-    if (fdValue < 0) {
-        std::cout << "Open file failed" << std::endl;
-        (void)close(fdValue);
-        return -1;
-    }
-    struct stat64 buffer;
-    if (fstat64(fdValue, &buffer) != 0) {
-        std::cout << "Get file state failed" << std::endl;
-        (void)close(fdValue);
-        return -1;
-    }
-    int64_t offsetValue = 0;
-    int64_t lengthValue = static_cast<int64_t>(buffer.st_size);
-    (void)data.WriteFileDescriptor(fdValue);
-    (void)data.WriteInt64(offsetValue);
-    (void)data.WriteInt64(lengthValue);
-    int32_t ret = ptr->SendRequest(SET_FD_SOURCE, data, reply, option);
-    (void)close(fdValue);
-    return ret;
-}
-
 sptr<PlayerServiceProxyFuzzer> PlayerServiceProxyFuzzer::Create()
 {
     auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
@@ -208,9 +169,6 @@ int32_t PlayerServiceProxyFuzzer::SetMediaDataSourceStatic(PlayerServiceProxyFuz
 int32_t PlayerServiceProxyFuzzer::SetFdSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData,
     size_t size, bool isFuzz)
 {
-    if (inputData == nullptr || size < sizeof(int64_t)) {
-        return 0;
-    }
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -221,10 +179,41 @@ int32_t PlayerServiceProxyFuzzer::SetFdSourceStatic(PlayerServiceProxyFuzzer* pt
         return false;
     }
 
+    int32_t fdValue;
+    int64_t offsetValue;
+    int64_t lengthValue;
     if (isFuzz) {
-        return SendFdSourceFuzzData(ptr, inputData, data, reply, option);
+        fdValue = *reinterpret_cast<int32_t *>(inputData);
+        lengthValue = *reinterpret_cast<int64_t *>(inputData);
+        offsetValue = *reinterpret_cast<uint32_t *>(inputData) % *reinterpret_cast<int64_t *>(inputData);
+        (void)data.WriteFileDescriptor(fdValue);
+        (void)data.WriteInt64(offsetValue);
+        (void)data.WriteInt64(lengthValue);
+        return ptr->SendRequest(SET_FD_SOURCE, data, reply, option);
+    } else {
+        const std::string path = "/data/test/media/H264_AAC.mp4";
+        fdValue = open(path.c_str(), O_RDONLY);
+        offsetValue = 0;
+        if (fdValue < 0) {
+            std::cout << "Open file failed" << std::endl;
+            (void)close(fdValue);
+            return -1;
+        }
+
+        struct stat64 buffer;
+        if (fstat64(fdValue, &buffer) != 0) {
+            std::cout << "Get file state failed" << std::endl;
+            (void)close(fdValue);
+            return -1;
+        }
+        lengthValue = static_cast<int64_t>(buffer.st_size);
+        (void)data.WriteFileDescriptor(fdValue);
+        (void)data.WriteInt64(offsetValue);
+        (void)data.WriteInt64(lengthValue);
+        int32_t ret = ptr->SendRequest(SET_FD_SOURCE, data, reply, option);
+        (void)close(fdValue);
+        return ret;
     }
-    return SendFdSourceFromFile(ptr, data, reply, option);
 }
 
 int32_t PlayerServiceProxyFuzzer::AddSubSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData,
@@ -249,9 +238,7 @@ int32_t PlayerServiceProxyFuzzer::AddSubSourceStatic(PlayerServiceProxyFuzzer* p
 int32_t PlayerServiceProxyFuzzer::AddSubFdSourceStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData,
     size_t size, bool isFuzz)
 {
-    if (inputData == nullptr || size < sizeof(int64_t)) {
-        return 0;
-    }
+    (void)size;
     (void)isFuzz;
     MessageParcel data;
     MessageParcel reply;
@@ -265,8 +252,7 @@ int32_t PlayerServiceProxyFuzzer::AddSubFdSourceStatic(PlayerServiceProxyFuzzer*
 
     int32_t fdValue = *reinterpret_cast<int32_t *>(inputData);
     int64_t lengthValue = *reinterpret_cast<int64_t *>(inputData);
-    int64_t divisor = *reinterpret_cast<int64_t *>(inputData);
-    int64_t offsetValue = (divisor != 0) ? (*reinterpret_cast<uint32_t *>(inputData) % divisor) : 0;
+    int64_t offsetValue = *reinterpret_cast<uint32_t *>(inputData) % *reinterpret_cast<int64_t *>(inputData);
     (void)data.WriteFileDescriptor(fdValue);
     (void)data.WriteInt64(offsetValue);
     (void)data.WriteInt64(lengthValue);
@@ -402,9 +388,7 @@ int32_t PlayerServiceProxyFuzzer::ReleaseStatic(PlayerServiceProxyFuzzer* ptr, u
 int32_t PlayerServiceProxyFuzzer::SetVolumeStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size,
     bool isFuzz)
 {
-    if (inputData == nullptr || size < sizeof(float)) {
-        return 0;
-    }
+    (void)size;
     (void)isFuzz;
     MessageParcel data;
     MessageParcel reply;
@@ -416,17 +400,15 @@ int32_t PlayerServiceProxyFuzzer::SetVolumeStatic(PlayerServiceProxyFuzzer* ptr,
         return false;
     }
 
-    (void)data.WriteFloat(*reinterpret_cast<float *>(inputData));
-    (void)data.WriteFloat(*reinterpret_cast<float *>(inputData));
+    (void)data.WriteFloat(*reinterpret_cast<int32_t *>(inputData));
+    (void)data.WriteFloat(*reinterpret_cast<int32_t *>(inputData));
     return ptr->SendRequest(SET_VOLUME, data, reply, option);
 }
 
 int32_t PlayerServiceProxyFuzzer::SeekStatic(PlayerServiceProxyFuzzer* ptr, uint8_t *inputData, size_t size,
     bool isFuzz)
 {
-    if (inputData == nullptr || size < sizeof(int32_t)) {
-        return 0;
-    }
+    (void)size;
     (void)isFuzz;
     MessageParcel data;
     MessageParcel reply;

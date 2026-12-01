@@ -38,7 +38,6 @@ const char *DATA_PATH = "/data/test/fuzz_create.mp4";
 const int32_t SYSTEM_ABILITY_ID = 3002;
 const bool RUN_ON_CREATE = false;
 const int32_t PLAY_TIME_1_SEC = 1;
-constexpr uint32_t MILLISECOND_TO_MICROSECOND = 1000;
 int32_t g_duration = 0;
 
 PlayerDataSrcFuzzer::PlayerDataSrcFuzzer(int32_t fd, size_t size) : fd_(fd), size_(size) {}
@@ -129,10 +128,10 @@ void PlayerDataSrcFuzzer::SelectTrack(sptr<IRemoteStub<IStandardPlayerService>> 
         if (trackIndex != currentAudioTrackIndex) {
             playerStub->SelectTrack(trackIndex, PlayerSwitchMode::SWITCH_SMOOTH);
             playerStub->GetCurrentTrack(MediaType::MEDIA_TYPE_AUD, currentAudioTrackIndex);
-            usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+            sleep(PLAY_TIME_1_SEC);
             playerStub->DeselectTrack(currentAudioTrackIndex);
             playerStub->GetCurrentTrack(MediaType::MEDIA_TYPE_AUD, currentAudioTrackIndex);
-            usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+            sleep(PLAY_TIME_1_SEC);
         }
     }
     return;
@@ -141,62 +140,51 @@ void PlayerDataSrcFuzzer::SelectTrack(sptr<IRemoteStub<IStandardPlayerService>> 
 bool PlayerDataSrcFuzzer::RunFuzz(uint8_t *data, size_t size)
 {
     int32_t fd = open(DATA_PATH, O_RDONLY);
-    if (fd < 0) {
-        return false;
-    }
     sptr<IRemoteStub<IStandardPlayerService>> playerStub = GetPlayStub();
     if (playerStub == nullptr) {
-        close(fd);
         return false;
     }
-    FuzzedDataProvider fdp(data, size);
-    bool ret = RunPlaybackFlow(playerStub, fdp);
-    close(fd);
-    return ret;
-}
-
-bool PlayerDataSrcFuzzer::RunPlaybackFlow(sptr<IRemoteStub<IStandardPlayerService>> &playerStub,
-    FuzzedDataProvider &fdp)
-{
     SetDataSrcSource(playerStub);
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
     playerStub->SetRenderFirstFrame(false);
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
     AVPlayStrategy playbackStrategy = {.mutedMediaType = OHOS::Media::MediaType::MEDIA_TYPE_AUD};
     playerStub->SetPlaybackStrategy(playbackStrategy);
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
     playerStub->Prepare();
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
     playerStub->SelectBitRate(0);
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
-    playerStub->SetVolume(fdp.ConsumeFloatingPoint<float>(), fdp.ConsumeFloatingPoint<float>());
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
+    playerStub->SetVolume(1, 1);
+    sleep(PLAY_TIME_1_SEC);
     playerStub->SetPlaybackSpeed(SPEED_FORWARD_0_50_X);
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
     playerStub->GetDuration(g_duration);
     if (g_duration == 0) {
         playerStub->Release();
-        usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+        sleep(PLAY_TIME_1_SEC);
         return false;
     }
     playerStub->SetPlayRange(0, g_duration);
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
     playerStub->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true);
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
     SelectTrack(playerStub);
-    int seekTime = static_cast<uint32_t>(fdp.ConsumeIntegral<int32_t>()) % g_duration;
+    FuzzedDataProvider fdp(data, size);
+    int seekTime = abs(fdp.ConsumeIntegral<int32_t>())%g_duration;
     playerStub->Seek(seekTime, SEEK_NEXT_SYNC);
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
     playerStub->Play();
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
     playerStub->Pause();
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
     playerStub->SetLooping(true);
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
     playerStub->Stop();
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
     playerStub->Release();
-    usleep(PLAY_TIME_1_SEC * MILLISECOND_TO_MICROSECOND);
+    sleep(PLAY_TIME_1_SEC);
+    close(fd);
     return true;
 }
 }

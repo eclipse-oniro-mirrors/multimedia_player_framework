@@ -29,7 +29,6 @@
 #include "player.h"
 #include <sys/stat.h>
 #include "media_data_source_stub.h"
-#include "fuzzer/FuzzedDataProvider.h"
 
 
 namespace OHOS {
@@ -39,7 +38,6 @@ public:
     PlayerDataSrcFuzzer(int32_t fd, size_t size);
     ~PlayerDataSrcFuzzer();
     bool RunFuzz(uint8_t *data, size_t size);
-    bool RunPlaybackFlow(sptr<IRemoteStub<IStandardPlayerService>> &playerStub, FuzzedDataProvider &fdp);
     int32_t ReadAt(int64_t pos, uint32_t length, const std::shared_ptr<AVSharedMemory> &mem) override;
     int32_t ReadAt(uint32_t length, const std::shared_ptr<AVSharedMemory> &mem) override;
     int32_t ReadAt(const std::shared_ptr<AVSharedMemory> &mem, uint32_t length, int64_t pos) override;

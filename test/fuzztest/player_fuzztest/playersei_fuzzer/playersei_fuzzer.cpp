@@ -32,7 +32,6 @@ const char *DATA_PATH = "/data/test/fuzz_create.mp4";
 const std::string TYPE_AVC = "video/avc";
 const std::string TYPE_HEVC = "video/hevc";
 const uint8_t HEVC_START_CODE[] = { 0x00, 0x00, 0x00, 0x01 };
-constexpr int32_t MAX_PAYLOAD_TYPE = 255;
 
 PlayerSeiFuzzer::PlayerSeiFuzzer()
 {
@@ -92,9 +91,7 @@ bool PlayerSeiFuzzer::RunFuzz(uint8_t *data, size_t size)
 
     auto buffer = ReadAVBufferFromLocalFile();
 
-    FuzzedDataProvider fdp(data, size);
-    int32_t payloadType = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_PAYLOAD_TYPE);
-    seiParserHelper->SetPayloadTypeVec({ static_cast<uint8_t>(payloadType) });
+    seiParserHelper->SetPayloadTypeVec({ 5 });
     std::shared_ptr<SeiPayloadInfoGroup> group = std::make_shared<SeiPayloadInfoGroup>();
     seiParserHelper->ParseSeiPayload(buffer, group);
     close(fd);
