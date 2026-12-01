@@ -30,6 +30,17 @@ using namespace OHOS;
 using namespace Media;
 
 std::shared_ptr<RecorderServer> recoderServer = nullptr;
+namespace {
+int32_t g_videoSourceId = -1;
+ 
+int32_t ConsumeSourceId(FuzzedDataProvider &provider)
+{
+    if (g_videoSourceId >= 0 && provider.ConsumeBool()) {
+        return g_videoSourceId;
+    }
+    return provider.ConsumeIntegral<int32_t>();
+}
+}
 enum RecorderServiceMsg {
     SET_ORIENTATION_HINT = 1,
     SET_VIDEO_ENCODER = 2,
@@ -60,6 +71,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
         recoderServer = std::static_pointer_cast<RecorderServer>(tempServer);
         int32_t sourceId = 256;
         recoderServer->SetVideoSource(VideoSourceType::VIDEO_SOURCE_SURFACE_YUV, sourceId);
+        g_videoSourceId = sourceId;
         recoderServer->SetOutputFormat(OutputFormatType::FORMAT_MPEG_4);
     }
     return 0;
@@ -77,24 +89,24 @@ int FuzzRecorderConconcurrentTestOne(FuzzedDataProvider& provider, int code)
             break;
         }
         case SET_VIDEO_ENCODER: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetVideoEncoder(sourceId,
                 static_cast<VideoCodecFormat>(provider.ConsumeIntegral<uint8_t>()));
             break;
         }
         case SET_VIDEO_SIZE: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetVideoSize(sourceId, provider.ConsumeIntegral<int32_t>(),
                 provider.ConsumeIntegral<int32_t>());
             break;
         }
         case SET_VIDEO_FRAME_RATE: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetVideoFrameRate(sourceId, provider.ConsumeIntegral<int32_t>());
             break;
         }
         case SET_VIDEO_ENCODING_BIT_RATE: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetVideoEncodingBitRate(sourceId, provider.ConsumeIntegral<int32_t>());
             break;
         }
@@ -111,27 +123,27 @@ int FuzzRecorderConconcurrentTestTwo(FuzzedDataProvider& provider, int code)
     }
     switch (code) {
         case SET_AUDIO_ENCODING_BIT_RATE: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetAudioEncodingBitRate(sourceId, provider.ConsumeIntegral<int32_t>());
             break;
         }
         case SET_VIDEO_IS_HDR: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetVideoIsHdr(sourceId, provider.ConsumeBool());
             break;
         }
         case SET_VIDEO_ENABLE_TEMPORAL_SCALE: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetVideoEnableTemporalScale(sourceId, provider.ConsumeBool());
             break;
         }
         case SET_VIDEO_ENABLE_STABLE_QUALITY_MODE: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetVideoEnableStableQualityMode(sourceId, provider.ConsumeBool());
             break;
         }
         case SET_VIDEO_ENABLE_B_FRAME: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetVideoEnableBFrame(sourceId, provider.ConsumeBool());
             break;
         }
@@ -148,25 +160,25 @@ int FuzzRecorderConconcurrentTestThree(FuzzedDataProvider& provider, int code)
     }
     switch (code) {
         case SET_META_MIME_TYPE: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             std::string type = provider.ConsumeRandomLengthString(64);
             recoderServer->SetMetaMimeType(sourceId, type);
             break;
         }
         case SET_META_TIMED_KEY: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             std::string timedKey = provider.ConsumeRandomLengthString(64);
             recoderServer->SetMetaTimedKey(sourceId, timedKey);
             break;
         }
         case SET_CAPTURE_RATE: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             double fps = provider.ConsumeFloatingPoint<double>();
             recoderServer->SetCaptureRate(sourceId, fps);
             break;
         }
         case SET_AUDIO_ENCODER: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetAudioEncoder(sourceId,
                 static_cast<AudioCodecFormat>(provider.ConsumeIntegral<uint8_t>()));
             break;
@@ -184,12 +196,12 @@ int FuzzRecorderConconcurrentTestFour(FuzzedDataProvider& provider, int code)
     }
     switch (code) {
         case SET_AUDIO_SAMPLE_RATE: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetAudioSampleRate(sourceId, provider.ConsumeIntegral<int32_t>());
             break;
         }
         case SET_AUDIO_CHANNELS: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetAudioChannels(sourceId, provider.ConsumeIntegral<int32_t>());
             break;
         }
@@ -210,7 +222,7 @@ int FuzzRecorderConconcurrentTestFour(FuzzedDataProvider& provider, int code)
             break;
         }
         case SET_AUDIO_AACPROFILE: {
-            int32_t sourceId = provider.ConsumeIntegral<int32_t>();
+            int32_t sourceId = ConsumeSourceId(provider);
             recoderServer->SetAudioAacProfile(sourceId,
                 static_cast<AacProfile>(provider.ConsumeIntegral<uint8_t>()));
             break;
