@@ -119,7 +119,7 @@ bool ScreenCaptureFileFormatFileNdkFuzzer::FuzzScreenCaptureFileFormatFileNdk(ui
         MEDIA_LOGI("FuzzTest ScreenCaptureFileFormatFileNdkFuzzer open output file failed");
         OH_AVScreenCapture_Release(screenCapture);
         return false;
-    }    
+    }
     std::string fileUrl = "fd://" + to_string(outputFd);
     recorderInfo.url = const_cast<char *>(fileUrl.c_str());
     recorderInfo.fileFormat = fileformat[randomNum];
