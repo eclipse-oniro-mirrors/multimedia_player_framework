@@ -104,6 +104,10 @@ bool ScreenCaptureVideoBitrateFileNdkFuzzer::FuzzScreenCaptureVideoBitrateFileNd
     const std::string screenCaptureRoot = "/data/test/media/";
     int32_t outputFd = open((screenCaptureRoot + "screen_capture_fuzz_ndk_videobitrate_file_01.mp4").c_str(),
         O_RDWR | O_CREAT, 0777);
+    if (outputFd < 0) {
+        OH_AVScreenCapture_Release(screenCapture);
+        return false;
+    }
     std::string fileUrl = "fd://" + to_string(outputFd);
     recorderInfo.url = const_cast<char *>(fileUrl.c_str());
     recorderInfo.fileFormat = OH_ContainerFormatType::CFT_MPEG_4;
@@ -115,6 +119,7 @@ bool ScreenCaptureVideoBitrateFileNdkFuzzer::FuzzScreenCaptureVideoBitrateFileNd
     usleep(recorderTime);
     OH_AVScreenCapture_StopScreenCapture(screenCapture);
     OH_AVScreenCapture_Release(screenCapture);
+    close(outputFd);
     return true;
 }
 } // namespace Media
@@ -137,7 +142,9 @@ bool FuzzTestScreenCaptureVideoBitrateFileNdk(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     MEDIA_LOGI("FuzzTest ScreenCaptureVideoBitrateFileNdkFuzzer start");
-    MEDIA_LOGI("FuzzTest ScreenCaptureVideoBitrateFileNdkFuzzer data: %{public}d ", *data);
+    if (size > 0) {
+        MEDIA_LOGI("FuzzTest ScreenCaptureVideoBitrateFileNdkFuzzer data: %{public}d ", *data);
+    }
     /* Run your code on data */
     OHOS::FuzzTestScreenCaptureVideoBitrateFileNdk(data, size);
     MEDIA_LOGI("FuzzTest ScreenCaptureVideoBitrateFileNdkFuzzer end");

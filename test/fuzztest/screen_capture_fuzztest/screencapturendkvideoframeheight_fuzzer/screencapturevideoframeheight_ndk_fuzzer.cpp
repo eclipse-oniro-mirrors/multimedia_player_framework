@@ -76,10 +76,10 @@ bool ScreenCaptureVideoFrameHeightNdkFuzzer::FuzzScreenCaptureVideoFrameHeightNd
 
     OH_AVScreenCaptureConfig config;
     SetConfig(config);
-    config.videoInfo.videoCapInfo.videoFrameHeight = fdp.ConsumeIntegral<uint32_t>();
+    config.videoInfo.videoCapInfo.videoFrameHeight = fdp.ConsumeIntegral<int32_t>();
 
-    OH_AVScreenCapture_SetMicrophoneEnabled(screenCapture, true);
-    OH_AVScreenCapture_SetCanvasRotation(screenCapture, true);
+    OH_AVScreenCapture_SetMicrophoneEnabled(screenCapture, fdp.ConsumeBool());
+    OH_AVScreenCapture_SetCanvasRotation(screenCapture, fdp.ConsumeBool());
     OH_AVScreenCaptureCallback callback;
     callback.onError = TestScreenCaptureNdkCallback::OnError;
     callback.onAudioBufferAvailable = TestScreenCaptureNdkCallback::OnAudioBufferAvailable;

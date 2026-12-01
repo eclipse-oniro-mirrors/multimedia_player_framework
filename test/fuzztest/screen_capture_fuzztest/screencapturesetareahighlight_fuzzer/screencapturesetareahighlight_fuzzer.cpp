@@ -71,6 +71,41 @@ constexpr uint32_t MAX_LINE_COLOR_RGB = 0x00ffffff;
 constexpr uint32_t MIN_LINE_COLOR_ARGB = 0xff000000;
 const uint32_t MAX_LINE_THICKNESS = 8;
 const uint32_t MIN_LINE_THICKNESS = 1;
+constexpr uint32_t PICKER_MODE_LIST = 7;
+constexpr uint32_t MAX_EXCLUDED_WINDOW_COUNT = 8;
+
+bool ScreenCaptureSetAreaHighlightFuzzer::ApplyHighlightPickerConfig(AVScreenCaptureConfig &config)
+{
+    AVScreenCaptureHighlightConfig highlightConfig;
+    constexpr uint32_t highlightModeList = 2;
+    const ScreenCaptureHighlightMode highlightMode[highlightModeList] {
+        ScreenCaptureHighlightMode::HIGHLIGHT_MODE_CLOSED,
+        ScreenCaptureHighlightMode::HIGHLIGHT_MODE_CORNER_WRAP
+    };
+    highlightConfig.mode = highlightMode[GetData<uint32_t>() % highlightModeList];
+    highlightConfig.lineThickness = GetData<uint32_t>() % MAX_LINE_THICKNESS + MIN_LINE_THICKNESS;
+    uint32_t lineColor = GetData<uint32_t>();
+    if (lineColor > MAX_LINE_COLOR_RGB  && lineColor < MIN_LINE_COLOR_ARGB) {
+        return false;
+    }
+    highlightConfig.lineColor = lineColor;
+
+    std::shared_ptr<TestScreenCaptureCallbackTest> callbackobj
+        = std::make_shared<TestScreenCaptureCallbackTest>();
+    TestScreenCapture::SetMicrophoneEnabled(GetData<bool>());
+    TestScreenCapture::SetScreenCaptureCallback(callbackobj);
+    TestScreenCapture::Init(config);
+    TestScreenCapture::SetCaptureAreaHighlight(highlightConfig);
+
+    TestScreenCapture::SetPickerMode(static_cast<PickerMode>(GetData<uint32_t>() % PICKER_MODE_LIST));
+    std::vector<int32_t> excludedWindows;
+    uint32_t windowCount = GetData<uint32_t>() % MAX_EXCLUDED_WINDOW_COUNT + 1;
+    for (uint32_t i = 0; i < windowCount; i++) {
+        excludedWindows.push_back(GetData<int32_t>());
+    }
+    TestScreenCapture::ExcludePickerWindows(excludedWindows);
+    return true;
+}
 
 bool ScreenCaptureSetAreaHighlightFuzzer::FuzzScreenCaptureSetAreahighlight(uint8_t *data, size_t size)
 {
@@ -85,26 +120,7 @@ bool ScreenCaptureSetAreaHighlightFuzzer::FuzzScreenCaptureSetAreahighlight(uint
 
     AVScreenCaptureConfig config;
     SetConfig(config);
-    AVScreenCaptureHighlightConfig highlightConfig;
-    highlightConfig.mode = ScreenCaptureHighlightMode::HIGHLIGHT_MODE_CLOSED;
-    highlightConfig.lineThickness = GetData<uint32_t>() % MAX_LINE_THICKNESS + MIN_LINE_THICKNESS;
-    uint32_t lineColor = GetData<uint32_t>();
-    if (lineColor > MAX_LINE_COLOR_RGB  && lineColor < MIN_LINE_COLOR_ARGB) {
-        return false;
-    }
-    highlightConfig.lineColor = lineColor;
-
-    TestScreenCapture::SetCaptureAreaHighlight(highlightConfig);
-
-    std::shared_ptr<TestScreenCaptureCallbackTest> callbackobj
-        = std::make_shared<TestScreenCaptureCallbackTest>();
-    TestScreenCapture::SetMicrophoneEnabled(true);
-    TestScreenCapture::SetScreenCaptureCallback(callbackobj);
-    TestScreenCapture::Init(config);
-
-    TestScreenCapture::SetPickerMode(PickerMode::WINDOW_ONLY);
-    std::vector<int32_t> excludedWindows = {101, 102, 103};
-    TestScreenCapture::ExcludePickerWindows(excludedWindows);
+    RETURN_IF(ApplyHighlightPickerConfig(config), false);
 
     TestScreenCapture::StartScreenCapture();
     TestScreenCapture::PresentPicker();

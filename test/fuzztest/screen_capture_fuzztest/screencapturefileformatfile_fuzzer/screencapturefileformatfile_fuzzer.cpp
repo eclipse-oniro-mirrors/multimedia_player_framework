@@ -101,10 +101,21 @@ bool ScreenCaptureFileFormatFileFuzzer::FuzzScreenCaptureFileFormatFile(uint8_t 
     uint32_t randomNum = fdp.ConsumeIntegralInRange<uint32_t>(0, fileformatList - 1);
     MEDIA_LOGI("FuzzTest ScreenCaptureFileFormatFileFuzzer randomNum: %{public}u ", randomNum);
 
+    constexpr int32_t dataTypeList = 3;
+    const DataType dataType_[dataTypeList] {
+        ORIGINAL_STREAM,
+        ENCODED_STREAM,
+        CAPTURE_FILE
+    };
+    config.dataType = dataType_[fdp.ConsumeIntegralInRange<uint32_t>(0, dataTypeList - 1)];
+
     RecorderInfo recorderInfo;
     const std::string screenCaptureRoot = "/data/test/media/";
     int32_t outputFd = open((screenCaptureRoot + "screen_capture_fuzz_fileformat_file_01.mp4").c_str(),
         O_RDWR | O_CREAT, 0777);
+    if (outputFd < 0) {
+        return false;
+    }
     recorderInfo.url = "fd://" + to_string(outputFd);
     if (randomNum == 0) {
         recorderInfo.fileFormat = "m4a";

@@ -79,12 +79,12 @@ bool ScreenCaptureVideoFrameWidthFuzzer::FuzzScreenCaptureVideoFrameWidth(uint8_
     SetConfig(config);
     
     FuzzedDataProvider fdp(data, size);
-    config.videoInfo.videoCapInfo.videoFrameWidth = fdp.ConsumeIntegral<uint32_t>();
+    config.videoInfo.videoCapInfo.videoFrameWidth = fdp.ConsumeIntegral<int32_t>();
 
     std::shared_ptr<TestScreenCaptureCallbackTest> callbackobj
         = std::make_shared<TestScreenCaptureCallbackTest>();
-    TestScreenCapture::SetMicrophoneEnabled(true);
-    TestScreenCapture::SetCanvasRotation(true);
+    TestScreenCapture::SetMicrophoneEnabled(fdp.ConsumeBool());
+    TestScreenCapture::SetCanvasRotation(fdp.ConsumeBool());
     TestScreenCapture::SetScreenCaptureCallback(callbackobj);
     TestScreenCapture::Init(config);
     TestScreenCapture::StartScreenCapture();

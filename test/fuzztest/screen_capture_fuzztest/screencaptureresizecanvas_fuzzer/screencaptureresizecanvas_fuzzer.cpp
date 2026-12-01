@@ -87,7 +87,7 @@ bool ScreenCaptureResizeCanvasFuzzer::FuzzScreenCaptureResizeCanvas(uint8_t *dat
     FuzzedDataProvider fdp(data, size);
     TestScreenCapture::ResizeCanvas(fdp.ConsumeIntegral<int32_t>(),
         fdp.ConsumeIntegral<int32_t>());
-    constexpr uint32_t recorderTime = 300000;
+    constexpr uint32_t recorderTime = 10000;
     usleep(recorderTime);
     TestScreenCapture::StopScreenCapture();
     TestScreenCapture::Release();

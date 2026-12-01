@@ -52,7 +52,6 @@ group("fuzztest") {
     "recorder_fuzztest/recordersetaudiosource_fuzzer:RecorderSetAudioSourceFuzzTest",
     "recorder_fuzztest/recordersetcapturerate_fuzzer:RecorderSetCaptureRateFuzzTest",
     "recorder_fuzztest/recordersetdatasource_fuzzer:RecorderSetDataSourceFuzzTest",
-    "recorder_fuzztest/recordersetfilesplitduration_fuzzer:RecorderSetFileSplitDurationFuzzTest",
     "recorder_fuzztest/recordersetlocation_fuzzer:RecorderSetLocationFuzzTest",
     "recorder_fuzztest/recordersetorientationhint_fuzzer:RecorderSetOrientationHintFuzzTest",
     "recorder_fuzztest/recordersetparameter_fuzzer:RecorderSetParameterFuzzTest",

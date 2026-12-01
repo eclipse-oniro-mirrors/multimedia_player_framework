@@ -79,6 +79,19 @@ bool ScreenCaptureShowCursorFuzzer::FuzzScreenCaptureShowCursor(uint8_t *data, s
     SetConfig(config);
 
     FuzzedDataProvider fdp(data, size);
+    constexpr int32_t captureModeList = 2;
+    const CaptureMode captureMode[captureModeList] {
+        CAPTURE_HOME_SCREEN,
+        CAPTURE_SPECIFIED_SCREEN
+    };
+    constexpr int32_t dataTypeList = 3;
+    const DataType dataType_[dataTypeList] {
+        ORIGINAL_STREAM,
+        ENCODED_STREAM,
+        CAPTURE_FILE
+    };
+    config.captureMode = captureMode[fdp.ConsumeIntegralInRange<uint32_t>(0, captureModeList - 1)];
+    config.dataType = dataType_[fdp.ConsumeIntegralInRange<uint32_t>(0, dataTypeList - 1)];
     std::shared_ptr<TestScreenCaptureCallbackTest> callbackobj
         = std::make_shared<TestScreenCaptureCallbackTest>();
     TestScreenCapture::ShowCursor(fdp.ConsumeBool());
