@@ -2546,6 +2546,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, Server_NotifyWindowVisible_InvalidMiss
     EXPECT_EQ(screenCaptureServer_->curWindowEvent_.load(), before);
 }
 
+#ifdef SCREEN_CAPTURE_SUPPORT_POWER
 /**
  * @tc.name: PostStartScreenCapture_ThermalListener_001
  * @tc.desc: HDR capture enabled, PostStartScreenCapture registers the thermal observer (LF_THERMAL)
@@ -2557,11 +2558,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCapture_ThermalListener
     screenCaptureServer_->captureConfig_ = config_;
     screenCaptureServer_->captureConfig_.strategy.enableHDRCapture = true;
     screenCaptureServer_->PostStartScreenCapture(MSERR_OK);
-#ifdef SCREEN_CAPTURE_SUPPORT_POWER
     EXPECT_NE(screenCaptureServer_->listenerManager_->thermalObserverCallback_, nullptr);
-#else
+    EXPECT_EQ(screenCaptureServer_->listenerManager_->UnregisterThermalObserver(), MSERR_OK);
     EXPECT_EQ(screenCaptureServer_->listenerManager_->thermalObserverCallback_, nullptr);
-#endif
 }
 
 /**
@@ -2574,13 +2573,11 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCapture_ThermalListener
     SetValidConfig();
     screenCaptureServer_->captureConfig_ = config_;
     screenCaptureServer_->captureConfig_.strategy.enableHDRCapture = false;
-    screenCaptureServer_->captureConfig_.strategy.enableAEC = true;
+    screenCaptureServer_->isAecSupported_ = true;
     screenCaptureServer_->PostStartScreenCapture(MSERR_OK);
-#ifdef SCREEN_CAPTURE_SUPPORT_POWER
     EXPECT_NE(screenCaptureServer_->listenerManager_->thermalObserverCallback_, nullptr);
-#else
+    EXPECT_EQ(screenCaptureServer_->listenerManager_->UnregisterThermalObserver(), MSERR_OK);
     EXPECT_EQ(screenCaptureServer_->listenerManager_->thermalObserverCallback_, nullptr);
-#endif
 }
 
 /**
@@ -2593,9 +2590,10 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCapture_ThermalListener
     SetValidConfig();
     screenCaptureServer_->captureConfig_ = config_;
     screenCaptureServer_->captureConfig_.strategy.enableHDRCapture = false;
-    screenCaptureServer_->captureConfig_.strategy.enableAEC = false;
+    screenCaptureServer_->isAecSupported_ = false;
     screenCaptureServer_->PostStartScreenCapture(MSERR_OK);
     EXPECT_EQ(screenCaptureServer_->listenerManager_->thermalObserverCallback_, nullptr);
 }
+#endif
 } // namespace Media
 } // namespace OHOS
