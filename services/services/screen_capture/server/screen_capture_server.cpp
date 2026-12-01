@@ -1519,6 +1519,11 @@ void ScreenCaptureServer::PostStartScreenCapture(int32_t ret)
             listenerFlags |= LF_WIN_LIFECYCLE | LF_WIN_INFO | LF_RECORD_DISP;
         }
     }
+    #ifdef SCREEN_CAPTURE_SUPPORT_POWER
+        if (captureConfig_.strategy.enableHDRCapture || captureConfig_.strategy.enableAEC) {
+            listenerFlags |= LF_THERMAL;
+        }
+    #endif
     auto regRet = listenerManager_->RegisterListeners(listenerFlags,
         {.windowIdList = {interestWindowId_}, .appUserId = appUserId_.load()});
     CHECK_AND_RETURN_LOG(regRet == MSERR_OK, "PostStartScreenCapture RegisterListeners failed");
