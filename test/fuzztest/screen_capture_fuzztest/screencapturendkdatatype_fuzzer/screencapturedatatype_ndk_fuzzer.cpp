@@ -96,24 +96,23 @@ void ScreenCaptureDataTypeNdkFuzzer::ApplyDataTypeConfig(
     };
     int32_t datatypesubscript = fdp.ConsumeIntegralInRange<int32_t>(0, dataTypeList - 1);
     MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeNdkFuzzer datatypesubscript: %{public}d ", datatypesubscript);
+    config.dataType = dataType_[datatypesubscript];
 
-    OH_RecorderInfo recorderInfo;
-    const std::string screenCaptureRoot = "/data/test/media/";
-    int32_t outputFd = open((screenCaptureRoot + "screen_capture_fuzz_datatype_file_01.mp4").c_str(),
-        O_RDWR | O_CREAT, 0777);
-    if (outputFd < 0) {
+    if (datatypesubscript != dataTypeCaptureFile) {
         return;
     }
-    std::string fileUrl = "fd://" + to_string(outputFd);
-    recorderInfo.url = const_cast<char *>(fileUrl.c_str());
-    recorderInfo.fileFormat = OH_ContainerFormatType::CFT_MPEG_4;
-
-    if (datatypesubscript == dataTypeCaptureFile) {
-        config.dataType = dataType_[datatypesubscript];
-        config.recorderInfo = recorderInfo;
-    } else {
-        config.dataType = dataType_[datatypesubscript];
+    const std::string screenCaptureRoot = "/data/test/media/";
+    outputFd_ = open((screenCaptureRoot + "screen_capture_fuzz_datatype_file_01.mp4").c_str(),
+        O_RDWR | O_CREAT, 0777);
+    if (outputFd_ < 0) {
+        MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeNdkFuzzer open output file failed");
+        return;
     }
+    fileUrl_ = "fd://" + to_string(outputFd_);
+    OH_RecorderInfo recorderInfo;
+    recorderInfo.url = const_cast<char *>(fileUrl_.c_str());
+    recorderInfo.fileFormat = OH_ContainerFormatType::CFT_MPEG_4;
+    config.recorderInfo = recorderInfo;
 }
 
 void ScreenCaptureDataTypeNdkFuzzer::RunCaptureSession(OH_AVScreenCaptureConfig &config)
@@ -131,6 +130,10 @@ void ScreenCaptureDataTypeNdkFuzzer::RunCaptureSession(OH_AVScreenCaptureConfig 
     usleep(recorderTime);
     OH_AVScreenCapture_StopScreenCapture(screenCapture);
     OH_AVScreenCapture_Release(screenCapture);
+    if (outputFd_ >= 0) {
+        close(outputFd_);
+        outputFd_ = -1;
+    }
 }
 
 bool ScreenCaptureDataTypeNdkFuzzer::FuzzScreenCaptureDataTypeNdk(uint8_t *data, size_t size)

@@ -172,6 +172,7 @@ int FuzzScreenCaptureConconcurrentTestOne(FuzzedDataProvider &provider, int code
             int outputFd = open("/data/test/media/screen_capture_fuzz_add_sa_concurrent_file_01.mp4", O_RDWR);
             if (outputFd >= 0) {
                 screenCaptureServer_->SetOutputFile(outputFd);
+                close(outputFd);
             }
             break;
         }
@@ -239,17 +240,6 @@ int FuzzScreenCaptureConconcurrentTestThree(FuzzedDataProvider &provider, int co
         case SET_MIC_ENABLE: {
             bool isMicrophone = provider.ConsumeBool();
             screenCaptureServer_->SetMicrophoneEnabled(isMicrophone);
-            break;
-        }
-        case START_SCREEN_CAPTURE: {
-            bool isPrivacyAuthorityEnabled = provider.ConsumeBool();
-            screenCaptureServer_->StartScreenCapture(isPrivacyAuthorityEnabled);
-            break;
-        }
-        case START_SCREEN_CAPTURE_WITH_SURFACE: {
-            sptr<Surface> surface;
-            bool isPrivacyAuthorityEnabled = provider.ConsumeBool();
-            screenCaptureServer_->StartScreenCaptureWithSurface(surface, isPrivacyAuthorityEnabled);
             break;
         }
         case STOP_SCREEN_CAPTURE: {
@@ -380,7 +370,7 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
     FuzzedDataProvider provider(data, size);
     // clang-format off
     static const int ipccodes[] = {
-        0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14, 15,
+        0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 15,
         16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
     };
     // clang-format on

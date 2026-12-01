@@ -115,6 +115,11 @@ bool ScreenCaptureFileFormatFileNdkFuzzer::FuzzScreenCaptureFileFormatFileNdk(ui
     const std::string screenCaptureRoot = "/data/test/media/";
     int32_t outputFd = open((screenCaptureRoot + "screen_capture_fuzz_ndk_fileformat_file_01.mp4").c_str(),
         O_RDWR | O_CREAT, 0777);
+    if (outputFd < 0) {
+        MEDIA_LOGI("FuzzTest ScreenCaptureFileFormatFileNdkFuzzer open output file failed");
+        OH_AVScreenCapture_Release(screenCapture);
+        return false;
+    }    
     std::string fileUrl = "fd://" + to_string(outputFd);
     recorderInfo.url = const_cast<char *>(fileUrl.c_str());
     recorderInfo.fileFormat = fileformat[randomNum];
@@ -126,6 +131,7 @@ bool ScreenCaptureFileFormatFileNdkFuzzer::FuzzScreenCaptureFileFormatFileNdk(ui
     usleep(recorderTime);
     OH_AVScreenCapture_StopScreenCapture(screenCapture);
     OH_AVScreenCapture_Release(screenCapture);
+    close(outputFd);
     return true;
 }
 } // namespace Media

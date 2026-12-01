@@ -108,7 +108,10 @@ void AvScreenCaptureServiceStubFuzzer::FuzzExcludePickerWindowsStub(
     std::vector<int32_t> windowIDs = {101, 102, 103};
     MessageParcel msg;
     msg.WriteInterfaceToken(screencaptureStub->GetDescriptor());
-    msg.WriteInt32Vector(windowIDs);
+    msg.WriteUint64(windowIDs.size());
+    for (const auto &windowID : windowIDs) {
+        msg.WriteInt32(windowID);
+    }
     MessageParcel reply;
     MessageOption option;
     screencaptureStub->OnRemoteRequest(EXCLUDE_PICKER_WINDOWS, msg, reply, option);

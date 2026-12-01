@@ -23,6 +23,7 @@
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <fuzzer/FuzzedDataProvider.h>
 #include "test_ndk_screen_capture.h"
 
@@ -39,6 +40,8 @@ public:
     bool FuzzScreenCaptureDataTypeNdk(uint8_t *data, size_t size);
     OH_AVScreenCapture* screenCapture = nullptr;
     std::shared_ptr<TestScreenCaptureNdkCallback> screenCaptureCb = nullptr;
+    std::string fileUrl_;
+    int32_t outputFd_ = -1;
 };
 } // namespace Media
 bool FuzzTestScreenCaptureDataTypeNdk(uint8_t *data, size_t size);
