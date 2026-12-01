@@ -40,6 +40,8 @@ public:
 
     DISALLOW_COPY_AND_MOVE(PlayerServerState);
 
+    uint64_t uniqueId_ = AllocateUniqueId();
+
 protected:
     virtual void StateEnter() {}
     virtual void StateExit() {}
@@ -50,7 +52,6 @@ protected:
 private:
     __attribute__((visibility("hidden")))
     std::string name_;
-    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class PlayerServerStateMachine {
