@@ -72,7 +72,7 @@ private:
     std::recursive_mutex recMutex_;
     __attribute__((visibility("hidden")))
     std::shared_ptr<PlayerServerState> currState_ = nullptr;
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t instanceId_ = AllocateUniqueId();
 };
 
 class PlayerServer
