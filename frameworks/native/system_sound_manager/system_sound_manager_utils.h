@@ -53,6 +53,8 @@ public:
     static bool IsFileExisting(const std::string &fileUri);
     static std::string GetHapticUriInHapticDir(const std::string &audioUri, const std::string &ringtonePath,
         const std::string &hapticsPath);
+    static std::string GetHapticUriInAudioDir(const std::string &audioUri,
+        const std::string &hapticsPath = "");
     static std::string EncryptUri(const std::string &uri);
 private:
     static std::shared_ptr<DataShare::DataShareHelper> CreateDataShareHelperUri(int32_t systemAbilityId);

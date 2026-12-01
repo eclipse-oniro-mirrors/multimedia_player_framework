@@ -143,21 +143,7 @@ std::string RingtonePlayerImpl::GetHapticUriInHapticDir(const std::string &audio
 
 std::string RingtonePlayerImpl::GetHapticUriInAudioDir(const std::string &audioUri)
 {
-    std::string hapticUri = "";
-    if (audioUri.length() > SystemSoundManagerUtils::AUDIO_FORMAT_STR.length() &&
-        audioUri.rfind(SystemSoundManagerUtils::AUDIO_FORMAT_STR) ==
-        audioUri.length() - SystemSoundManagerUtils::AUDIO_FORMAT_STR.length()) {
-        // the end of audio uri is ".ogg"
-        hapticUri = audioUri;
-        hapticUri.replace(hapticUri.rfind(SystemSoundManagerUtils::AUDIO_FORMAT_STR),
-            SystemSoundManagerUtils::AUDIO_FORMAT_STR.length(), SystemSoundManagerUtils::HAPTIC_FORMAT_STR);
-    }
-
-    if (hapticUri == "" || !SystemSoundManagerUtils::IsFileExisting(hapticUri)) {
-        MEDIA_LOGW("Failed to find the vibration json file for audioUri.");
-    }
-
-    return hapticUri;
+    return SystemSoundManagerUtils::GetHapticUriInAudioDir(audioUri);
 }
 
 bool RingtonePlayerImpl::InitDatabaseTool()

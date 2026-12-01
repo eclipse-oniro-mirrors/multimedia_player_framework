@@ -321,6 +321,27 @@ std::string SystemSoundManagerUtils::GetHapticUriInHapticDir(const std::string &
     return "";
 }
 
+std::string SystemSoundManagerUtils::GetHapticUriInAudioDir(const std::string &audioUri,
+    const std::string &hapticsPath)
+{
+    std::string hapticUri = "";
+    if (audioUri.length() <= AUDIO_FORMAT_STR.length() ||
+        audioUri.rfind(AUDIO_FORMAT_STR) != audioUri.length() - AUDIO_FORMAT_STR.length()) {
+        MEDIA_LOGW("invalid audio uri: %{public}s", audioUri.c_str());
+        return hapticUri;
+    }
+    hapticUri = audioUri;
+    if (!hapticsPath.empty()) {
+        hapticUri.replace(0, hapticUri.rfind("/"), hapticsPath);
+    }
+    hapticUri.replace(hapticUri.rfind(AUDIO_FORMAT_STR), AUDIO_FORMAT_STR.length(), HAPTIC_FORMAT_STR);
+    if (!IsFileExisting(hapticUri)) {
+        MEDIA_LOGW("Failed to find the vibration json file for audioUri.");
+        return "";
+    }
+    return hapticUri;
+}
+
 std::string SystemSoundManagerUtils::EncryptUri(const std::string &uri)
 {
     if (uri.empty()) {
