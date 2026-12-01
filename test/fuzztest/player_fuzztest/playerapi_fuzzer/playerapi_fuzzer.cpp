@@ -211,3 +211,4 @@ extern "C" int LLVMFuzzerTestOneInput(uint8_t* data, size_t size)
     unlink(DATA_PATH);
     return 0;
 }
+
