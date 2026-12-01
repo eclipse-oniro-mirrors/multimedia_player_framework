@@ -98,10 +98,13 @@ sptr<Screen> ScreenManager::GetScreenById(ScreenId screenId)
     return MakeMockScreen(screenId);
 }
 
-ScreenId ScreenManager::CreateVirtualScreen(VirtualScreenOption option)
+ScreenId ScreenManager::CreateVirtualScreen(VirtualScreenOption option, DMError *errorCode)
 {
     if (MockScreenManagerFlowActions::current) {
-        return MockScreenManagerFlowActions::current->CreateVirtualScreen(option);
+        return MockScreenManagerFlowActions::current->CreateVirtualScreen(option, errorCode);
+    }
+    if (errorCode != nullptr) {
+        *errorCode = DMError::DM_OK;
     }
     return static_cast<ScreenId>(1);
 }
@@ -322,7 +325,7 @@ void DisplayManager::DisablePowerOffRenderControl(ScreenId screenId)
 }
 
 DMError DisplayManager::SetVirtualScreenSecurityExemption(ScreenId screenId, uint32_t pid,
-    std::vector<uint64_t> &windowIdList)
+    std::vector<uint64_t> &windowIdList, bool exemptAll)
 {
     if (MockDisplayManagerFlowActions::current) {
         return MockDisplayManagerFlowActions::current->SetVirtualScreenSecurityExemption(screenId, pid, windowIdList);

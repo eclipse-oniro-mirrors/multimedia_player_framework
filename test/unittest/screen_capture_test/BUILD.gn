@@ -13,6 +13,7 @@
 
 import("//build/test.gni")
 import("//foundation/multimedia/player_framework/config.gni")
+import("//foundation/multimedia/player_framework/services/services/screen_capture/screen_capture_common.gni")
 
 screen_capture_support_power = player_framework_support_power_manager
 
@@ -74,6 +75,7 @@ config("screen_capture_test_config") {
     "$MEDIA_PLAYER_ROOT_DIR/services/services/recorder_profiles/ipc",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/recorder_profiles/server",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture/server",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture/client",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture/ipc",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture_monitor/server",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture_monitor/ipc",
@@ -128,6 +130,7 @@ template("ohos_screen_capture_unittest") {
       "./screen_capture_unittest/include",
       "$MEDIA_PLAYER_ROOT_DIR/test/unittest/common/include",
       "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native",
+      "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/capi/screencapture",
     ]
 
     common_external_deps = [
@@ -165,6 +168,10 @@ template("ohos_screen_capture_unittest") {
     if (player_framework_support_screen_capture) {
       sources = invoker.mock_sources + shared_sources
     }
+    
+    if (defined(invoker.extra_defines)) {
+      defines = invoker.extra_defines
+    }
 
     sanitize = {
       cfi = true
@@ -182,6 +189,7 @@ template("ohos_screen_capture_unittest") {
 }
 
 ohos_screen_capture_unittest("screen_capture_native_unit_test") {
+  extra_defines = [ "SCREEN_CAPTURE_NATIVE_UNITTEST" ]
   include_dirs = [ "./native/include" ]
   mock_sources = [
     "native/screen_capture_mock_factory.cpp",
@@ -191,6 +199,7 @@ ohos_screen_capture_unittest("screen_capture_native_unit_test") {
 }
 
 ohos_screen_capture_unittest("screen_capture_capi_unit_test") {
+  extra_defines = [ "SCREEN_CAPTURE_CAPI_UNITTEST" ]
   include_dirs = [
     "./capi/include",
     "$MEDIA_PLAYER_ROOT_DIR/interfaces/kits/c",
@@ -201,6 +210,7 @@ ohos_screen_capture_unittest("screen_capture_capi_unit_test") {
     "capi/src/screen_capture_capi_mock.cpp",
     "capi/src/screen_capture_capi_param_unittest.cpp",
     "capi/src/screen_capture_capi_callback_unittest.cpp",
+    "screen_capture_unittest/src/screen_capture_native_buffer_ref_unittest.cpp",
   ]
   deps = [
     "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native:media_client",
@@ -263,6 +273,7 @@ ohos_unittest("screen_capture_ipc_unit_test") {
     "$MEDIA_PLAYER_ROOT_DIR/services/services/recorder_profiles/ipc",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/recorder_profiles/server",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture/server",
+    "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture/client",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture/ipc",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture/client",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture_monitor/server",
@@ -283,18 +294,21 @@ ohos_unittest("screen_capture_ipc_unit_test") {
 
   if (player_framework_support_screen_capture) {
     sources = [
-      "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture/client/screen_capture_client.cpp",
       "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture/ipc/screen_capture_controller_proxy.cpp",
       "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture/ipc/screen_capture_listener_stub.cpp",
       "$MEDIA_PLAYER_ROOT_DIR/services/services/screen_capture/ipc/screen_capture_ipc.cpp",
       "screen_capture_ipc_test/screen_capture_controller_proxy_unittest.cpp",
       "screen_capture_ipc_test/screen_capture_listener_callback_unittest.cpp",
+      "screen_capture_ipc_test/screen_capture_listener_proxy_unittest.cpp",
       "screen_capture_ipc_test/screen_capture_listener_stub_unittest.cpp",
       "screen_capture_ipc_test/screen_capture_service_stub_unittest.cpp",
       "screen_capture_ipc_test/screen_capture_strategy_parcel_unittest.cpp",
       "screen_capture_ipc_test/screen_capture_client_param_unittest.cpp",
       "screen_capture_ipc_test/screen_capture_client_func_unittest.cpp",
+      "screen_capture_ipc_test/screen_cap_buffer_consumer_listener_unittest.cpp",
+      "screen_capture_ipc_test/screen_capture_local_surface_unittest.cpp",
     ]
+    sources += screen_capture_client_sources
   }
 
   external_deps = [
@@ -322,11 +336,13 @@ ohos_unittest("screen_capture_ipc_unit_test") {
     "googletest:gmock",
     "graphic_2d:librender_service_base",
     "graphic_surface:surface",
+    "graphic_surface:sync_fence",
     "hilog:libhilog",
     "hisysevent:libhisysevent",
     "hitrace:hitrace_meter",
     "i18n:intl_util",
     "ipc:ipc_single",
+    "json:nlohmann_json_static",
     "media_foundation:media_foundation",
     "os_account:os_account_innerkits",
     "qos_manager:qos",

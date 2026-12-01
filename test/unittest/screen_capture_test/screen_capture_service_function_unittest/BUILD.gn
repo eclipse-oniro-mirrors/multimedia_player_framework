@@ -47,6 +47,7 @@ ohos_unittest("screen_capture_server_function_unit_test") {
     sources = [
       "../mock/mock_audio_capturer_create.cpp",
       "../mock/mock_media_utils.cpp",
+      "../mock/mock_os_account_manager.cpp",
       "../mock/mock_screen_capture_service_providers.cpp",
       "../mock/mock_screen_display_manager.cpp",
       "../mock/mock_session_manager_lite_injector.cpp",
@@ -60,7 +61,6 @@ ohos_unittest("screen_capture_server_function_unit_test") {
       "server/src/screen_capture_server_function_unittest_audio_data_source_generic.cpp",
       "server/src/screen_capture_server_function_unittest_server_branch.cpp",
       "server/src/screen_capture_server_function_unittest_buffer.cpp",
-      "server/src/screen_capture_server_function_unittest_buffer_consumer.cpp",
       "server/src/screen_capture_server_function_unittest_callback_proxy.cpp",
       "server/src/screen_capture_server_function_unittest_callbacks.cpp",
       "server/src/screen_capture_server_function_unittest_capability.cpp",
@@ -113,6 +113,7 @@ ohos_unittest("screen_capture_server_function_unit_test") {
     "hitrace:hitrace_meter",
     "i18n:intl_util",
     "ipc:ipc_single",
+    "json:nlohmann_json_static",
     "jsoncpp:jsoncpp",
     "media_foundation:media_foundation",
     "os_account:os_account_innerkits",

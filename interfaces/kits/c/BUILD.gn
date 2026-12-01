@@ -81,7 +81,10 @@ ohos_shared_library("native_avscreen_capture") {
     debug = false
   }
 
-  sources = [ "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/capi/screencapture/native_avscreen_capture.cpp" ]
+  sources = [
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/capi/screencapture/native_avscreen_capture.cpp",
+    "$MEDIA_PLAYER_ROOT_DIR/frameworks/native/capi/screencapture/native_avscreen_capture_callback.cpp",
+  ]
 
   configs = [ ":media_capi_config" ]
 
@@ -333,6 +336,7 @@ ohos_shared_library("avmetadata_extractor") {
     "image_framework:image_native",
     "image_framework:ohimage",
     "image_framework:pixelmap",
+    "json:nlohmann_json_static",
     "napi:ace_napi",
     "ipc:ipc_core",
     "media_foundation:media_foundation",
@@ -405,6 +409,7 @@ ohos_shared_library("avmedia_source") {
     "image_framework:image_native",
     "image_framework:ohimage",
     "image_framework:pixelmap",
+    "json:nlohmann_json_static",
     "napi:ace_napi",
     "ipc:ipc_core",
     "media_foundation:media_foundation",
@@ -471,6 +476,7 @@ ohos_shared_library("avmedia_base") {
     "image_framework:image_native",
     "image_framework:ohimage",
     "image_framework:pixelmap",
+    "json:nlohmann_json_static",
     "napi:ace_napi",
     "ipc:ipc_core",
     "media_foundation:media_foundation",

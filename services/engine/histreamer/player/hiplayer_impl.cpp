@@ -15,10 +15,12 @@
 
 
 #include "player.h"
+#include "transparent_video_layout_mode.h"
 #define HST_LOG_TAG "HiPlayer"
 
 #include "hiplayer_impl.h"
 
+#include <algorithm>
 #include <chrono>
 #include <shared_mutex>
 
@@ -66,6 +68,7 @@ constexpr int32_t NOTIFY_BUFFERING_END_PARAM = 0;
 constexpr int64_t FIRST_FRAME_FRAME_REPORT_DELAY_MS = 50;
 constexpr double PAUSE_LONG_TIME_FACTOR = 5;
 constexpr int64_t DEMUXER_INIT_WARNING_MS = 50;
+constexpr int32_t MAX_TRANS_LAYOUT_MODE = 3;
 static const std::unordered_set<OHOS::AudioStandard::StreamUsage> FOCUS_EVENT_USAGE_SET = {
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_UNKNOWN,
     OHOS::AudioStandard::StreamUsage::STREAM_USAGE_MEDIA,
@@ -577,6 +580,7 @@ bool HiPlayerImpl::ValidateAndInitMediaSource(const std::shared_ptr<AVMediaSourc
         return false;
     }
     enable_ = mediaSource->GetenableOfflineCache();
+    transparentVideoLayoutMode_ = mediaSource->GetTransparentVideoLayoutMode();
     header_ = mediaSource->header;
     playMediaStreamVec_ = mediaSource->GetAVPlayMediaStreamList();
     url_ = playMediaStreamVec_.empty() ? mediaSource->url : playMediaStreamVec_[0].url;
@@ -1078,6 +1082,11 @@ int32_t HiPlayerImpl::Play()
         ret = ((GetPlayRangeStartTime() > PLAY_RANGE_DEFAULT_VALUE) ?
             TransStatus(Seek(GetPlayStartTime(), playRangeSeekMode_, false)) :
             TransStatus(Seek(0, PlayerSeekMode::SEEK_PREVIOUS_SYNC, false)));
+        // New play cycle after completion: reset dedup guard and re-check audio support.
+        if (!audioUnsupportedInPrepare_.load()) {
+            audioMutedReportedInPlayCycle_.store(false);
+        }
+        CheckAudioSupportOnDevice();
         callbackLooper_.StartReportMediaProgress(REPORT_PROGRESS_INTERVAL);
         callbackLooper_.StartCollectMaxAmplitude(SAMPLE_AMPLITUDE_INTERVAL);
     } else if (pipelineStates_ == PlayerStates::PLAYER_PAUSED) {
@@ -1095,16 +1104,31 @@ int32_t HiPlayerImpl::Play()
         }
     }
     StartFlvCheckLiveDelayTime();
+    DoReportTrans(ret);
+    return ret;
+}
+
+void HiPlayerImpl::DoReportTrans(int32_t ret)
+{
     if (ret == MSERR_OK) {
         if (!isInitialPlay_) {
             OnStateChanged(PlayerStateId::PLAYING);
         } else {
-            MEDIA_LOG_D_SHORT("InitialPlay, pending to change state of playing");
+            MEDIA_LOG_I("InitialPlay, pending to change state of playing");
         }
     } else {
         CollectionErrorInfo(ret, "Play failed");
     }
-    return ret;
+    if (ret == MSERR_OK && transparentVideoLayoutModeSet_ && !transparentVideoPlayReported_) {
+        transparentVideoPlayReported_ = true;
+        nlohmann::json layoutModeInfo;
+        layoutModeInfo["transparentVideoLayoutMode"] = transparentVideoLayoutMode_;
+        std::string events = layoutModeInfo.dump();
+        std::string instanceIdStr = std::to_string(instanceId_);
+        OHOS::Media::MediaEvent event;
+        event.MediaKitStatistics("AVPlayer", bundleName_, instanceIdStr,
+            "avplayer play with transparentVideo", events);
+    }
 }
 
 void HiPlayerImpl::DoPausedPlay(int32_t &ret)
@@ -1114,6 +1138,11 @@ void HiPlayerImpl::DoPausedPlay(int32_t &ret)
     }
     callbackLooper_.StartReportMediaProgress(REPORT_PROGRESS_INTERVAL);
     callbackLooper_.StartCollectMaxAmplitude(SAMPLE_AMPLITUDE_INTERVAL);
+    // Reset dedup guard so Resume()->CheckAudioSupportOnDevice() re-notifies if audio is
+    // still unsupported. Skip when Prepare already reported (audioUnsupportedInPrepare_).
+    if (!audioUnsupportedInPrepare_.load()) {
+        audioMutedReportedInPlayCycle_.store(false);
+    }
     ret = TransStatus(Resume());
     return;
 }
@@ -1125,6 +1154,11 @@ int32_t HiPlayerImpl::Pause(bool isSystemOperation)
     FALSE_RETURN_V_MSG_E(pipelineStates_ != PlayerStates::PLAYER_PLAYBACK_COMPLETE,
         TransStatus(Status::OK), "completed not allow pause");
     Status ret = Status::OK;
+    // Reset guard so next Resume() re-notifies if audio is still unsupported.
+    // Skip when Prepare already reported (audioUnsupportedInPrepare_).
+    if (!audioUnsupportedInPrepare_.load()) {
+        audioMutedReportedInPlayCycle_.store(false);
+    }
     CacheBuffer();
     ret = pipeline_->Pause();
     syncManager_->Pause();
@@ -1317,6 +1351,9 @@ int32_t HiPlayerImpl::Stop()
 
     AutoLock lock(handleCompleteMutex_);
     UpdatePlayStatistics();
+    // Reset dedup guards so a fresh Prepare->Play starts clean.
+    audioMutedReportedInPlayCycle_.store(false);
+    audioUnsupportedInPrepare_.store(false);
     callbackLooper_.StopReportMediaProgress();
     StopFlvCheckLiveDelayTime();
     callbackLooper_.StopCollectMaxAmplitude();
@@ -1840,6 +1877,11 @@ Status HiPlayerImpl::HandleSeekClosest(int64_t seekPos, int64_t seekTimeUs)
     }
     seekAgent_ = std::make_shared<SeekAgent>(demuxer_, mediaStartPts_);
     interruptMonitor_->RegisterListener(seekAgent_);
+    if (audioDecoder_ == nullptr && audioSink_ == nullptr &&
+        currentAudioStreamType_ == StreamType::STREAMTYPE_PACKED) {
+        MEDIA_LOG_I("Audio pipeline torn down, SeekAgent will skip audio target wait");
+        seekAgent_->SetAudioMuted(true);
+    }
     FALSE_RETURN_V(!isInterruptNeeded_, Status::OK);
     SetFrameRateForSeekPerformance(FRAME_RATE_FOR_SEEK_PERFORMANCE);
     bool timeout = false;
@@ -3022,6 +3064,18 @@ void HiPlayerImpl::OnEvent(const Event &event)
             HandleErrorEvent(event);
             break;
         }
+        case EventType::EVENT_WARN: {
+            int32_t errorCode = AnyCast<int32_t>(event.param);
+            MEDIA_LOG_I("EVENT_WARN received, errorCode: %{public}d, srcFilter: %{public}s",
+                errorCode, event.srcFilter.c_str());
+            Format format;
+            callbackLooper_.OnInfo(INFO_TYPE_WARN_MSG, errorCode, format);
+            if (errorCode == MSERR_UNSUPPORT_AUD_DEC_TYPE) {
+                audioMutedReportedInPlayCycle_.store(true);
+                audioUnsupportedInPrepare_.store(true);
+            }
+            break;
+        }
         case EventType::EVENT_READY: {
             OnStateChanged(PlayerStateId::READY);
             break;
@@ -3184,6 +3238,10 @@ void HiPlayerImpl::OnEventSub(const Event &event)
             HandleAudioTrackChangeReportEvent(event);
             break;
         }
+        case EventType::EVENT_AUDIO_PREFERRED_OUTPUT_DEVICE_CHANGE: {
+            CheckAudioSupportOnDevice();
+            break;
+        }
         default:
             break;
     }
@@ -3327,6 +3385,24 @@ void HiPlayerImpl::DoSetPlayMediaStream(const std::shared_ptr<MediaSource>& sour
     }
 }
 
+void HiPlayerImpl::DisableMediaTrackByStrategy()
+{
+    MEDIA_LOG_I("HiPlayerImpl::DisableMediaTrackByStrategy");
+    if (disableMedia_ == OHOS::Media::MediaType::MEDIA_TYPE_VID) {
+        MEDIA_LOG_I("HiPlayerImpl::MEDIA_TYPE_VID");
+        demuxer_->DisableMediaTrack(OHOS::Media::Plugins::MediaType::VIDEO);
+    } else if (disableMedia_ == OHOS::Media::MediaType::MEDIA_TYPE_AUD) {
+        MEDIA_LOG_I("HiPlayerImpl::MEDIA_TYPE_AUD");
+        demuxer_->DisableMediaTrack(OHOS::Media::Plugins::MediaType::AUDIO);
+    }
+    if (!seiMessageCbStatus_ && surface_ == nullptr && !isForceLoadVideo_ &&
+        mutedMediaType_ != OHOS::Media::MediaType::MEDIA_TYPE_VID &&
+        disableMedia_ != OHOS::Media::MediaType::MEDIA_TYPE_VID) {
+        MEDIA_LOG_D("HiPlayerImpl::DisableMediaTrack");
+        demuxer_->DisableMediaTrack(OHOS::Media::Plugins::MediaType::VIDEO);
+    }
+}
+
 bool HiPlayerImpl::IsLivingMaxDelayTimeValid()
 {
     if (maxLivingDelayTime_ < 0) {
@@ -3352,11 +3428,7 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     if (!mimeType_.empty()) {
         source->SetMimeType(mimeType_);
     }
-    if (!seiMessageCbStatus_ && surface_ == nullptr && !isForceLoadVideo_ &&
-        mutedMediaType_ != OHOS::Media::MediaType::MEDIA_TYPE_VID) {
-        MEDIA_LOG_D("HiPlayerImpl::DisableMediaTrack");
-        demuxer_->DisableMediaTrack(OHOS::Media::Plugins::MediaType::VIDEO);
-    }
+    DisableMediaTrackByStrategy();
     if (!playMediaStreamVec_.empty()) {
         DoSetPlayMediaStream(source);
     }
@@ -3366,6 +3438,7 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
     MEDIA_LOG_I("SetDataSource cost ms %{public}" PRId64, CALC_EXPR_TIME_MS(ret = demuxer_->SetDataSource(source)));
     demuxer_->SetCallerInfo(instanceId_, bundleName_);
     demuxer_->SetDumpFlag(isDump_);
+    demuxer_->SetDisableMedia(disableMedia_);
     std::shared_ptr<Meta> globalMeta = demuxer_->GetGlobalMetaInfo();
     if (globalMeta != nullptr && globalMeta->GetData(Tag::MEDIA_FILE_TYPE, fileType_)) {
         MEDIA_LOG_D("DoSetSource getFileType: %{public}d", static_cast<int32_t>(fileType_));
@@ -3398,6 +3471,9 @@ Status HiPlayerImpl::Resume()
     if (ret != Status::OK) {
         UpdateStateNoLock(PlayerStates::PLAYER_STATE_ERROR);
     }
+    // Re-check audio support in case device changed while paused. After pipeline_->Resume()
+    // so rebuild sees wasRunning=true, avoiding Start→Pause→Resume triple transition.
+    CheckAudioSupportOnDevice();
     startTime_ = GetCurrentMillisecond();
     return ret;
 }
@@ -4013,30 +4089,48 @@ void HiPlayerImpl::HandleAudioTrackChangeEvent(const Event& event)
         return;
     }
     if (IsAudioMime(mime)) {
+        if (!demuxer_->IsAudioSupportedOnDevice(mime)) {
+            MEDIA_LOG_E("Audio track not supported on current device, mime: %{public}s", mime.c_str());
+            HandleAudioUnsupported();
+            currentAudioTrackId_ = index;
+            NotifyUpdateTrackInfo();
+            return;
+        }
         if (currentAudioTrackId_ < 0) {
             FALSE_RETURN(Status::OK == InitAudioDefaultTrackIndex());
         }
-        if (Status::OK != audioDecoder_->ChangePlugin(meta)) {
-            MEDIA_LOG_E("HandleAudioTrackChangeEvent audioDecoder change plugin error");
+        OHOS::Media::Pipeline::StreamType newStreamType;
+        if (!demuxer_->GetAudioStreamType(newStreamType, mime, static_cast<size_t>(index), meta)) {
+            MEDIA_LOG_E("HandleAudioTrackChangeEvent GetAudioStreamType failed");
             return;
         }
-        // Firstly, clear obsolete data first to avoid cacophony of noise. Then start audio decoder and audio sink.
-        audioDecoder_->DoFlush();
-        audioSink_->DoFlush();
-        audioDecoder_->Start();
-        if (IsNeedAudioSinkChangeTrack(metaInfo, index)) {
-            FALSE_RETURN_MSG(Status::OK == audioSink_->ChangeTrack(meta),
-                "HandleAudioTrackChangeEvent audioSink change track error");
-        }
-        if (Status::OK != demuxer_->StartTask(innerTrackId)) {
-            MEDIA_LOG_E("HandleAudioTrackChangeEvent StartTask error. trackId is " PUBLIC_LOG_D32, innerTrackId);
-            return;
+        bool needRebuild = (newStreamType != currentAudioStreamType_);
+        if (needRebuild) {
+            MEDIA_LOG_I("Audio pipeline rebuild needed, oldStreamType: %{public}d, newStreamType: %{public}d",
+                static_cast<int32_t>(currentAudioStreamType_), static_cast<int32_t>(newStreamType));
+            Status ret = RebuildAudioPipeline(meta, newStreamType, innerTrackId, index);
+            if (ret != Status::OK) {
+                // Rebuild failed: HandleRebuildFailure resets state, reports warning,
+                // and sets dedup guard.
+                HandleRebuildFailure("HandleAudioTrackChangeEvent");
+                return;
+            }
+        } else {
+            if (!ChangeAudioTrackSameTopology(meta, innerTrackId, index, metaInfo)) {
+                // Sub-method handled pipeline teardown and error reporting.
+                // Caller handles track-level state updates.
+                currentAudioStreamType_ = OHOS::Media::Pipeline::StreamType::STREAMTYPE_PACKED;
+                currentAudioTrackId_ = index;
+                NotifyUpdateTrackInfo();
+                return;
+            }
         }
         Format audioTrackInfo {};
         audioTrackInfo.PutIntValue("track_index", static_cast<int32_t>(index));
         audioTrackInfo.PutIntValue("track_is_select", 1);
         callbackLooper_.OnInfo(INFO_TYPE_TRACKCHANGE, 0, audioTrackInfo);
         currentAudioTrackId_ = index;
+        currentAudioStreamType_ = newStreamType;
         NotifyUpdateTrackInfo();
     }
     return;
@@ -4429,11 +4523,22 @@ Status HiPlayerImpl::OnCallback(std::shared_ptr<Filter> filter, const FilterCall
             case OHOS::Media::Pipeline::StreamType::STREAMTYPE_SUBTITLE:
                 return LinkSubtitleSinkFilter(filter, outType);
             case OHOS::Media::Pipeline::StreamType::STREAMTYPE_RAW_AUDIO:
+                if (filter == demuxer_) {
+                    currentAudioStreamType_ = outType;
+                }
                 return LinkAudioSinkFilter(filter, outType);
             case OHOS::Media::Pipeline::StreamType::STREAMTYPE_DOLBY:
+                if (filter == demuxer_) {
+                    currentAudioStreamType_ = outType;
+                }
                 return LinkAudioSinkFilter(filter, outType);
-            case OHOS::Media::Pipeline::StreamType::STREAMTYPE_ENCODED_AUDIO:
-                return LinkAudioDecoderFilter(filter, outType);
+            case OHOS::Media::Pipeline::StreamType::STREAMTYPE_ENCODED_AUDIO: {
+                Status linkRet = LinkAudioDecoderFilter(filter, outType);
+                if (linkRet == Status::OK) {
+                    currentAudioStreamType_ = outType;
+                }
+                return linkRet;
+            }
 #ifdef SUPPORT_VIDEO
             case OHOS::Media::Pipeline::StreamType::STREAMTYPE_RAW_VIDEO:
                 break;
@@ -4468,16 +4573,19 @@ Status HiPlayerImpl::LinkAudioDecoderFilter(const std::shared_ptr<Filter>& preFi
 {
     MediaTrace trace("HiPlayerImpl::LinkAudioDecoderFilter");
     MEDIA_LOG_I_SHORT("HiPlayerImpl::LinkAudioDecoderFilter");
+    FALSE_RETURN_V_MSG_I(disableMedia_ != OHOS::Media::MediaType::MEDIA_TYPE_AUD,
+        Status::OK, "disableMedia_ is audio");
     FALSE_RETURN_V(audioDecoder_ == nullptr, Status::OK);
 
     audioDecoder_ = FilterFactory::Instance().CreateFilter<AudioDecoderFilter>("player.audiodecoder",
         FilterType::FILTERTYPE_ADEC);
     FALSE_RETURN_V(audioDecoder_ != nullptr, Status::ERROR_NULL_POINTER);
     FALSE_GOON_NOEXEC(demuxer_, audioDecoder_->UpdateIsAsyncMode(demuxer_->IsAudioDemuxDecodeAsync()));
-    interruptMonitor_->RegisterListener(audioDecoder_);
+    FALSE_GOON_NOEXEC(interruptMonitor_ != nullptr, interruptMonitor_->RegisterListener(audioDecoder_));
     audioDecoder_->Init(playerEventReceiver_, playerFilterCallback_);
 
     audioDecoder_->SetCallerInfo(instanceId_, bundleName_);
+    audioDecoder_->SetPlayerMode();
     audioDecoder_->SetDumpFlag(isDump_);
     // set decrypt config for drm audios
     if (isDrmProtected_) {
@@ -4500,7 +4608,14 @@ Status HiPlayerImpl::LinkAudioDecoderFilter(const std::shared_ptr<Filter>& preFi
     } else {
         MEDIA_LOG_D("HiPlayerImpl::LinkAudioDecoderFilter, and it's not drm-protected.");
     }
-    return pipeline_->LinkFilters(preFilter, {audioDecoder_}, type, true);
+    auto ret = pipeline_->LinkFilters(preFilter, {audioDecoder_}, type, true);
+    FALSE_RETURN_V_NOLOG(ret != Status::OK, Status::OK);
+
+    MEDIA_LOG_E("LinkAudioDecoderFilter failed, ret: %{public}d, cleanup audiodecoder_ for retry",
+        static_cast<int32_t>(ret));
+    FALSE_GOON_NOEXEC(interruptMonitor_ != nullptr, interruptMonitor_->DeregisterListener(audioDecoder_));
+    audioDecoder_.reset();
+    return ret;
 }
 
 Status HiPlayerImpl::LinkAudioSinkFilter(const std::shared_ptr<Filter>& preFilter,
@@ -4508,6 +4623,8 @@ Status HiPlayerImpl::LinkAudioSinkFilter(const std::shared_ptr<Filter>& preFilte
 {
     MediaTrace trace("HiPlayerImpl::LinkAudioSinkFilter");
     MEDIA_LOG_I("HiPlayerImpl::LinkAudioSinkFilter");
+    FALSE_RETURN_V_MSG_I(disableMedia_ != OHOS::Media::MediaType::MEDIA_TYPE_AUD,
+        Status::OK, "disableMedia_ is audio");
     FALSE_RETURN_V(audioSink_ == nullptr, Status::OK);
 
     audioSink_ = FilterFactory::Instance().CreateFilter<AudioSinkFilter>("player.audiosink",
@@ -4521,6 +4638,9 @@ Status HiPlayerImpl::LinkAudioSinkFilter(const std::shared_ptr<Filter>& preFilte
     if (type == OHOS::Media::Pipeline::StreamType::STREAMTYPE_DOLBY) {
         audioSink_->SetAudioPassFlag(true);
         isDolbyStream_ = true;
+    } else {
+        audioSink_->SetAudioPassFlag(false);
+        isDolbyStream_ = false;
     }
     if (demuxer_ != nullptr && audioRenderInfo_ == nullptr) {
         std::vector<std::shared_ptr<Meta>> trackInfos = demuxer_->GetStreamMetaInfo();
@@ -4599,6 +4719,8 @@ Status HiPlayerImpl::LinkVideoDecoderFilter(const std::shared_ptr<Filter>& preFi
 {
     MediaTrace trace("HiPlayerImpl::LinkVideoDecoderFilter");
     MEDIA_LOG_I("LinkVideoDecoderFilter");
+    FALSE_RETURN_V_MSG_I(disableMedia_ != OHOS::Media::MediaType::MEDIA_TYPE_VID,
+        Status::OK, "disableMedia_ is video");
     if (surface_ == nullptr && seiMessageCbStatus_ && IsLiveStream()) {
         return LinkSeiDecoder(preFilter, type);
     }
@@ -4669,7 +4791,14 @@ int32_t HiPlayerImpl::SetMediaMuted(OHOS::Media::MediaType mediaType, bool isMut
 
 int32_t HiPlayerImpl::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
 {
-    mutedMediaType_ = playbackStrategy.mutedMediaType;
+    disableMedia_ = playbackStrategy.disableMedia;
+    if (disableMedia_ != OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT &&
+        disableMedia_ == playbackStrategy.mutedMediaType) {
+        mutedMediaType_ = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
+    } else {
+        mutedMediaType_ = playbackStrategy.mutedMediaType;
+    }
+    MEDIA_LOG_I("HiPlayerImpl::SetPlaybackStrategy disableMedia_ %{public}d", static_cast<int32_t>(disableMedia_));
     preferedWidth_ = playbackStrategy.preferredWidth;
     preferedHeight_ = playbackStrategy.preferredHeight;
     bufferDuration_ = playbackStrategy.preferredBufferDuration;
@@ -4679,8 +4808,8 @@ int32_t HiPlayerImpl::SetPlaybackStrategy(AVPlayStrategy playbackStrategy)
     subtitleLanguage_ = playbackStrategy.preferredSubtitleLanguage;
     videoPostProcessorType_ = playbackStrategy.enableSuperResolution ? VideoPostProcessorType::SUPER_RESOLUTION
                                 : VideoPostProcessorType::NONE;
-    enableCameraPostprocessing_ = playbackStrategy.enableCameraPostprocessing;
-    isPostProcessorOn_ = playbackStrategy.enableSuperResolution;
+    enableCameraPostprocessing_ = transparentVideoLayoutModeSet_ ? false : playbackStrategy.enableCameraPostprocessing;
+    isPostProcessorOn_ = transparentVideoLayoutModeSet_ ? false : playbackStrategy.enableSuperResolution;
     keepDecodingOnMute_ = playbackStrategy.keepDecodingOnMute;
 
     SetFlvLiveParams(playbackStrategy);
@@ -4714,6 +4843,7 @@ int32_t HiPlayerImpl::SetTrackSelectionFilter(AVPlayTrackSelectionFilter avTrack
 
 int32_t HiPlayerImpl::SetSuperResolution(bool enabled)
 {
+    FALSE_RETURN_V(!transparentVideoLayoutModeSet_, TransStatus(Status::ERROR_INVALID_OPERATION));
     FALSE_RETURN_V(videoPostProcessorType_ == VideoPostProcessorType::SUPER_RESOLUTION,
         MSERR_SUPER_RESOLUTION_NOT_ENABLED);
     isPostProcessorOn_ = enabled;
@@ -5211,6 +5341,7 @@ Status HiPlayerImpl::InitVideoDecoder()
     FALSE_RETURN_V(videoDecoder_ != nullptr, Status::ERROR_NULL_POINTER);
     videoDecoder_->Init(playerEventReceiver_, playerFilterCallback_);
     videoDecoder_->SetIsSwDecoder(isNeedSwDecoder_);
+    SetTransparentVideoLayoutMode();
     SetPostProcessor();
     interruptMonitor_->RegisterListener(videoDecoder_);
     videoDecoder_->SetSyncCenter(syncManager_);
@@ -5324,7 +5455,13 @@ void HiPlayerImpl::ExtractStrategyParams(const AVPlayStrategy &strategy)
     bufferDuration_ = strategy.preferredBufferDuration;
     preferHDR_ = strategy.preferredHdr;
     renderFirstFrame_ = strategy.showFirstFrameOnPrepare;
-    mutedMediaType_ = strategy.mutedMediaType;
+    disableMedia_ = strategy.disableMedia;
+    if (disableMedia_ != OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT &&
+        disableMedia_ == strategy.mutedMediaType) {
+        mutedMediaType_ = OHOS::Media::MediaType::MEDIA_TYPE_MAX_COUNT;
+    } else {
+        mutedMediaType_ = strategy.mutedMediaType;
+    }
     audioLanguage_ = strategy.preferredAudioLanguage;
     subtitleLanguage_ = strategy.preferredSubtitleLanguage;
     enableCameraPostprocessing_ = strategy.enableCameraPostprocessing;
@@ -5356,6 +5493,7 @@ int32_t HiPlayerImpl::SetVideoOutput(sptr<Surface> surface)
 {
     MEDIA_LOG_I("SetVideoOutput in");
 #ifdef SUPPORT_VIDEO
+    FALSE_RETURN_V(!transparentVideoLayoutModeSet_, TransStatus(Status::ERROR_INVALID_OPERATION));
     FALSE_RETURN_V_MSG_E(surface != nullptr, (int32_t)(Status::ERROR_INVALID_PARAMETER),
         "Set video output surface failed, surface == nullptr");
     sideOutputSurface_ = surface;
@@ -5366,6 +5504,21 @@ int32_t HiPlayerImpl::SetVideoOutput(sptr<Surface> surface)
         videoDecoder_->SetVideoOutput(surface);
     }
 #endif
+    return TransStatus(Status::OK);
+}
+
+int32_t HiPlayerImpl::SetTransparentVideoLayoutMode()
+{
+    FALSE_RETURN_V_MSG_E(videoDecoder_ != nullptr, MSERR_INVALID_OPERATION, "videoDecoder_ is nullptr");
+    if (transparentVideoLayoutMode_ >= 0 && transparentVideoLayoutMode_ <= MAX_TRANS_LAYOUT_MODE) {
+        videoPostProcessorType_ = VideoPostProcessorType::ALPHA_VIDEO;
+        isPostProcessorOn_ = true;
+        videoDecoder_->SetPostProcessorOn(isPostProcessorOn_);
+        videoDecoder_->SetPostProcessorType(videoPostProcessorType_);
+        videoDecoder_->SetTransparentVideoLayoutMode(transparentVideoLayoutMode_);
+        transparentVideoLayoutModeSet_ = true;
+    }
+ 
     return TransStatus(Status::OK);
 }
 
@@ -5513,35 +5666,25 @@ bool HiPlayerImpl::HandleAudioDecoderChangeEvent(const Event& event)
         MEDIA_LOG_E("get mime error");
         return false;
     }
-
-    if (IsAudioMime(mime)) {
-        if (currentAudioTrackId_ < 0) {
-            FALSE_RETURN_V(Status::OK == InitAudioDefaultTrackIndex(), false);
-        }
-        std::shared_ptr<Meta> preMeta = std::make_shared<Meta>();
-        FALSE_RETURN_V(audioSink_ != nullptr, false);
-        audioSink_->GetParameter(preMeta);
-        FALSE_GOON_NOEXEC(audioDecoder_ != nullptr, audioDecoder_->UpdateTrackInfoSampleFormat(mime, meta));
-        if (!IsNeedAudioSinkChangeTrack(preMeta, meta)) {
-            demuxer_->StartTask(OHOS::Media::Plugins::MediaType::AUDIO);
-            return false;
-        }
-        if (audioDecoder_ != nullptr && Status::OK != audioDecoder_->ChangePlugin(meta)) {
-            MEDIA_LOG_E("audioDecoder change plugin error");
-            Event errorEvent {"audioDecoder", EventType::EVENT_ERROR, MSERR_UNSUPPORT_AUD_DEC_TYPE, mime};
-            HandleErrorEvent(errorEvent);
-            return false;
-        }
-        FALSE_GOON_NOEXEC(audioDecoder_ != nullptr, audioDecoder_->DoFlush());
-        audioSink_->DoFlush();
-        FALSE_GOON_NOEXEC(audioDecoder_ != nullptr, audioDecoder_->Start());
-        if (Status::OK != audioSink_->ChangeTrack(meta)) {
-            MEDIA_LOG_E("audioSink change track error");
-            return false;
-        }
-        demuxer_->StartTask(OHOS::Media::Plugins::MediaType::AUDIO);
+    FALSE_RETURN_V(IsAudioMime(mime), true);
+    FALSE_RETURN_V(demuxer_ != nullptr, false);
+    // Check device support BEFORE any topology/codec change — mirrors HandleAudioTrackChangeEvent.
+    if (!demuxer_->IsAudioSupportedOnDevice(mime)) {
+        MEDIA_LOG_E("Audio track not supported on current device, mime: %{public}s", mime.c_str());
+        HandleAudioUnsupported();
+        return false;
     }
-    return true;
+    if (currentAudioTrackId_ < 0) {
+        FALSE_RETURN_V(Status::OK == InitAudioDefaultTrackIndex(), false);
+    }
+    bool isStreamSwitch = false;
+    meta->GetData(Tag::IS_STREAM_SWITCH, isStreamSwitch);
+    // DASH/HLS stream switch (e.g. aac->ac3) may need a different pipeline topology.
+    // CheckAudioTopologyRebuild returns true if pipeline was rebuilt (cross-topology).
+    if (isStreamSwitch && CheckAudioTopologyRebuild(meta, mime)) {
+        return true;
+    }
+    return ChangeAudioDecoderSameTopology(meta, mime, isStreamSwitch);
 }
 
 bool HiPlayerImpl::HandleAudioTrackChangeReportEvent(const Event& event)

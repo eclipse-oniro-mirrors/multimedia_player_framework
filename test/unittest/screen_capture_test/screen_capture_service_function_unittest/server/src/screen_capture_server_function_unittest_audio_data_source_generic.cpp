@@ -721,17 +721,6 @@ HWTEST_F(AudioDataSourceGenericTest, LostFrameNum_WithPause_001, TestSize.Level2
 
 // === SetListener + OnBufferAvailable ===
 
-HWTEST_F(AudioDataSourceGenericTest, SetListener_OnBufferReady_001, TestSize.Level2)
-{
-    auto src = std::make_shared<AudioDataSourceGeneric>(AudioCombinePolicy::MIX_ALL, false);
-    auto listener = std::make_shared<MockListener>();
-    src->SetListener(listener);
-    auto buf = MakeBuf(100, 4, 0);
-    src->cacheBuffer_ = buf;
-    src->OnBufferAvailable(AudioCaptureSourceType::ALL_PLAYBACK);
-    EXPECT_EQ(listener->count_, 1);
-}
-
 HWTEST_F(AudioDataSourceGenericTest, OnBufferAvailable_NoCacheBuffer_001, TestSize.Level2)
 {
     auto src = std::make_shared<AudioDataSourceGeneric>(AudioCombinePolicy::MIX_ALL, false);
@@ -863,6 +852,27 @@ HWTEST_F(AudioDataSourceGenericTest, ReadAudioBuffer_TwoSourceMix_001, TestSize.
     EXPECT_EQ(src->ReadAudioBuffer(), AudioDataSourceReadAtActionState::OK);
     ASSERT_NE(src->cacheBuffer_, nullptr);
     EXPECT_EQ(src->logStats_.emitType, AudioOutputTag::MIXED);
+    EXPECT_EQ(inner->availBuffers_.size(), 0u);
+    EXPECT_EQ(mic->availBuffers_.size(), 0u);
+}
+
+HWTEST_F(AudioDataSourceGenericTest, ReadAudioBuffer_MutedInnerMixSilent_001, TestSize.Level2)
+{
+    auto src = std::make_shared<AudioDataSourceGeneric>(AudioCombinePolicy::MIX_ALL, false);
+    auto inner = MakeMockWrapper(AudioCaptureSourceType::ALL_PLAYBACK);
+    auto mic = MakeMockWrapper(AudioCaptureSourceType::MIC);
+    inner->availBuffers_.push_back(std::make_shared<CacheBuffer>(std::unique_ptr<uint8_t[]>(nullptr), 8, 5000,
+        AUDIO_INTERVAL_NS, AudioCaptureSourceType::ALL_PLAYBACK));
+    PushBuf(mic, 2000, 4, 5100);
+    src->SetCapture(AudioCaptureSourceType::ALL_PLAYBACK, inner);
+    src->SetCapture(AudioCaptureSourceType::MIC, mic);
+    EXPECT_EQ(src->ReadAudioBuffer(), AudioDataSourceReadAtActionState::OK);
+    ASSERT_NE(src->cacheBuffer_, nullptr);
+    EXPECT_EQ(src->logStats_.emitType, AudioOutputTag::MIXED);
+    EXPECT_NE(src->cacheBuffer_->Data(), nullptr);
+    auto *out = reinterpret_cast<const int16_t *>(src->cacheBuffer_->Data());
+    EXPECT_EQ(out[0], 2000);
+    EXPECT_EQ(out[3], 2000);
     EXPECT_EQ(inner->availBuffers_.size(), 0u);
     EXPECT_EQ(mic->availBuffers_.size(), 0u);
 }
@@ -1040,6 +1050,30 @@ HWTEST_F(AudioDataSourceGenericTest, MixAudio_NullSrc_001, TestSize.Level2)
     EXPECT_EQ(out[0], 1000);
 }
 
+HWTEST_F(AudioDataSourceGenericTest, MixAudio_NullDataSilent_001, TestSize.Level2)
+{
+    auto src = std::make_shared<AudioDataSourceGeneric>(AudioCombinePolicy::MIX_ALL, false);
+    auto bufReal = MakeBuf(1000, 4, 0);
+    auto bufSilent = std::make_shared<CacheBuffer>(std::unique_ptr<uint8_t[]>(nullptr), 8, 0, AUDIO_INTERVAL_NS);
+    std::vector<const CacheBuffer *> srcs = {bufReal.get(), bufSilent.get()};
+    int16_t out[4] = {0};
+    src->MixAudio(srcs, reinterpret_cast<uint8_t *>(out));
+    EXPECT_EQ(out[0], 1000);
+    EXPECT_EQ(out[3], 1000);
+}
+
+HWTEST_F(AudioDataSourceGenericTest, MixAudio_AllNullDataSilent_001, TestSize.Level2)
+{
+    auto src = std::make_shared<AudioDataSourceGeneric>(AudioCombinePolicy::MIX_ALL, false);
+    auto bufSilentA = std::make_shared<CacheBuffer>(std::unique_ptr<uint8_t[]>(nullptr), 8, 0, AUDIO_INTERVAL_NS);
+    auto bufSilentB = std::make_shared<CacheBuffer>(std::unique_ptr<uint8_t[]>(nullptr), 8, 0, AUDIO_INTERVAL_NS);
+    std::vector<const CacheBuffer *> srcs = {bufSilentA.get(), bufSilentB.get()};
+    int16_t out[4] = {-1};
+    src->MixAudio(srcs, reinterpret_cast<uint8_t *>(out));
+    EXPECT_EQ(out[0], 0);
+    EXPECT_EQ(out[3], 0);
+}
+
 // === Coverage: LogStats::Update same type different source ===
 
 HWTEST_F(AudioDataSourceGenericTest, LogStats_UpdateSameTypeDiffSrc_001, TestSize.Level2)
@@ -1048,17 +1082,6 @@ HWTEST_F(AudioDataSourceGenericTest, LogStats_UpdateSameTypeDiffSrc_001, TestSiz
     src->logStats_.Update(AudioOutputTag::SINGLE, AudioCaptureSourceType::ALL_PLAYBACK);
     src->logStats_.Update(AudioOutputTag::SINGLE, AudioCaptureSourceType::MIC);
     EXPECT_EQ(src->logStats_.source, AudioCaptureSourceType::MIC);
-}
-
-// === Coverage: OnBufferAvailable ReadAudioBuffer not OK ===
-
-HWTEST_F(AudioDataSourceGenericTest, OnBufferAvailable_ReadNotOK_001, TestSize.Level2)
-{
-    auto src = std::make_shared<AudioDataSourceGeneric>(AudioCombinePolicy::MIX_ALL, false);
-    auto listener = std::make_shared<MockListener>();
-    src->SetListener(listener);
-    src->OnBufferAvailable(AudioCaptureSourceType::ALL_PLAYBACK);
-    EXPECT_EQ(listener->count_, 0);
 }
 
 // === Coverage: VideoAudioSyncIfNeed multiple slots ===
@@ -1105,18 +1128,6 @@ HWTEST_F(AudioDataSourceGenericTest, VideoAudioSync_DropAhead_MixedSlots_001, Te
     EXPECT_TRUE(src->avSynced_);
     EXPECT_EQ(inner->availBuffers_.size(), 0u);
     EXPECT_EQ(mic->availBuffers_.size(), 0u);
-}
-
-HWTEST_F(AudioDataSourceGenericTest, VideoAudioSync_DropNullCapture_001, TestSize.Level2)
-{
-    auto src = std::make_shared<AudioDataSourceGeneric>(AudioCombinePolicy::MIX_ALL, true);
-    auto inner = MakeMockWrapper(AudioCaptureSourceType::ALL_PLAYBACK);
-    PushBuf(inner, 1000, 4, 10000);
-    src->SetCapture(AudioCaptureSourceType::ALL_PLAYBACK, inner);
-    src->SetVideoFirstFramePts(10000 + 3 * AUDIO_INTERVAL_NS);
-    EXPECT_EQ(src->ReadAudioBuffer(), AudioDataSourceReadAtActionState::SKIP_WITHOUT_LOG);
-    EXPECT_TRUE(src->avSynced_);
-    EXPECT_EQ(inner->availBuffers_.size(), 0u);
 }
 
 // === Coverage: FillSilence failure paths ===

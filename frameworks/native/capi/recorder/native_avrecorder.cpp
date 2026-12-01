@@ -18,6 +18,7 @@
 
 #include <mutex>
 #include <shared_mutex>
+#include <unordered_map>
 
 #include "media_log.h"
 #include "string_ex.h"
@@ -83,6 +84,7 @@ struct RecorderObject : public OH_AVRecorder {
 
     const std::shared_ptr<Recorder> recorder_ = nullptr;
     std::shared_ptr<NativeRecorderCallback> callback_ = nullptr;
+    std::mutex callbackMutex_;
     OH_AVRecorder_Config *config_ = nullptr;
     OH_AVRecorder_EncoderInfo *info_ = nullptr;
     std::atomic<bool> isReleased_ = false;
@@ -93,6 +95,27 @@ struct RecorderObject : public OH_AVRecorder {
     bool withVideo_ = true;
     bool withAudio_ = true;
 };
+
+namespace {
+// Keeps a RecorderObject alive while an in-flight callback is using the OH_AVRecorder handle, so that
+// OH_AVRecorder_Release cannot free the object under the callback.
+std::mutex g_recorderObjMutex;
+std::unordered_map<OH_AVRecorder *, std::shared_ptr<RecorderObject>> g_recorderObjs;
+
+std::shared_ptr<RecorderObject> GetRecorderObject(OH_AVRecorder *recorder)
+{
+    std::lock_guard<std::mutex> lock(g_recorderObjMutex);
+    auto it = g_recorderObjs.find(recorder);
+    if (it == g_recorderObjs.end()) {
+        return nullptr;
+    }
+    std::shared_ptr<RecorderObject> recorderObj = it->second;
+    if (recorderObj->isReleased_.load()) {
+        return nullptr;
+    }
+    return recorderObj;
+}
+} // namespace
 
 
 class NativeRecorderStateChangeCallback {
@@ -157,40 +180,53 @@ private:
 
 class NativeRecorderCallback : public RecorderCallback {
 public:
-    explicit NativeRecorderCallback(struct OH_AVRecorder *recorder) : recorder_(recorder) {}
+    explicit NativeRecorderCallback(const std::shared_ptr<RecorderObject> &recorderObj) : recorderObj_(recorderObj) {}
     virtual ~NativeRecorderCallback() = default;
 
     void OnStateChange(OH_AVRecorder_State state, OH_AVRecorder_StateChangeReason reason)
     {
         MEDIA_LOGI("OnStateChange() is called, state: %{public}d", state);
-        OH_AVRecorder *recorder = nullptr;
+        std::shared_ptr<RecorderObject> recorderObj;
         std::shared_ptr<NativeRecorderStateChangeCallback> callback;
         {
             std::shared_lock<std::shared_mutex> lock(mutex_);
-            recorder = recorder_;
+            recorderObj = recorderObj_.lock();
+            CHECK_AND_RETURN(recorderObj != nullptr && !recorderObj->isReleased_.load());
             callback = stateChangeCallback_;
         }
-        CHECK_AND_RETURN(recorder != nullptr);
-
         if (callback != nullptr) {
-            callback->OnStateChange(recorder, state, reason);
+            callback->OnStateChange(recorderObj.get(), state, reason);
+        }
+    }
+
+    void NotifyReleasedState(OH_AVRecorder_StateChangeReason reason)
+    {
+        std::shared_ptr<RecorderObject> recorderObj;
+        std::shared_ptr<NativeRecorderStateChangeCallback> callback;
+        {
+            std::shared_lock<std::shared_mutex> lock(mutex_);
+            recorderObj = recorderObj_.lock();
+            CHECK_AND_RETURN(recorderObj != nullptr);
+            callback = stateChangeCallback_;
+        }
+        if (callback != nullptr) {
+            callback->OnStateChange(recorderObj.get(), OH_AVRecorder_State::AVRECORDER_RELEASED, reason);
         }
     }
 
     void OnError(RecorderErrorType errorType, int32_t errorCode) override
     {
         MEDIA_LOGE("OnError() is called, errorType: %{public}d, errorCode: %{public}d", errorType, errorCode);
-        OH_AVRecorder *recorder = nullptr;
+        std::shared_ptr<RecorderObject> recorderObj;
         std::shared_ptr<NativeRecorderErrorCallback> callback;
         {
             std::shared_lock<std::shared_mutex> lock(mutex_);
-            recorder = recorder_;
+            recorderObj = recorderObj_.lock();
+            CHECK_AND_RETURN(recorderObj != nullptr && !recorderObj->isReleased_.load());
             callback = errorCallback_;
         }
-        CHECK_AND_RETURN(recorder != nullptr);
-
         if (callback != nullptr) {
-            callback->OnError(recorder, errorCode, "error occurred!");
+            callback->OnError(recorderObj.get(), errorCode, "error occurred!");
         }
     }
 
@@ -198,17 +234,16 @@ public:
     void OnPhotoAssetAvailable(const std::string &uri) override
     {
         MEDIA_LOGI("OnPhotoAssetAvailable() is called, uri: %{public}s", uri.c_str());
-        OH_AVRecorder *recorder = nullptr;
+        std::shared_ptr<RecorderObject> recorderObj;
         std::shared_ptr<NativeRecorderUriCallback> callback;
         {
             std::shared_lock<std::shared_mutex> lock(mutex_);
-            recorder = recorder_;
+            recorderObj = recorderObj_.lock();
+            CHECK_AND_RETURN(recorderObj != nullptr && !recorderObj->isReleased_.load());
             callback = uriCallback_;
         }
-        CHECK_AND_RETURN(recorder != nullptr);
-
         if (callback != nullptr) {
-            callback->OnUri(recorder, uri);
+            callback->OnUri(recorderObj.get(), uri);
         }
     }
 #endif
@@ -241,9 +276,15 @@ public:
     }
 #endif
 
+    void ClearRecorder()
+    {
+        std::unique_lock<std::shared_mutex> lock(mutex_);
+        recorderObj_.reset();
+    }
+
 private:
     std::shared_mutex mutex_;
-    OH_AVRecorder *recorder_ = nullptr;
+    std::weak_ptr<RecorderObject> recorderObj_;
     std::shared_ptr<NativeRecorderStateChangeCallback> stateChangeCallback_ = nullptr;
     std::shared_ptr<NativeRecorderErrorCallback> errorCallback_ = nullptr;
 #ifdef SUPPORT_RECORDER_CREATE_FILE
@@ -504,22 +545,45 @@ OH_AVRecorder *OH_AVRecorder_Create(void)
     
     std::shared_ptr<Recorder> recorder = RecorderFactory::CreateRecorder();
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, nullptr, "failed to create recorder in RecorderFactory.");
-    struct RecorderObject *recorderObj = new (std::nothrow) RecorderObject(recorder);
+    auto recorderObj = std::make_shared<RecorderObject>(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, nullptr, "failed to new RecorderObject");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVRecorder_Create", FAKE_POINTER(recorderObj));
+
+    // Register the native callback up front so that state reporting and release do not depend on the
+    // app registering its own callbacks. If registration fails, clear callback_ so that the
+    // Set*Callback APIs can retry it later instead of leaving the recorder unusable.
+    recorderObj->callback_ = std::make_shared<NativeRecorderCallback>(recorderObj);
+    if (recorderObj->callback_ == nullptr) {
+        MEDIA_LOGE("OH_AVRecorder_Create: failed to create callback");
+        return nullptr;
+    }
+    int32_t callbackRet = recorderObj->recorder_->SetRecorderCallback(recorderObj->callback_);
+    if (callbackRet != MSERR_OK) {
+        MEDIA_LOGW("OH_AVRecorder_Create: SetRecorderCallback failed, ret: %{public}d", callbackRet);
+        recorderObj->callback_ = nullptr;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(g_recorderObjMutex);
+        g_recorderObjs[recorderObj.get()] = recorderObj;
+    }
+
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVRecorder_Create", FAKE_POINTER(recorderObj.get()));
 
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Create out.");
-    return recorderObj;
+    return recorderObj.get();
 }
 
 OH_AVErrCode OH_AVRecorder_Prepare(OH_AVRecorder *recorder, OH_AVRecorder_Config *config)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Prepare in.");
 
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
     CHECK_AND_RETURN_RET_LOG(config != nullptr, AV_ERR_INVALID_VAL, "input config is nullptr!");
 
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     
@@ -535,44 +599,27 @@ OH_AVErrCode OH_AVRecorder_Prepare(OH_AVRecorder *recorder, OH_AVRecorder_Config
         recorderObj->withAudio_ = false;
     }
 
-    int32_t ret = Configure(recorder, config);
-    ret = recorderObj->recorder_->Prepare();
+    OH_AVErrCode configRet = Configure(recorder, config);
+    CHECK_AND_RETURN_RET_LOG(configRet == AV_ERR_OK, configRet, "Configure failed!");
+    int32_t ret = recorderObj->recorder_->Prepare();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "recorder Prepare failed");
 
-    CHECK_AND_RETURN_RET_LOG(recorderObj->callback_ != nullptr, AV_ERR_INVALID_VAL,
-        "recorderObj->callback_ is nullptr!");
+    std::shared_ptr<NativeRecorderCallback> callback;
+    {
+        std::lock_guard<std::mutex> lock(recorderObj->callbackMutex_);
+        callback = recorderObj->callback_;
+    }
+    CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "recorderObj->callback_ is nullptr!");
     MEDIA_LOGI("Change state to state code: %{public}d", OH_AVRecorder_State::AVRECORDER_PREPARED);
-    recorderObj->callback_->OnStateChange(OH_AVRecorder_State::AVRECORDER_PREPARED,
-        OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
+    callback->OnStateChange(OH_AVRecorder_State::AVRECORDER_PREPARED, OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
 
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Prepare out.");
     return AV_ERR_OK;
 }
 
-OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRecorder_Config **config)
+namespace {
+OH_AVErrCode FillAudioVideoProfile(std::shared_ptr<RecorderObject> recorderObj, ConfigMap &configMap)
 {
-    MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_GetAVRecorderConfig in.");
-
-    CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    CHECK_AND_RETURN_RET_LOG(*config == nullptr, AV_ERR_INVALID_VAL,
-        "input OH_AVRecorder_Config *config should be nullptr!");
-
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
-    CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
-    CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
-
-    recorderObj->ReleaseConfig(recorderObj->config_);
-
-    recorderObj->config_ = new OH_AVRecorder_Config();
-    CHECK_AND_RETURN_RET_LOG(recorderObj->config_ != nullptr, AV_ERR_NO_MEMORY,
-        "Memory allocation failed for OH_AVRecorder_Config *config!");
-    ConfigMap configMap;
-    recorderObj->recorder_->GetAVRecorderConfig(configMap);
-
-    OH_AVRecorder_Location ohlocation = {0.0f, 0.0f};
-    Location location = ConvertToLocation(ohlocation);
-    recorderObj->recorder_->GetLocation(location);
-
     if (recorderObj->withAudio_) {
         recorderObj->config_->profile.audioBitrate = configMap["audioBitrate"];
         recorderObj->config_->profile.audioChannels = configMap["audioChannels"];
@@ -595,6 +642,39 @@ OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRec
         CHECK_AND_RETURN_RET_LOG(recorderObj->config_->metadata.videoOrientation != nullptr, AV_ERR_NO_MEMORY,
             "Failed to allocate memory for videoOrientation string!");
     }
+    return AV_ERR_OK;
+}
+} // namespace
+
+OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRecorder_Config **config)
+{
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
+    MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_GetAVRecorderConfig in.");
+
+    CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
+    CHECK_AND_RETURN_RET_LOG(*config == nullptr, AV_ERR_INVALID_VAL,
+        "input OH_AVRecorder_Config *config should be nullptr!");
+
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
+    CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
+    CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
+
+    recorderObj->ReleaseConfig(recorderObj->config_);
+
+    recorderObj->config_ = new OH_AVRecorder_Config();
+    CHECK_AND_RETURN_RET_LOG(recorderObj->config_ != nullptr, AV_ERR_NO_MEMORY,
+        "Memory allocation failed for OH_AVRecorder_Config *config!");
+    ConfigMap configMap;
+    recorderObj->recorder_->GetAVRecorderConfig(configMap);
+
+    OH_AVRecorder_Location ohlocation = {0.0f, 0.0f};
+    Location location = ConvertToLocation(ohlocation);
+    recorderObj->recorder_->GetLocation(location);
+
+    OH_AVErrCode err = FillAudioVideoProfile(recorderObj, configMap);
+    CHECK_AND_RETURN_RET_LOG(err == AV_ERR_OK, err, "Failed to fill audio and video profile!");
 
     recorderObj->config_->profile.fileFormat = static_cast<OH_AVRecorder_ContainerFormatType>(configMap["fileFormat"]);
     const std::string fdHead = "fd://";
@@ -612,13 +692,17 @@ OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRec
     return AV_ERR_OK;
 }
 
+
 OH_AVErrCode OH_AVRecorder_GetAudioCapturerMaxAmplitude(OH_AVRecorder *recorder, int32_t *amplitude)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_GetAudioCapturerMaxAmplitude in.");
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
     CHECK_AND_RETURN_RET_LOG(amplitude != nullptr, AV_ERR_INVALID_VAL, "output amplitude is nullptr!");
 
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
@@ -635,11 +719,14 @@ OH_AVErrCode OH_AVRecorder_GetAudioCapturerMaxAmplitude(OH_AVRecorder *recorder,
 
 OH_AVErrCode OH_AVRecorder_SetMetadata(OH_AVRecorder *recorder, OH_AVFormat *metadata)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_SetMetadata in.");
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
     CHECK_AND_RETURN_RET_LOG(metadata != nullptr, AV_ERR_INVALID_VAL, "input metadata is nullptr!");
 
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
@@ -657,11 +744,14 @@ OH_AVErrCode OH_AVRecorder_SetMetadata(OH_AVRecorder *recorder, OH_AVFormat *met
 
 OH_AVErrCode OH_AVRecorder_GetInputSurface(OH_AVRecorder *recorder, OHNativeWindow **window)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_GetInputSurface in.");
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "recorder is nullptr!");
     CHECK_AND_RETURN_RET_LOG(window != nullptr, AV_ERR_INVALID_VAL, "window pointer is nullptr!");
 
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
@@ -680,10 +770,13 @@ OH_AVErrCode OH_AVRecorder_GetInputSurface(OH_AVRecorder *recorder, OHNativeWind
 
 OH_AVErrCode OH_AVRecorder_UpdateRotation(OH_AVRecorder *recorder, int32_t rotation)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_UpdateRotation in.");
 
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     CHECK_AND_RETURN_RET_LOG(rotation == ROTATION_0 || rotation == ROTATION_90 || rotation == ROTATION_180 ||
@@ -696,149 +789,200 @@ OH_AVErrCode OH_AVRecorder_UpdateRotation(OH_AVRecorder *recorder, int32_t rotat
 
 OH_AVErrCode OH_AVRecorder_Start(OH_AVRecorder *recorder)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Start in.");
 
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
-    int32_t ret = recorderObj->recorder_->Start();
-    CHECK_AND_RETURN_RET_LOG(recorderObj->callback_ != nullptr, AV_ERR_INVALID_VAL,
-        "recorderObj->callback_ is nullptr!");
+    std::shared_ptr<NativeRecorderCallback> callback;
+    {
+        std::lock_guard<std::mutex> lock(recorderObj->callbackMutex_);
+        callback = recorderObj->callback_;
+    }
+    CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "recorderObj->callback_ is nullptr!");
 
+    int32_t ret = recorderObj->recorder_->Start();
     if (ret != MSERR_OK) {
         MEDIA_LOGI("Change state to state code: %{public}d", OH_AVRecorder_State::AVRECORDER_ERROR);
-        recorderObj->callback_->OnStateChange(OH_AVRecorder_State::AVRECORDER_ERROR,
+        callback->OnStateChange(OH_AVRecorder_State::AVRECORDER_ERROR,
             OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
     }
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "StartRecorder failed!");
 
     MEDIA_LOGI("Change state to state code: %{public}d", OH_AVRecorder_State::AVRECORDER_STARTED);
-    recorderObj->callback_->OnStateChange(OH_AVRecorder_State::AVRECORDER_STARTED,
-        OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
-    
+    callback->OnStateChange(OH_AVRecorder_State::AVRECORDER_STARTED, OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Start out.");
     return AV_ERR_OK;
 }
 
 OH_AVErrCode OH_AVRecorder_Pause(OH_AVRecorder *recorder)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Pause in.");
 
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
+
+    std::shared_ptr<NativeRecorderCallback> callback;
+    {
+        std::lock_guard<std::mutex> lock(recorderObj->callbackMutex_);
+        callback = recorderObj->callback_;
+    }
+    CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "recorderObj->callback_ is nullptr!");
 
     int32_t ret = recorderObj->recorder_->Pause();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "recorder Pause failed");
 
-    CHECK_AND_RETURN_RET_LOG(recorderObj->callback_ != nullptr, AV_ERR_INVALID_VAL,
-        "recorderObj->callback_ is nullptr!");
     MEDIA_LOGI("Change state to state code: %{public}d", OH_AVRecorder_State::AVRECORDER_PAUSED);
-    recorderObj->callback_->OnStateChange(OH_AVRecorder_State::AVRECORDER_PAUSED,
-        OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
-    
+    callback->OnStateChange(OH_AVRecorder_State::AVRECORDER_PAUSED, OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Pause out.");
     return AV_ERR_OK;
 }
 
 OH_AVErrCode OH_AVRecorder_Resume(OH_AVRecorder *recorder)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Resume in.");
 
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
+
+    std::shared_ptr<NativeRecorderCallback> callback;
+    {
+        std::lock_guard<std::mutex> lock(recorderObj->callbackMutex_);
+        callback = recorderObj->callback_;
+    }
+    CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "recorderObj->callback_ is nullptr!");
 
     int32_t ret = recorderObj->recorder_->Resume();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "recorder Resume failed");
 
-    CHECK_AND_RETURN_RET_LOG(recorderObj->callback_ != nullptr, AV_ERR_INVALID_VAL,
-        "recorderObj->callback_ is nullptr!");
     MEDIA_LOGI("Change state to state code: %{public}d", OH_AVRecorder_State::AVRECORDER_STARTED);
-    recorderObj->callback_->OnStateChange(OH_AVRecorder_State::AVRECORDER_STARTED,
-        OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
-
+    callback->OnStateChange(OH_AVRecorder_State::AVRECORDER_STARTED, OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Resume out.");
     return AV_ERR_OK;
 }
 
 OH_AVErrCode OH_AVRecorder_Stop(OH_AVRecorder *recorder)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Stop in.");
 
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
-    bool block = false;
-    int32_t ret = recorderObj->recorder_->Stop(block);
+    std::shared_ptr<NativeRecorderCallback> callback;
+    {
+        std::lock_guard<std::mutex> lock(recorderObj->callbackMutex_);
+        callback = recorderObj->callback_;
+    }
+    CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "recorderObj->callback_ is nullptr!");
+
+    int32_t ret = recorderObj->recorder_->Stop(false);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "recorder Stop failed");
 
-    CHECK_AND_RETURN_RET_LOG(recorderObj->callback_ != nullptr, AV_ERR_INVALID_VAL,
-        "recorderObj->callback_ is nullptr!");
     MEDIA_LOGI("Change state to state code: %{public}d", OH_AVRecorder_State::AVRECORDER_STOPPED);
-    recorderObj->callback_->OnStateChange(OH_AVRecorder_State::AVRECORDER_STOPPED,
-        OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
+    callback->OnStateChange(OH_AVRecorder_State::AVRECORDER_STOPPED, OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
     recorderObj->hasConfigured_ = false;
-
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Stop out.");
     return AV_ERR_OK;
 }
 
 OH_AVErrCode OH_AVRecorder_Reset(OH_AVRecorder *recorder)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Reset in.");
 
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
+
+    std::shared_ptr<NativeRecorderCallback> callback;
+    {
+        std::lock_guard<std::mutex> lock(recorderObj->callbackMutex_);
+        callback = recorderObj->callback_;
+    }
+    CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "recorderObj->callback_ is nullptr!");
 
     int32_t ret = recorderObj->recorder_->Reset();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "recorder Reset failed");
 
-    CHECK_AND_RETURN_RET_LOG(recorderObj->callback_ != nullptr, AV_ERR_INVALID_VAL,
-        "recorderObj->callback_ is nullptr!");
     MEDIA_LOGI("Change state to state code: %{public}d", OH_AVRecorder_State::AVRECORDER_IDLE);
-    recorderObj->callback_->OnStateChange(OH_AVRecorder_State::AVRECORDER_IDLE,
-        OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
+    callback->OnStateChange(OH_AVRecorder_State::AVRECORDER_IDLE, OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
     recorderObj->hasConfigured_ = false;
-
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Reset out.");
     return AV_ERR_OK;
 }
 
 OH_AVErrCode OH_AVRecorder_Release(OH_AVRecorder *recorder)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Release in.");
 
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
-    CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
+    std::shared_ptr<RecorderObject> recorderObj;
+    {
+        std::lock_guard<std::mutex> lock(g_recorderObjMutex);
+        auto it = g_recorderObjs.find(recorder);
+        if (it == g_recorderObjs.end()) {
+            MEDIA_LOGI("recorder already released");
+            return AV_ERR_OK;
+        }
+        recorderObj = it->second;
+    }
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
-    CHECK_AND_RETURN_RET_LOG(!recorderObj->isReleased_.load(), AV_ERR_OK, "recorder already isReleased");
+    bool expected = false;
+    if (!recorderObj->isReleased_.compare_exchange_strong(expected, true)) {
+        MEDIA_LOGI("recorder already isReleased");
+        return AV_ERR_OK;
+    }
 
     int32_t ret = recorderObj->recorder_->Release();
-    recorderObj->isReleased_.store(true);
-    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "recorder Release failed");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVRecorder_Release", FAKE_POINTER(recorderObj));
+    if (ret != MSERR_OK) {
+        recorderObj->isReleased_.store(false);
+        MEDIA_LOGE("recorder Release failed");
+        return AV_ERR_INVALID_VAL;
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_recorderObjMutex);
+        g_recorderObjs.erase(recorder);
+    }
+    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVRecorder_Release", FAKE_POINTER(recorderObj.get()));
 
-    CHECK_AND_RETURN_RET_LOG(recorderObj->callback_ != nullptr, AV_ERR_INVALID_VAL,
-        "recorderObj->callback_ is nullptr!");
+    std::shared_ptr<NativeRecorderCallback> callback;
+    {
+        std::lock_guard<std::mutex> lock(recorderObj->callbackMutex_);
+        callback = recorderObj->callback_;
+    }
+    CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "recorderObj->callback_ is nullptr!");
     MEDIA_LOGI("Change state to state code: %{public}d", OH_AVRecorder_State::AVRECORDER_RELEASED);
-    recorderObj->callback_->OnStateChange(OH_AVRecorder_State::AVRECORDER_RELEASED,
-        OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
+    callback->NotifyReleasedState(OH_AVRecorder_StateChangeReason::AVRECORDER_USER);
     
     recorderObj->hasConfigured_ = false;
-    delete recorderObj;
-    recorderObj = nullptr;
-    recorder = nullptr;
+    callback->ClearRecorder();
 
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Release out.");
     return AV_ERR_OK;
@@ -847,13 +991,16 @@ OH_AVErrCode OH_AVRecorder_Release(OH_AVRecorder *recorder)
 OH_AVErrCode OH_AVRecorder_GetAvailableEncoder(OH_AVRecorder *recorder,
     OH_AVRecorder_EncoderInfo **info, int32_t *length)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_GetAvailableEncoder in.");
 
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
     CHECK_AND_RETURN_RET_LOG(info != nullptr, AV_ERR_INVALID_VAL, "input info is nullptr!");
     CHECK_AND_RETURN_RET_LOG(length != nullptr, AV_ERR_INVALID_VAL, "input length is nullptr!");
 
-    struct RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     
@@ -890,23 +1037,35 @@ OH_AVErrCode OH_AVRecorder_GetAvailableEncoder(OH_AVRecorder *recorder,
 OH_AVErrCode OH_AVRecorder_SetStateCallback(OH_AVRecorder *recorder,
     OH_AVRecorder_OnStateChange callback, void *userData)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_SetStateCallback in.");
     
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "input stateCallback is nullptr!");
 
-    RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
-    if (recorderObj->callback_ == nullptr) {
-        recorderObj->callback_ = std::make_shared<NativeRecorderCallback>(recorder);
-        CHECK_AND_RETURN_RET_LOG(recorderObj->callback_ != nullptr, AV_ERR_INVALID_VAL, "callback_ is nullptr!");
-        int32_t ret = recorderObj->recorder_->SetRecorderCallback(recorderObj->callback_);
+    std::shared_ptr<NativeRecorderCallback> recorderCallback;
+    bool needRegister = false;
+    {
+        std::lock_guard<std::mutex> lock(recorderObj->callbackMutex_);
+        if (recorderObj->callback_ == nullptr) {
+            recorderObj->callback_ = std::make_shared<NativeRecorderCallback>(recorderObj);
+            needRegister = recorderObj->callback_ != nullptr;
+        }
+        recorderCallback = recorderObj->callback_;
+    }
+    CHECK_AND_RETURN_RET_LOG(recorderCallback != nullptr, AV_ERR_INVALID_VAL, "callback_ is nullptr!");
+    if (needRegister) {
+        int32_t ret = recorderObj->recorder_->SetRecorderCallback(recorderCallback);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "SetRecorderCallback failed!");
     }
-    
-    if (recorderObj->callback_ == nullptr || !recorderObj->callback_->SetStateChangeCallback(callback, userData)) {
+
+    if (!recorderCallback->SetStateChangeCallback(callback, userData)) {
         MEDIA_LOGE("OH_AVRecorder_SetStateCallback error");
         return AV_ERR_NO_MEMORY;
     }
@@ -918,23 +1077,35 @@ OH_AVErrCode OH_AVRecorder_SetStateCallback(OH_AVRecorder *recorder,
 
 OH_AVErrCode OH_AVRecorder_SetErrorCallback(OH_AVRecorder *recorder, OH_AVRecorder_OnError callback, void *userData)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_SetErrorCallback in.");
     
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "input errorCallback is nullptr!");
 
-    RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
-    if (recorderObj->callback_ == nullptr) {
-        recorderObj->callback_ = std::make_shared<NativeRecorderCallback>(recorder);
-        CHECK_AND_RETURN_RET_LOG(recorderObj->callback_ != nullptr, AV_ERR_INVALID_VAL, "callback_ is nullptr!");
-        int32_t ret = recorderObj->recorder_->SetRecorderCallback(recorderObj->callback_);
+    std::shared_ptr<NativeRecorderCallback> recorderCallback;
+    bool needRegister = false;
+    {
+        std::lock_guard<std::mutex> lock(recorderObj->callbackMutex_);
+        if (recorderObj->callback_ == nullptr) {
+            recorderObj->callback_ = std::make_shared<NativeRecorderCallback>(recorderObj);
+            needRegister = recorderObj->callback_ != nullptr;
+        }
+        recorderCallback = recorderObj->callback_;
+    }
+    CHECK_AND_RETURN_RET_LOG(recorderCallback != nullptr, AV_ERR_INVALID_VAL, "callback_ is nullptr!");
+    if (needRegister) {
+        int32_t ret = recorderObj->recorder_->SetRecorderCallback(recorderCallback);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "SetRecorderCallback failed!");
     }
 
-    if (recorderObj->callback_ == nullptr || !recorderObj->callback_->SetErrorCallback(callback, userData)) {
+    if (!recorderCallback->SetErrorCallback(callback, userData)) {
         MEDIA_LOGE("OH_AVRecorder_SetErrorCallback error");
         return AV_ERR_NO_MEMORY;
     }
@@ -947,23 +1118,35 @@ OH_AVErrCode OH_AVRecorder_SetErrorCallback(OH_AVRecorder *recorder, OH_AVRecord
 #ifdef SUPPORT_RECORDER_CREATE_FILE
 OH_AVErrCode OH_AVRecorder_SetUriCallback(OH_AVRecorder *recorder, OH_AVRecorder_OnUri callback, void *userData)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_SetUriCallback in.");
  
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
-    CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "input errorCallback is nullptr!");
+    CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_ERR_INVALID_VAL, "input uriCallback is nullptr!");
  
-    RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
- 
-    if (recorderObj->callback_ == nullptr) {
-        recorderObj->callback_ = std::make_shared<NativeRecorderCallback>(recorder);
-        CHECK_AND_RETURN_RET_LOG(recorderObj->callback_ != nullptr, AV_ERR_INVALID_VAL, "callback_ is nullptr!");
-        int32_t ret = recorderObj->recorder_->SetRecorderCallback(recorderObj->callback_);
+
+    std::shared_ptr<NativeRecorderCallback> recorderCallback;
+    bool needRegister = false;
+    {
+        std::lock_guard<std::mutex> lock(recorderObj->callbackMutex_);
+        if (recorderObj->callback_ == nullptr) {
+            recorderObj->callback_ = std::make_shared<NativeRecorderCallback>(recorderObj);
+            needRegister = recorderObj->callback_ != nullptr;
+        }
+        recorderCallback = recorderObj->callback_;
+    }
+    CHECK_AND_RETURN_RET_LOG(recorderCallback != nullptr, AV_ERR_INVALID_VAL, "callback_ is nullptr!");
+    if (needRegister) {
+        int32_t ret = recorderObj->recorder_->SetRecorderCallback(recorderCallback);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, AV_ERR_INVALID_VAL, "SetRecorderCallback failed!");
     }
  
-    if (recorderObj->callback_ == nullptr || !recorderObj->callback_->SetUriCallback(callback, userData)) {
+    if (!recorderCallback->SetUriCallback(callback, userData)) {
         MEDIA_LOGE("OH_AVRecorder_SetUriCallback error");
         return AV_ERR_NO_MEMORY;
     }
@@ -976,11 +1159,14 @@ OH_AVErrCode OH_AVRecorder_SetUriCallback(OH_AVRecorder *recorder, OH_AVRecorder
 
 OH_AVErrCode OH_AVRecorder_SetWillMuteWhenInterrupted(OH_AVRecorder *recorder, bool muteWhenInterrupted)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_ERR_EMULATOR_UNSUPPORT;
+#endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_SetWillMuteWhenInterrupted in.");
 
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_STATE, "input recorder is nullptr!");
 
-    RecorderObject *recorderObj = reinterpret_cast<RecorderObject *>(recorder);
+    std::shared_ptr<RecorderObject> recorderObj = GetRecorderObject(recorder);
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     int32_t ret = recorderObj->recorder_->SetWillMuteWhenInterrupted(muteWhenInterrupted);

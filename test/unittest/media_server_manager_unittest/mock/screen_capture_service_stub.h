@@ -45,17 +45,14 @@ public:
     MOCK_METHOD(int32_t, InitAudioCap, (AudioCaptureInfo audioInfo), (override));
     MOCK_METHOD(int32_t, InitVideoEncInfo, (VideoEncInfo videoEncInfo), (override));
     MOCK_METHOD(int32_t, InitVideoCap, (VideoCaptureInfo videoInfo), (override));
-    MOCK_METHOD(int32_t, StartScreenCapture, (bool isPrivacyAuthorityEnabled), (override));
+    MOCK_METHOD(int32_t, StartScreenRecording, (bool isPrivacyAuthorityEnabled), (override));
     MOCK_METHOD(int32_t, StartScreenCaptureWithSurface, (sptr<Surface> surface,
         bool isPrivacyAuthorityEnabled), (override));
     MOCK_METHOD(int32_t, StopScreenCapture, (), (override));
     MOCK_METHOD(int32_t, PresentPicker, (), (override));
     MOCK_METHOD(int32_t, AcquireAudioBuffer, (std::shared_ptr<AudioBuffer> &audioBuffer,
         AudioCaptureSourceType type), (override));
-    MOCK_METHOD(int32_t, AcquireVideoBuffer, (sptr<OHOS::SurfaceBuffer> &surfaceBuffer, int32_t &fence,
-        int64_t &timestamp, OHOS::Rect &damage), (override));
     MOCK_METHOD(int32_t, ReleaseAudioBuffer, (AudioCaptureSourceType type), (override));
-    MOCK_METHOD(int32_t, ReleaseVideoBuffer, (), (override));
     MOCK_METHOD(int32_t, SetMicrophoneEnabled, (bool isMicrophone), (override));
     MOCK_METHOD(int32_t, SetCanvasRotation, (bool canvasRotation), (override));
     MOCK_METHOD(int32_t, ShowCursor, (bool showCursor), (override));
