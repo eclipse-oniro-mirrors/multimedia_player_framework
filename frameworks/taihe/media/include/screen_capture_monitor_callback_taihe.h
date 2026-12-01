@@ -31,7 +31,7 @@ public:
     void CancelCallbackReference(const std::string &name);
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 private:
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     struct ScreenCaptureMonitorAniCallback {
         std::weak_ptr<AutoRef> autoRef;
         std::string callbackName = "unknown";

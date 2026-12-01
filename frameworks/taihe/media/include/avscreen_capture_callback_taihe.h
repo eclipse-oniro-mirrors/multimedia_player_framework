@@ -47,7 +47,7 @@ protected:
         (void)isReady;
     }
 private:
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     struct AVScreenCaptureTaiheCallback {
         std::weak_ptr<AutoRef> autoRef;
         std::string callbackName = "unknown";

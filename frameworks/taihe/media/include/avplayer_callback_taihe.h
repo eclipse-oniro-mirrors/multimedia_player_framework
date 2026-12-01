@@ -112,7 +112,7 @@ public:
     std::atomic<bool> isSetVolume_ = false;
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 private:
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     std::mutex mutex_;
     std::atomic<bool> isLoaded_ = false;
     AVPlayerNotify *listener_ = nullptr;

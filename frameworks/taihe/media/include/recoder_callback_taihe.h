@@ -49,7 +49,7 @@ protected:
     void OnAudioCaptureChange(const OHOS::Media::AudioRecorderChangeInfo &audioRecorderChangeInfo) override;
 
 private:
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     struct RecordTaiheCallback {
         std::weak_ptr<AutoRef> autoRef;
         std::string callbackName = "unknown";

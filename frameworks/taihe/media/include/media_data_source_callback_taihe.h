@@ -62,7 +62,7 @@ public:
     int32_t ReadAt(uint32_t length, const std::shared_ptr<OHOS::Media::AVSharedMemory> &mem) override;
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 private:
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     void UvWork(MediaDataSourceTHCallbackWraper *cbWrap);
     std::mutex mutex_;
     std::map<std::string, std::shared_ptr<AutoRef>> refMap_;

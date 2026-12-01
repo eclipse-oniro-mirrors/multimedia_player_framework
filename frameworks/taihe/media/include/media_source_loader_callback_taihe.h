@@ -59,7 +59,7 @@ public:
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 
 private:
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     std::mutex mutex_;
     std::map<std::string, std::shared_ptr<AutoRef>> refMap_;
     std::shared_ptr<MediaDataSourceLoaderTaiheCallback> taiheCb_ = nullptr;

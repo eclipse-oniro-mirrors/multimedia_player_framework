@@ -334,7 +334,7 @@ public:
         ::ohos::multimedia::audio::AudioCapturerChangeInfo const&)>> callback);
     void OffPhotoAssetAvailable(optional_view<callback<void(uintptr_t)>> callback);
 private:
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     OHOS::sptr<OHOS::Surface> surface_ = nullptr;
     bool getVideoInputSurface_ = false;
     bool withVideo_ = false;

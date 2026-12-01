@@ -47,7 +47,7 @@ protected:
     void OnPhotoAssetAvailable(const std::string &uri) override;
 
 private:
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     struct AVRecordTaiheCallback {
         std::weak_ptr<AutoRef> autoRef;
         std::string callbackName = "unknown";

@@ -63,7 +63,7 @@ public:
     int32_t ReadAt(uint32_t length, const std::shared_ptr<AVSharedMemory> &mem) override;
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 private:
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     void UvWork(HelperDataSourceTHCallbackWraper *cbWrap,
         std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler);
     std::mutex mutex_;

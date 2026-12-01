@@ -302,7 +302,7 @@ public:
     void EnableCameraPostprocessingSync();
     void ForceLoadVideoSync(bool status);
 private:
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     static bool IsSystemApp();
     void ResetUserParameters();
     void StopTaskQue();
