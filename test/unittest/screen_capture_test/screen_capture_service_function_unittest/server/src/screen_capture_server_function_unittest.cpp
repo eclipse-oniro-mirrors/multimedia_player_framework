@@ -2559,7 +2559,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCapture_ThermalListener
     screenCaptureServer_->captureConfig_.strategy.enableHDRCapture = true;
     screenCaptureServer_->PostStartScreenCapture(MSERR_OK);
     EXPECT_NE(screenCaptureServer_->listenerManager_->thermalObserverCallback_, nullptr);
-    EXPECT_EQ(screenCaptureServer_->listenerManager_->UnregisterInCallObserver(), MSERR_OK);
+    EXPECT_EQ(screenCaptureServer_->listenerManager_->UnregisterThermalObserver(), MSERR_OK);
     EXPECT_EQ(screenCaptureServer_->listenerManager_->thermalObserverCallback_, nullptr);
 }
  
@@ -2576,7 +2576,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCapture_ThermalListener
     screenCaptureServer_->isAecSupported_ = true;
     screenCaptureServer_->PostStartScreenCapture(MSERR_OK);
     EXPECT_NE(screenCaptureServer_->listenerManager_->thermalObserverCallback_, nullptr);
-    EXPECT_EQ(screenCaptureServer_->listenerManager_->UnregisterInCallObserver(), MSERR_OK);
+    EXPECT_EQ(screenCaptureServer_->listenerManager_->UnregisterThermalObserver(), MSERR_OK);
     EXPECT_EQ(screenCaptureServer_->listenerManager_->thermalObserverCallback_, nullptr);
 }
  
