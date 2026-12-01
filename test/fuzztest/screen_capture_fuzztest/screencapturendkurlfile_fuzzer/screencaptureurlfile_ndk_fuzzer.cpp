@@ -148,7 +148,6 @@ bool FuzzTestScreenCaptureUrlFileNdk(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     MEDIA_LOGI("FuzzTest ScreenCaptureUrlFileNdkFuzzer start");
-    MEDIA_LOGI("FuzzTest ScreenCaptureUrlFileNdkFuzzer data: %{public}d ", *data);
     /* Run your code on data */
     OHOS::FuzzTestScreenCaptureUrlFileNdk(data, size);
     MEDIA_LOGI("FuzzTest ScreenCaptureUrlFileNdkFuzzer end");

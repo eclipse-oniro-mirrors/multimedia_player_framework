@@ -41,7 +41,7 @@ RecorderSetAudioEncodingBitRateFuzzer::~RecorderSetAudioEncodingBitRateFuzzer()
 
 bool RecorderSetAudioEncodingBitRateFuzzer::FuzzRecorderSetAudioEncodingBitRate(uint8_t *data, size_t size)
 {
-    constexpr uint32_t recorderTime = 5;
+    constexpr uint32_t recorderTime = 1;
     constexpr uint32_t millisecondToMicrosecond = 1000;
     RETURN_IF(TestRecorder::CreateRecorder(), false);
 
@@ -72,7 +72,8 @@ bool RecorderSetAudioEncodingBitRateFuzzer::FuzzRecorderSetAudioEncodingBitRate(
         TestRecorder::SetOutputFile(g_videoRecorderConfig);
         TestRecorder::SetRecorderCallback(g_videoRecorderConfig);
         TestRecorder::Prepare(g_videoRecorderConfig);
-        RETURN_IF(TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig), false);
+        // ignore RequestBuffer result, keep Stop/Reset/Release/close cleanup path
+        TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig);
         TestRecorder::Start(g_videoRecorderConfig);
         usleep(recorderTime * millisecondToMicrosecond);
         TestRecorder::Stop(false, g_videoRecorderConfig);

@@ -154,13 +154,6 @@ bool ScreenCaptureDataTypeNdkFuzzer::FuzzScreenCaptureDataTypeNdk(uint8_t *data,
 
 bool FuzzTestScreenCaptureDataTypeNdk(uint8_t *data, size_t size)
 {
-    if (data == nullptr) {
-        return true;
-    }
-
-    if (size < sizeof(OH_DataType)) {
-        return true;
-    }
     ScreenCaptureDataTypeNdkFuzzer testScreenCapture;
     return testScreenCapture.FuzzScreenCaptureDataTypeNdk(data, size);
 }
@@ -170,7 +163,6 @@ bool FuzzTestScreenCaptureDataTypeNdk(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeNdkFuzzer start");
-    MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeNdkFuzzer data: %{public}d ", static_cast<int32_t>(*data));
     /* Run your code on data */
     OHOS::FuzzTestScreenCaptureDataTypeNdk(data, size);
     MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeNdkFuzzer end");
