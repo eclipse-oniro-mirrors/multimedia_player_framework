@@ -87,7 +87,7 @@ int32_t ScreenCapBufferConsumerListener::StartBufferThread()
     }
     if (ctx->thread == nullptr) {
         ctx->thread = std::make_unique<std::thread>([ctx]() { ScreenCapBufferConsumerListener::NotifyThreadRun(ctx); });
-        MEDIA_LOGI("StartBufferThread: 0x%{public}06" PRIXPTR " started.", FAKE_POINTER(this));
+        MEDIA_LOGI("StartBufferThread: %{public}" PRIu64 " started.", uniqueId_);
     }
     ctx->state = NotifyContext::State::RUNNING;
     ctx->pendingCount = 0;
@@ -133,7 +133,7 @@ ScreenCapBufferConsumerListener::~ScreenCapBufferConsumerListener()
     ctx_->cv.notify_all();
     if (thread != nullptr && thread->joinable()) {
         if (thread->get_id() == std::this_thread::get_id()) {
-            MEDIA_LOGW("0x%{public}06" PRIXPTR " stop buffer thread from itself, detach", FAKE_POINTER(this));
+            MEDIA_LOGW("%{public}" PRIu64 " stop buffer thread from itself, detach", uniqueId_);
             thread->detach();
         } else {
             thread->join();
