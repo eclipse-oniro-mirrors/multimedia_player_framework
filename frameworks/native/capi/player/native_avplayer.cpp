@@ -466,7 +466,7 @@ private:
     std::map<uint32_t, OnInfoFunc> onInfoFuncs_;
     struct AVPlayerCallback callback_ = { .onInfo = nullptr, .onError = nullptr };
     Player_MediaKeySystemInfoCallback drmsysteminfocallback_ = nullptr;
-    uint64_t uniqueId_ = AllocateUniqueId();
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
 };
 
 class NativeAVDataSource : public OHOS::Media::IMediaDataSource {

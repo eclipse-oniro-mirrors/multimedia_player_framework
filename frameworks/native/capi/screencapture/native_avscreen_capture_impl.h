@@ -107,7 +107,7 @@ struct ScreenCaptureObject : public OH_AVScreenCapture, public std::enable_share
     explicit ScreenCaptureObject(const std::shared_ptr<ScreenCapture> &capture) : screenCapture_(capture) {}
     ~ScreenCaptureObject() = default;
 
-    uint64_t uniqueId = AllocateUniqueId();
+    uint64_t uniqueId = OHOS::AllocateUniqueId();
     const std::shared_ptr<ScreenCapture> screenCapture_ = nullptr;
     std::mutex callbackMutex;
     std::shared_ptr<NativeScreenCaptureCallback> callback_ = nullptr;
