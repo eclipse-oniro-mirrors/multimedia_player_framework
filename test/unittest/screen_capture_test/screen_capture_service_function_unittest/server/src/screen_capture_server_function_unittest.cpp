@@ -2562,7 +2562,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCapture_ThermalListener
     EXPECT_EQ(screenCaptureServer_->listenerManager_->UnregisterThermalObserver(), MSERR_OK);
     EXPECT_EQ(screenCaptureServer_->listenerManager_->thermalObserverCallback_, nullptr);
 }
- 
+
 /**
  * @tc.name: PostStartScreenCapture_ThermalListener_002
  * @tc.desc: AEC enabled (HDR capture off), PostStartScreenCapture registers the thermal observer (LF_THERMAL)
@@ -2579,7 +2579,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCapture_ThermalListener
     EXPECT_EQ(screenCaptureServer_->listenerManager_->UnregisterThermalObserver(), MSERR_OK);
     EXPECT_EQ(screenCaptureServer_->listenerManager_->thermalObserverCallback_, nullptr);
 }
- 
+
 /**
  * @tc.name: PostStartScreenCapture_ThermalListener_003
  * @tc.desc: Neither HDR capture nor AEC enabled, PostStartScreenCapture skips the thermal observer
