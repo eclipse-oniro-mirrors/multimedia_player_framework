@@ -87,7 +87,7 @@ void InCallObserver::UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserv
     for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end();) {
         auto iterCallback = iter->lock();
         if (iterCallback == unregisterCallBack || iterCallback == nullptr) {
-            uint64_t callbackId = (iterCallback != nullptr) ? iterCallback->uniqueId() : 0;
+            uint64_t callbackId = (iterCallback != nullptr) ? iterCallback->uniqueId_ : 0;
             MEDIA_LOGD("%{public}" PRIu64 "UnregisterAccountObserverCallBack", callbackId);
             iter = inCallObserverCallBacks_.erase(iter);
         } else {
