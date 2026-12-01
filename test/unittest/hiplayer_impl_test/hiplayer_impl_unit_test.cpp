@@ -30,6 +30,33 @@ namespace {
     const std::string VIDEO_FILE1 = MEDIA_ROOT + "H264_AAC.mp4";
     const std::string TOTAL_MEMORY_SIZE = "TOTAL_MEMORY_SIZE";
     constexpr uint32_t ASYNC_TASK_WAIT_TIME = 1000;
+    constexpr int32_t TEST_DEMUXER_NO_CALL = 0;
+    constexpr int32_t TEST_BITRATES_EMPTY = 0;
+    const bool TEST_INTERRUPT_BREAK_NEEDED = true;
+    const bool TEST_INTERRUPT_MONITOR_STATE = true;
+    const int32_t TEST_SET_BUFFERING_WITHOUT_AUDIO_SINK = MSERR_OK;
+    const int32_t TEST_SET_BUFFERING_WITHOUT_SINKS = MSERR_OK;
+    const int32_t TEST_SET_BUFFERING_WITHOUT_VIDEO_DECODER = MSERR_OK;
+    const int32_t TEST_SET_VIDEO_OUTPUT_WITH_VIDEO_DECODER = MSERR_OK;
+    const bool TEST_RENDER_FIRST_FRAME_DISABLED = false;
+    const bool TEST_SEEK_TIME_OUT_OF_PLAY_RANGE = true;
+    const bool TEST_SEEK_TIME_WITHIN_OPEN_RANGE = false;
+    const bool TEST_DFX_AUDIO_LAG_REPORTED = true;
+    const bool TEST_DFX_VIDEO_LAG_REPORTED = true;
+    const bool TEST_DFX_STREAM_LAG_REPORTED = true;
+    const bool TEST_NEED_AUDIO_SINK_CHANGE_BY_SAMPLE_RATE = true;
+    const bool TEST_NEED_AUDIO_SINK_CHANGE_BY_CHANNEL_COUNT = true;
+    const bool TEST_NEED_AUDIO_SINK_CHANGE_BY_SAMPLE_FORMAT = true;
+    const bool TEST_NEED_AUDIO_SINK_CHANGE_BY_MIME_TYPE = true;
+    const bool TEST_NO_AUDIO_SINK_CHANGE_TRACK_NEEDED = false;
+    const bool TEST_DECODER_CHANGE_NOT_AUDIO_MIME = true;
+    const bool TEST_DECODER_CHANGE_WITHOUT_DEMUXER = false;
+    const bool TEST_DECODER_CHANGE_SINK_PARAMS_NOT_CHANGED = false;
+    const bool TEST_DECODER_CHANGE_AUDIO_SINK_TRACK_CHANGED = true;
+    const bool TEST_DECODER_CHANGE_DECODER_PLUGIN_ERROR = false;
+    const bool TEST_DECODER_CHANGE_DECODER_ADAPTER_NULL = false;
+    const bool TEST_TRACK_REPORT_NOT_AUDIO_MIME = true;
+    const bool TEST_TRACK_REPORT_TRACK_NOT_FOUND = false;
 }
 
 void HiplayerImplUnitTest::SetUpTestCase(void)
@@ -93,6 +120,7 @@ HWTEST_F(HiplayerImplUnitTest, GetRealPath_002, TestSize.Level0)
 
     // 3. Verify the result
     EXPECT_EQ(ret, MSERR_OPEN_FILE_FAILED);
+    EXPECT_EQ(realUrlPath.size(), 0);
 }
 
 /**
@@ -148,6 +176,7 @@ HWTEST_F(HiplayerImplUnitTest, SetSource_002, TestSize.Level0)
 
     // 3. Verify the result
     EXPECT_EQ(result, MSERR_FILE_ACCESS_FAILED);
+    EXPECT_EQ(hiplayer_->pipelineStates_, PlayerStates::PLAYER_IDLE);
 }
 
 /**
@@ -184,6 +213,7 @@ HWTEST_F(HiplayerImplUnitTest, SetSource_004, TestSize.Level0)
 
     // 3. Verify the result
     EXPECT_EQ(result, MSERR_OK);
+    EXPECT_EQ(hiplayer_->pipelineStates_, PlayerStates::PLAYER_INITIALIZED);
 }
 
 /**
@@ -202,6 +232,7 @@ HWTEST_F(HiplayerImplUnitTest, SetSource_005, TestSize.Level0)
 
     // 3. Verify the result
     EXPECT_EQ(result, MSERR_FILE_ACCESS_FAILED);
+    EXPECT_EQ(hiplayer_->sourceType_, PlayerDfxSourceType::DFX_SOURCE_TYPE_UNKNOWN);
 }
 
 /**
@@ -282,6 +313,7 @@ HWTEST_F(HiplayerImplUnitTest, SetMediaSource_004, TestSize.Level0)
 
     // 3. Verify the result
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(hiplayer_->mimeType_, AVMimeTypes::APPLICATION_M3U8);
 }
 
 /**
@@ -316,6 +348,7 @@ HWTEST_F(HiplayerImplUnitTest, SetMediaSource_005, TestSize.Level0)
 HWTEST_F(HiplayerImplUnitTest, ResetIfSourceExisted_001, TestSize.Level0)
 {
     // 1. Set up the test environment
+    hiplayer_->isDolbyStream_ = true;
     hiplayer_->demuxer_ = FilterFactory::Instance().CreateFilter<DemuxerFilter>("builtin.player.demuxer",
         FilterType::FILTERTYPE_DEMUXER);
 
@@ -325,6 +358,7 @@ HWTEST_F(HiplayerImplUnitTest, ResetIfSourceExisted_001, TestSize.Level0)
     // 3. Verify the result
     EXPECT_NE(hiplayer_->pipeline_, nullptr);
     EXPECT_EQ(hiplayer_->audioDecoder_, nullptr);
+    EXPECT_EQ(hiplayer_->isDolbyStream_, false);
 }
 
 /**
@@ -336,6 +370,7 @@ HWTEST_F(HiplayerImplUnitTest, ResetIfSourceExisted_001, TestSize.Level0)
 HWTEST_F(HiplayerImplUnitTest, ResetIfSourceExisted_002, TestSize.Level0)
 {
     // 1. Set up the test environment
+    auto TEST_PREVIOUS_PIPELINE = hiplayer_->pipeline_;
     hiplayer_->demuxer_ = FilterFactory::Instance().CreateFilter<DemuxerFilter>("builtin.player.demuxer",
         FilterType::FILTERTYPE_DEMUXER);
     hiplayer_->audioDecoder_ = FilterFactory::Instance().CreateFilter<AudioDecoderFilter>("player.audiodecoder",
@@ -346,6 +381,7 @@ HWTEST_F(HiplayerImplUnitTest, ResetIfSourceExisted_002, TestSize.Level0)
     hiplayer_->ResetIfSourceExisted();
 
     // 3. Verify the result
+    EXPECT_NE(hiplayer_->pipeline_, TEST_PREVIOUS_PIPELINE);
     EXPECT_NE(hiplayer_->pipeline_, nullptr);
     EXPECT_EQ(hiplayer_->audioDecoder_, nullptr);
 }
@@ -409,6 +445,7 @@ HWTEST_F(HiplayerImplUnitTest, SetInterruptState_002, TestSize.Level0)
 
     // 3. Verify the result
     EXPECT_EQ(hiplayer_->isInterruptNeeded_, true);
+    EXPECT_EQ(hiplayer_->BreakIfInterruptted(), TEST_INTERRUPT_BREAK_NEEDED);
     EXPECT_NE(hiplayer_->demuxer_, nullptr);
     EXPECT_NE(hiplayer_->seekAgent_, nullptr);
 }
@@ -429,6 +466,7 @@ HWTEST_F(HiplayerImplUnitTest, SetInterruptState_003, TestSize.Level0)
     isInterruptNeeded = true;
     hiplayer_->SetInterruptState(isInterruptNeeded);
     EXPECT_EQ(hiplayer_->isInterruptNeeded_, true);
+    EXPECT_EQ(hiplayer_->interruptMonitor_->interruptState_, TEST_INTERRUPT_MONITOR_STATE);
 }
 
 /**
@@ -452,7 +490,7 @@ HWTEST_F(HiplayerImplUnitTest, DoInitializeForHttp_001, TestSize.Level0)
 /**
 * @tc.name    : Test DoInitializeForHttp API
 * @tc.number  : DoInitializeForHttp_002
-* @tc.desc    : Test DoInitializeForHttp interface, GetBitRates return OK and vBitRates is not empty.
+* @tc.desc    : Test DoInitializeForHttp without demuxer returns early, GetBitRates not called.
 * @tc.require : issueI5NZAQ
 */
 HWTEST_F(HiplayerImplUnitTest, DoInitializeForHttp_002, TestSize.Level0)
@@ -462,7 +500,7 @@ HWTEST_F(HiplayerImplUnitTest, DoInitializeForHttp_002, TestSize.Level0)
     std::string name = "builtin.player.demuxer";
     std::shared_ptr<DemuxerFilterMock> demuxerMock =
         std::make_shared<DemuxerFilterMock>(name, FilterType::FILTERTYPE_DEMUXER);
-    hiplayer_->demuxer_ = demuxerMock;
+    hiplayer_->demuxer_ = nullptr;
     demuxerMock->pushData_ = true;
 
     // 2. Call the function to be tested
@@ -470,6 +508,7 @@ HWTEST_F(HiplayerImplUnitTest, DoInitializeForHttp_002, TestSize.Level0)
 
     // 3. Verify the result
     EXPECT_EQ(hiplayer_->isNetWorkPlay_, true);
+    EXPECT_EQ(demuxerMock->getBitRatesCallCount_, TEST_DEMUXER_NO_CALL);
 }
 
 /**
@@ -493,6 +532,7 @@ HWTEST_F(HiplayerImplUnitTest, DoInitializeForHttp_003, TestSize.Level0)
 
     // 3. Verify the result
     EXPECT_EQ(hiplayer_->isNetWorkPlay_, true);
+    EXPECT_EQ(demuxerMock->lastBitRatesCount_, TEST_BITRATES_EMPTY);
 }
 
 /**
@@ -516,6 +556,8 @@ HWTEST_F(HiplayerImplUnitTest, DoInitializeForHttp_004, TestSize.Level0)
 
     // 3. Verify the result
     EXPECT_EQ(hiplayer_->isNetWorkPlay_, true);
+    EXPECT_EQ(demuxerMock->getBitRatesCallCount_, TEST_DEMUXER_NO_CALL);
+    EXPECT_EQ(demuxerMock->lastBitRatesCount_, TEST_BITRATES_EMPTY);
 }
 
 /**
@@ -560,6 +602,7 @@ HWTEST_F(HiplayerImplUnitTest, Play_002, TestSize.Level0)
     // 3. Verify the result
     EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
     EXPECT_EQ(hiplayer_->isStreaming_, false);
+    EXPECT_EQ(hiplayer_->pipelineStates_, PlayerStates::PLAYER_STATE_ERROR);
 }
 
 /**
@@ -582,6 +625,7 @@ HWTEST_F(HiplayerImplUnitTest, Play_003, TestSize.Level0)
     // 3. Verify the result
     EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
     EXPECT_EQ(hiplayer_->isStreaming_, false);
+    EXPECT_EQ(hiplayer_->playRangeStartTime_, 100);
 }
 
 /**
@@ -604,6 +648,7 @@ HWTEST_F(HiplayerImplUnitTest, Play_004, TestSize.Level0)
     // 3. Verify the result
     EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
     EXPECT_EQ(hiplayer_->isStreaming_, false);
+    EXPECT_EQ(hiplayer_->playRangeStartTime_, 200);
 }
 
 /**
@@ -803,6 +848,9 @@ HWTEST_F(HiplayerImplUnitTest, DeselectTrack_001, TestSize.Level0)
 
 HWTEST_F(HiplayerImplUnitTest, GetPlaybackInfo_001, TestSize.Level0)
 {
+    Format playbackInfo;
+    PlaybackRateMode mode;
+    int32_t effectMode;
     std::string name = "builtin.player.demuxer";
     std::shared_ptr<DemuxerFilterMock> demuxerMock =
         std::make_shared<DemuxerFilterMock>(name, FilterType::FILTERTYPE_DEMUXER);
@@ -812,21 +860,23 @@ HWTEST_F(HiplayerImplUnitTest, GetPlaybackInfo_001, TestSize.Level0)
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_IS_LIVE_STREAM, false});
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_READY, false});
     hiplayer_->OnEvent({"hiplayer", EventType::BUFFERING_END, 2});
+    EXPECT_EQ(hiplayer_->isBufferingEnd_, true);
     hiplayer_->OnEvent({"hiplayer", EventType::BUFFERING_START, 1});
+    EXPECT_EQ(hiplayer_->isBufferingStartNotified_, true);
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_CACHED_DURATION, 100});
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_BUFFER_PROGRESS, 100});
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_AUDIO_SERVICE_DIED, 1});
 
-    Format playbackInfo;
     EXPECT_EQ(hiplayer_->GetPlaybackInfo(playbackInfo), 0);
-    PlaybackRateMode mode;
     EXPECT_EQ(hiplayer_->GetPlaybackSpeed(mode), MSERR_OK);
-    int32_t effectMode;
     EXPECT_EQ(hiplayer_->GetAudioEffectMode(effectMode), MSERR_OK);
 }
 
 HWTEST_F(HiplayerImplUnitTest, GetPlaybackStatisticMetrics_001, TestSize.Level0)
 {
+    Format playbackStatisticMetrics;
+    PlaybackRateMode mode;
+    int32_t effectMode;
     std::string name = "builtin.player.demuxer";
     std::shared_ptr<DemuxerFilterMock> demuxerMock =
         std::make_shared<DemuxerFilterMock>(name, FilterType::FILTERTYPE_DEMUXER);
@@ -836,17 +886,17 @@ HWTEST_F(HiplayerImplUnitTest, GetPlaybackStatisticMetrics_001, TestSize.Level0)
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_IS_LIVE_STREAM, false});
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_READY, false});
     hiplayer_->OnEvent({"hiplayer", EventType::BUFFERING_END, 2});
+    EXPECT_EQ(hiplayer_->isBufferingEnd_, true);
     hiplayer_->OnEvent({"hiplayer", EventType::BUFFERING_START, 1});
+    EXPECT_EQ(hiplayer_->isBufferingStartNotified_, true);
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_CACHED_DURATION, 100});
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_BUFFER_PROGRESS, 100});
+    EXPECT_EQ(hiplayer_->isBufferingStartNotified_, true);
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_AUDIO_SERVICE_DIED, 1});
     hiplayer_->OnEvent({"hiplayer", EventType::EVENT_COMPLETE, false});
 
-    Format playbackStatisticMetrics;
     EXPECT_EQ(hiplayer_->GetPlaybackStatisticMetrics(playbackStatisticMetrics), 0);
-    PlaybackRateMode mode;
     EXPECT_EQ(hiplayer_->GetPlaybackSpeed(mode), MSERR_OK);
-    int32_t effectMode;
     EXPECT_EQ(hiplayer_->GetAudioEffectMode(effectMode), MSERR_OK);
 }
 
@@ -861,19 +911,23 @@ HWTEST_F(HiplayerImplUnitTest, InitAudioDefaultTrackIndex_001, TestSize.Level0)
 
 HWTEST_F(HiplayerImplUnitTest, ReleaseHiPlayerImplHasSubtitleSink_001, TestSize.Level0)
 {
+    hiplayer_->isDolbyStream_ = true;
     hiplayer_->subtitleSink_ = std::make_shared<SubtitleSinkFilter>("Test_SubtitleSinkFilter",
         FilterType::FILTERTYPE_SSINK);
     hiplayer_->dfxAgent_ = nullptr;
     uint64_t testInstanceId = 0;
     hiplayer_->SetInstancdId(testInstanceId);
     hiplayer_->ReleaseInner();
+    EXPECT_EQ(hiplayer_->isDolbyStream_, false);
     EXPECT_EQ(hiplayer_->subtitleSink_, nullptr);
 }
 
 HWTEST_F(HiplayerImplUnitTest, ReleaseHiPlayerImplHasNoDemuxer_001, TestSize.Level0)
 {
+    hiplayer_->isDolbyStream_ = true;
     hiplayer_->demuxer_ = nullptr;
     hiplayer_->ReleaseInner();
+    EXPECT_EQ(hiplayer_->isDolbyStream_, false);
     EXPECT_EQ(hiplayer_->demuxer_, nullptr);
 }
 
@@ -886,10 +940,12 @@ HWTEST_F(HiplayerImplUnitTest, InitWithNoSyncManager_001, TestSize.Level0)
 HWTEST_F(HiplayerImplUnitTest, SetDefaultAudioRenderInfoWithNullptrMeta_001, TestSize.Level0)
 {
     std::shared_ptr<Meta> meta = std::make_shared<Meta>();
-    std::vector<std::shared_ptr<Meta>> trackInfos{meta};
+    std::vector<std::shared_ptr<Meta>> trackInfos{meta, nullptr};
 
     hiplayer_->syncManager_ = nullptr;
+    hiplayer_->SetDefaultAudioRenderInfo(trackInfos);
     EXPECT_EQ(hiplayer_->Init(), Status::OK);
+    EXPECT_NE(hiplayer_->audioRenderInfo_, nullptr);
 }
 
 HWTEST_F(HiplayerImplUnitTest, ValidSeekTime_001, TestSize.Level0)
@@ -905,7 +961,7 @@ HWTEST_F(HiplayerImplUnitTest, InValidSeekTime_001, TestSize.Level0)
     hiplayer_->endTimeWithMode_ = 100;
     hiplayer_->startTimeWithMode_  = 0;
     int32_t inValidSeekTime = PLAY_RANGE_DEFAULT_VALUE;
-    EXPECT_EQ(hiplayer_->IsInValidSeekTime(inValidSeekTime), true);
+    EXPECT_EQ(hiplayer_->IsInValidSeekTime(inValidSeekTime), TEST_SEEK_TIME_OUT_OF_PLAY_RANGE);
 }
 
 HWTEST_F(HiplayerImplUnitTest, InValidSeekTime_002, TestSize.Level0)
@@ -913,7 +969,7 @@ HWTEST_F(HiplayerImplUnitTest, InValidSeekTime_002, TestSize.Level0)
     hiplayer_->endTimeWithMode_ = 100;
     hiplayer_->startTimeWithMode_  = PLAY_RANGE_DEFAULT_VALUE;
     int32_t inValidSeekTime = PLAY_RANGE_DEFAULT_VALUE;
-    EXPECT_EQ(hiplayer_->IsInValidSeekTime(inValidSeekTime), false);
+    EXPECT_EQ(hiplayer_->IsInValidSeekTime(inValidSeekTime), TEST_SEEK_TIME_WITHIN_OPEN_RANGE);
 }
 
 HWTEST_F(HiplayerImplUnitTest, GetPlayStartTime_001, TestSize.Level0)
@@ -925,9 +981,8 @@ HWTEST_F(HiplayerImplUnitTest, GetPlayStartTime_001, TestSize.Level0)
 
 HWTEST_F(HiplayerImplUnitTest, GetPlayStartTimeWithValidTime_001, TestSize.Level0)
 {
-    int32_t defaultStartTime = 0;
     hiplayer_->playRangeStartTime_ = PLAY_RANGE_DEFAULT_VALUE;
-    EXPECT_EQ(hiplayer_->GetPlayStartTime(), defaultStartTime);
+    EXPECT_EQ(hiplayer_->GetPlayStartTime(), 0);
 }
 
 HWTEST_F(HiplayerImplUnitTest, GetPlayStartTimeWithInValidTime_001, TestSize.Level0)
@@ -936,6 +991,7 @@ HWTEST_F(HiplayerImplUnitTest, GetPlayStartTimeWithInValidTime_001, TestSize.Lev
     hiplayer_->endTimeWithMode_  = 100;
     hiplayer_->playRangeStartTime_ = PLAY_RANGE_DEFAULT_VALUE;
     EXPECT_EQ(hiplayer_->GetPlayStartTime(), hiplayer_->startTimeWithMode_);
+    EXPECT_EQ(hiplayer_->endTimeWithMode_, 100);
 }
 
 HWTEST_F(HiplayerImplUnitTest, GetPlayStartTimeWithInValidTime_002, TestSize.Level0)
@@ -945,15 +1001,16 @@ HWTEST_F(HiplayerImplUnitTest, GetPlayStartTimeWithInValidTime_002, TestSize.Lev
     hiplayer_->endTimeWithMode_  = 100;
     hiplayer_->playRangeStartTime_ = PLAY_RANGE_DEFAULT_VALUE;
     EXPECT_EQ(hiplayer_->GetPlayStartTime(), defaultStartTime);
+    EXPECT_EQ(hiplayer_->startTimeWithMode_, PLAY_RANGE_DEFAULT_VALUE);
 }
 
 HWTEST_F(HiplayerImplUnitTest, GetPlayStartTimeWithInValidTime_003, TestSize.Level0)
 {
-    int32_t defaultStartTime = 0;
-    hiplayer_->startTimeWithMode_ = defaultStartTime;
+    hiplayer_->startTimeWithMode_ = 0;
     hiplayer_->endTimeWithMode_  = PLAY_RANGE_DEFAULT_VALUE;
     hiplayer_->playRangeStartTime_ = PLAY_RANGE_DEFAULT_VALUE;
-    EXPECT_EQ(hiplayer_->GetPlayStartTime(), defaultStartTime);
+    EXPECT_EQ(hiplayer_->GetPlayStartTime(), 0);
+    EXPECT_EQ(hiplayer_->endTimeWithMode_, PLAY_RANGE_DEFAULT_VALUE);
 }
 
 HWTEST_F(HiplayerImplUnitTest, SetPlayRangeWithMode_001, TestSize.Level0)
@@ -980,6 +1037,7 @@ HWTEST_F(HiplayerImplUnitTest, SetPlayRangeWithMode_003, TestSize.Level0)
     PlayerSeekMode mode = PlayerSeekMode::SEEK_NEXT_SYNC;
     hiplayer_->pipelineStates_ = PlayerStates::PLAYER_STOPPED;
     EXPECT_EQ(hiplayer_->SetPlayRangeWithMode(start, end, mode), MSERR_INVALID_VAL);
+    EXPECT_EQ(hiplayer_->startTimeWithMode_, PLAY_RANGE_DEFAULT_VALUE);
 }
 
 HWTEST_F(HiplayerImplUnitTest, SetPlayRangeWithMode_004, TestSize.Level0)
@@ -989,6 +1047,7 @@ HWTEST_F(HiplayerImplUnitTest, SetPlayRangeWithMode_004, TestSize.Level0)
     PlayerSeekMode mode = PlayerSeekMode::SEEK_NEXT_SYNC;
     hiplayer_->pipelineStates_ = PlayerStates::PLAYER_IDLE;
     EXPECT_EQ(hiplayer_->SetPlayRangeWithMode(start, end, mode), MSERR_INVALID_VAL);
+    EXPECT_EQ(hiplayer_->playRangeSeekMode_, PlayerSeekMode::SEEK_PREVIOUS_SYNC);
 }
 
 HWTEST_F(HiplayerImplUnitTest, SetPlayRangeWithMode_005, TestSize.Level0)
@@ -1013,7 +1072,7 @@ HWTEST_F(HiplayerImplUnitTest, SetRenderFirstFrame_002, TestSize.Level0)
 {
     int32_t ret = hiplayer_->SetRenderFirstFrame(false);
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_EQ(hiplayer_->renderFirstFrame_, false);
+    EXPECT_EQ(hiplayer_->renderFirstFrame_, TEST_RENDER_FIRST_FRAME_DISABLED);
 }
 
 HWTEST_F(HiplayerImplUnitTest, SetAudioEffectMode_001, TestSize.Level0)
@@ -1124,6 +1183,7 @@ HWTEST_F(HiplayerImplUnitTest, TestHiplayerImplDestructor, TestSize.Level0)
 {
     std::unique_ptr<HiPlayerImpl> player = std::make_unique<HiPlayerImpl>(0, 0, 0, 0);
     EXPECT_NE(player, nullptr);
+    EXPECT_EQ(player->Init(), Status::OK);
     {
         auto destructedPlayer = std::move(player);
         EXPECT_NE(destructedPlayer, nullptr);
@@ -1142,7 +1202,7 @@ HWTEST_F(HiplayerImplUnitTest, TestHiplayerImplLag_001, TestSize.Level0)
     player->playerEventReceiver_->OnDfxEvent(
         {"HiPlayerImplUnitTest", DfxEventType::DFX_INFO_PLAYER_AUDIO_LAG, 1000});
     usleep(100000); // sleep 100 ms to wait for hasReported_ change
-    EXPECT_EQ(player->dfxAgent_->hasReported_, true);
+    EXPECT_EQ(player->dfxAgent_->hasReported_, TEST_DFX_AUDIO_LAG_REPORTED);
 }
  
 HWTEST_F(HiplayerImplUnitTest, TestHiplayerImplLag_002, TestSize.Level0)
@@ -1156,7 +1216,7 @@ HWTEST_F(HiplayerImplUnitTest, TestHiplayerImplLag_002, TestSize.Level0)
     player->playerEventReceiver_->OnDfxEvent(
         {"HiPlayerImplUnitTest", DfxEventType::DFX_INFO_PLAYER_VIDEO_LAG, 1000});
     usleep(100000); // sleep 100 ms to wait for hasReported_ change
-    EXPECT_EQ(player->dfxAgent_->hasReported_, true);
+    EXPECT_EQ(player->dfxAgent_->hasReported_, TEST_DFX_VIDEO_LAG_REPORTED);
 }
  
 HWTEST_F(HiplayerImplUnitTest, TestHiplayerImplLag_003, TestSize.Level0)
@@ -1170,7 +1230,7 @@ HWTEST_F(HiplayerImplUnitTest, TestHiplayerImplLag_003, TestSize.Level0)
     player->playerEventReceiver_->OnDfxEvent(
         {"HiPlayerImplUnitTest", DfxEventType::DFX_INFO_PLAYER_STREAM_LAG, 1000});
     usleep(100000); // sleep 100 ms to wait for hasReported_ change
-    EXPECT_EQ(player->dfxAgent_->hasReported_, true);
+    EXPECT_EQ(player->dfxAgent_->hasReported_, TEST_DFX_STREAM_LAG_REPORTED);
 }
 
 /**
@@ -1184,7 +1244,7 @@ HWTEST_F(HiplayerImplUnitTest, TestIsSeekContinuousSupported_001, TestSize.Level
     std::unique_ptr<HiPlayerImpl> player = std::make_unique<HiPlayerImpl>(0, 0, 0, 0);
     ASSERT_NE(player, nullptr);
     bool isSupported = false;
-    ASSERT_NE(player->IsSeekContinuousSupported(isSupported), 0);
+    ASSERT_EQ(player->IsSeekContinuousSupported(isSupported), MSERR_UNKNOWN);
     player->demuxer_ = FilterFactory::Instance().CreateFilter<DemuxerFilter>("builtin.player.demuxer",
         FilterType::FILTERTYPE_DEMUXER);
     player->videoDecoder_ = FilterFactory::Instance().CreateFilter<DecoderSurfaceFilter>("player.videodecoder",
@@ -1293,7 +1353,7 @@ HWTEST_F(HiplayerImplUnitTest, TestHandleMemoryUsageEvent_001, TestSize.Level0)
     event.param = static_cast<uint32_t>(1024);
     hiplayer_->HandleMemoryUsageEvent(event);
     std::cout<<hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE]<<std::endl;
-    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 1); // parm
+    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 1);
 }
 
 /**
@@ -1309,7 +1369,7 @@ HWTEST_F(HiplayerImplUnitTest, TestHandleMemoryUsageEvent_002, TestSize.Level0)
     hiplayer_->HandleMemoryUsageEvent(event);
     event.param = static_cast<uint32_t>(2048);
     hiplayer_->HandleMemoryUsageEvent(event);
-    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 2); // parm
+    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 2);
 }
 
 /**
@@ -1323,10 +1383,10 @@ HWTEST_F(HiplayerImplUnitTest, TestHandleMemoryUsageEvent_003, TestSize.Level0)
     event.callerName = "TEST";
     event.param = static_cast<uint32_t>(2048);
     hiplayer_->HandleMemoryUsageEvent(event);
-    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 2); // parm
+    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 2);
     event.param = static_cast<uint32_t>(1024);
     hiplayer_->HandleMemoryUsageEvent(event);
-    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 1); // parm
+    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 1);
 }
 
 /**
@@ -1341,7 +1401,9 @@ HWTEST_F(HiplayerImplUnitTest, TestHandleMemoryUsageEvent_004, TestSize.Level0)
     event.param = std::unordered_map<uint32_t, uint32_t>{{1, 1024}, {2, 1024}};
 
     hiplayer_->HandleMemoryUsageEvent(event);
-    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 2); // parm
+    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 2);
+    EXPECT_EQ(hiplayer_->memoryUsageInfo_["DEMUXER_PLUGIN"], 2);
+    EXPECT_EQ(hiplayer_->memoryUsageInfo_.count("TEST"), 0);
 }
 
 /**
@@ -1358,7 +1420,8 @@ HWTEST_F(HiplayerImplUnitTest, TestHandleMemoryUsageEvent_005, TestSize.Level0)
 
     hiplayer_->HandleMemoryUsageEvent(event);
     EXPECT_EQ(hiplayer_->memoryUsageInfo_["DEMUXER_PLUGIN"], 102400); // 102400 means 100MB
-    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 51200); // 51200 meads 50MB
+    // 51200 meads 50MB
+    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 51200);
 }
 
 /**
@@ -1374,13 +1437,15 @@ HWTEST_F(HiplayerImplUnitTest, TestHandleMemoryUsageEvent_006, TestSize.Level0)
     event.param = std::unordered_map<uint32_t, uint32_t>{{1, reportMemory}, {2, reportMemory}};
 
     hiplayer_->HandleMemoryUsageEvent(event);
-    EXPECT_EQ(hiplayer_->memoryUsageInfo_["DEMUXER_PLUGIN"], 102400); // 102400 means 100MB
-    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 51200); // 51200 meads 50MB
+    // 102400 means 100MB
+    EXPECT_EQ(hiplayer_->memoryUsageInfo_["DEMUXER_PLUGIN"], 102400);
+    // 51200 meads 50MB
+    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 51200);
     
     event.param = std::unordered_map<uint32_t, uint32_t>{{1, 1024}, {2, 1024}};
     hiplayer_->HandleMemoryUsageEvent(event);
-    EXPECT_EQ(hiplayer_->memoryUsageInfo_["DEMUXER_PLUGIN"], 2); // parm
-    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 2); // parm
+    EXPECT_EQ(hiplayer_->memoryUsageInfo_["DEMUXER_PLUGIN"], 2);
+    EXPECT_EQ(hiplayer_->memoryUsageInfo_[TOTAL_MEMORY_SIZE], 2);
 }
 
 /**
@@ -1522,7 +1587,8 @@ HWTEST_F(HiplayerImplUnitTest, SetAudioHapticsSyncId_001, TestSize.Level0)
     format2.PutIntValue(PlayerKeys::STREAM_USAGE, AudioStandard::STREAM_USAGE_UNKNOWN);
     format2.PutIntValue(PlayerKeys::PLAYER_AUDIO_HAPTICS_SYNC_ID, 0); // Call with default value
     hiplayer_->SetParameter(format2);
-    EXPECT_EQ(hiplayer_->audioHapticsSyncId_, 0); // Expect success
+    // Expect success
+    EXPECT_EQ(hiplayer_->audioHapticsSyncId_, 0);
 }
 
 /**
@@ -1568,12 +1634,13 @@ HWTEST_F(HiplayerImplUnitTest, SetBuffering_002, TestSize.Level0)
  
     hiplayer_->videoDecoder_ = FilterFactory::Instance().CreateFilter<DecoderSurfaceFilter>("player.videodecoder",
         FilterType::FILTERTYPE_VDEC);
- 
+
     // 2. Call the function to be tested
     int32_t ret = hiplayer_->SetBuffering(true);
- 
+
     // 3. Verify the result
-    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(ret, TEST_SET_BUFFERING_WITHOUT_AUDIO_SINK);
+    EXPECT_EQ(hiplayer_->videoDecoder_->isBuffering_, true);
 }
  
 /**
@@ -1592,12 +1659,12 @@ HWTEST_F(HiplayerImplUnitTest, SetBuffering_003, TestSize.Level0)
     hiplayer_->audioSink_ = nullptr;
  
     hiplayer_->videoDecoder_ = nullptr;
- 
+
     // 2. Call the function to be tested
     int32_t ret = hiplayer_->SetBuffering(true);
- 
+
     // 3. Verify the result
-    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(ret, TEST_SET_BUFFERING_WITHOUT_SINKS);
 }
  
 /**
@@ -1617,12 +1684,12 @@ HWTEST_F(HiplayerImplUnitTest, SetBuffering_004, TestSize.Level0)
         FilterType::FILTERTYPE_ASINK);
  
     hiplayer_->videoDecoder_ = nullptr;
- 
+
     // 2. Call the function to be tested
     int32_t ret = hiplayer_->SetBuffering(true);
- 
+
     // 3. Verify the result
-    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(ret, TEST_SET_BUFFERING_WITHOUT_VIDEO_DECODER);
 }
 
 /**
@@ -1680,9 +1747,10 @@ HWTEST_F(HiplayerImplUnitTest, SetVideoOutput_003, TestSize.Level0)
     ASSERT_NE(surface, nullptr);
     
     int32_t ret = hiplayer_->SetVideoOutput(surface);
-    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(ret, TEST_SET_VIDEO_OUTPUT_WITH_VIDEO_DECODER);
     EXPECT_EQ(hiplayer_->sideOutputSurface_, surface);
     EXPECT_EQ(hiplayer_->videoPostProcessorType_, VideoPostProcessorType::SIDE_OUTPUT);
+    EXPECT_EQ(hiplayer_->videoDecoder_->sideOutputSurface_, surface);
 }
 
 /**
@@ -1716,6 +1784,7 @@ HWTEST_F(HiplayerImplUnitTest, GetVideoSample_002, TestSize.Level0)
     
     int32_t ret = hiplayer_->GetVideoSample(outputResult);
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(outputResult, 0);
 }
 
 /**
@@ -1736,7 +1805,7 @@ HWTEST_F(HiplayerImplUnitTest, IsNeedAudioSinkChangeTrack_002, TestSize.Level0)
     EXPECT_EQ(result, false);
     meta->SetData(Tag::AUDIO_SAMPLE_RATE, 2);
     result = hiplayer_->IsNeedAudioSinkChangeTrack(preMeta, meta);
-    EXPECT_EQ(result, true);
+    EXPECT_EQ(result, TEST_NEED_AUDIO_SINK_CHANGE_BY_SAMPLE_RATE);
 }
 
 /**
@@ -1759,7 +1828,7 @@ HWTEST_F(HiplayerImplUnitTest, IsNeedAudioSinkChangeTrack_003, TestSize.Level0)
     EXPECT_EQ(result, false);
     meta->SetData(Tag::AUDIO_CHANNEL_COUNT, 2);
     result = hiplayer_->IsNeedAudioSinkChangeTrack(preMeta, meta);
-    EXPECT_EQ(result, true);
+    EXPECT_EQ(result, TEST_NEED_AUDIO_SINK_CHANGE_BY_CHANNEL_COUNT);
 }
 
 /**
@@ -1784,7 +1853,7 @@ HWTEST_F(HiplayerImplUnitTest, IsNeedAudioSinkChangeTrack_004, TestSize.Level0)
     EXPECT_EQ(result, false);
     meta->SetData(Tag::AUDIO_SAMPLE_FORMAT, Plugins::AudioSampleFormat::SAMPLE_S16LE);
     result = hiplayer_->IsNeedAudioSinkChangeTrack(preMeta, meta);
-    EXPECT_EQ(result, true);
+    EXPECT_EQ(result, TEST_NEED_AUDIO_SINK_CHANGE_BY_SAMPLE_FORMAT);
 }
 
 /**
@@ -1811,7 +1880,7 @@ HWTEST_F(HiplayerImplUnitTest, IsNeedAudioSinkChangeTrack_005, TestSize.Level0)
     EXPECT_EQ(result, false);
     meta->SetData(Tag::MIME_TYPE, "audio/raw");
     result = hiplayer_->IsNeedAudioSinkChangeTrack(preMeta, meta);
-    EXPECT_EQ(result, true);
+    EXPECT_EQ(result, TEST_NEED_AUDIO_SINK_CHANGE_BY_MIME_TYPE);
 }
 
 /**
@@ -1834,7 +1903,7 @@ HWTEST_F(HiplayerImplUnitTest, IsNeedAudioSinkChangeTrack_006, TestSize.Level0)
     meta->SetData(Tag::MIME_TYPE, "audio/av3a");
 
     bool result = hiplayer_->IsNeedAudioSinkChangeTrack(preMeta, meta);
-    EXPECT_EQ(result, false);
+    EXPECT_EQ(result, TEST_NO_AUDIO_SINK_CHANGE_TRACK_NEEDED);
 }
 
 /**
@@ -1861,7 +1930,7 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioDecoderChangeEvent_002, TestSize.Level
     shared_ptr<Meta> meta = make_shared<Meta>();
     meta->SetData(Tag::MIME_TYPE, "video/av3a");
     bool result = hiplayer_->HandleAudioDecoderChangeEvent({"hiplayer", EventType::EVENT_AUDIO_DECODER_CHANGE, meta});
-    EXPECT_EQ(result, true);
+    EXPECT_EQ(result, TEST_DECODER_CHANGE_NOT_AUDIO_MIME);
 }
 
 /**
@@ -1876,7 +1945,7 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioDecoderChangeEvent_003, TestSize.Level
     meta->SetData(Tag::MIME_TYPE, "audio/av3a");
     hiplayer_->currentAudioTrackId_ = -1;
     bool result = hiplayer_->HandleAudioDecoderChangeEvent({"hiplayer", EventType::EVENT_AUDIO_DECODER_CHANGE, meta});
-    EXPECT_EQ(result, false);
+    EXPECT_EQ(result, TEST_DECODER_CHANGE_WITHOUT_DEMUXER);
 }
 
 /**
@@ -1895,7 +1964,7 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioDecoderChangeEvent_004, TestSize.Level
     hiplayer_->currentAudioTrackId_ = 2;
     hiplayer_->audioSink_ = FilterFactory::Instance().CreateFilter<AudioSinkFilter>("player.audiosink",
         FilterType::FILTERTYPE_ASINK);
-    hiplayer_->Init();
+    EXPECT_EQ(hiplayer_->Init(), Status::OK);
     hiplayer_->audioSink_->eventReceiver_ = hiplayer_->playerEventReceiver_;
     hiplayer_->audioSink_->audioSink_->SetEventReceiver(hiplayer_->playerEventReceiver_);
     hiplayer_->audioSink_->SetParameter(meta);
@@ -1929,7 +1998,7 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioDecoderChangeEvent_005, TestSize.Level
     hiplayer_->currentAudioTrackId_ = 2;
     hiplayer_->audioSink_ = FilterFactory::Instance().CreateFilter<AudioSinkFilter>("player.audiosink",
         FilterType::FILTERTYPE_ASINK);
-    hiplayer_->Init();
+    EXPECT_EQ(hiplayer_->Init(), Status::OK);
     hiplayer_->audioSink_->eventReceiver_ = hiplayer_->playerEventReceiver_;
     hiplayer_->audioSink_->audioSink_->SetEventReceiver(hiplayer_->playerEventReceiver_);
     hiplayer_->audioSink_->SetParameter(preMeta);
@@ -1938,7 +2007,7 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioDecoderChangeEvent_005, TestSize.Level
         FilterType::FILTERTYPE_DEMUXER);
     hiplayer_->audioDecoder_ = nullptr;
     bool result = hiplayer_->HandleAudioDecoderChangeEvent({"hiplayer", EventType::EVENT_AUDIO_DECODER_CHANGE, meta});
-    EXPECT_EQ(result, true);
+    EXPECT_EQ(result, TEST_DECODER_CHANGE_AUDIO_SINK_TRACK_CHANGED);
 }
 
 /**
@@ -1963,7 +2032,7 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioDecoderChangeEvent_006, TestSize.Level
     hiplayer_->currentAudioTrackId_ = 2;
     hiplayer_->audioSink_ = FilterFactory::Instance().CreateFilter<AudioSinkFilter>("player.audiosink",
         FilterType::FILTERTYPE_ASINK);
-    hiplayer_->Init();
+    EXPECT_EQ(hiplayer_->Init(), Status::OK);
     hiplayer_->audioSink_->eventReceiver_ = hiplayer_->playerEventReceiver_;
     hiplayer_->audioSink_->audioSink_->SetEventReceiver(hiplayer_->playerEventReceiver_);
     hiplayer_->audioSink_->SetParameter(preMeta);
@@ -1975,7 +2044,8 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioDecoderChangeEvent_006, TestSize.Level
 
     hiplayer_->audioDecoder_->decoder_ = std::make_shared<AudioDecoderAdapter>();
     bool result = hiplayer_->HandleAudioDecoderChangeEvent({"hiplayer", EventType::EVENT_AUDIO_DECODER_CHANGE, meta});
-    EXPECT_EQ(result, false);
+    EXPECT_EQ(result, TEST_DECODER_CHANGE_DECODER_PLUGIN_ERROR);
+    EXPECT_EQ(hiplayer_->audioDecoder_, nullptr);
 }
 
 /**
@@ -2000,7 +2070,7 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioDecoderChangeEvent_007, TestSize.Level
     hiplayer_->currentAudioTrackId_ = 2;
     hiplayer_->audioSink_ = FilterFactory::Instance().CreateFilter<AudioSinkFilter>("player.audiosink",
         FilterType::FILTERTYPE_ASINK);
-    hiplayer_->Init();
+    EXPECT_EQ(hiplayer_->Init(), Status::OK);
     hiplayer_->audioSink_->eventReceiver_ = hiplayer_->playerEventReceiver_;
     hiplayer_->audioSink_->audioSink_->SetEventReceiver(hiplayer_->playerEventReceiver_);
     hiplayer_->audioSink_->SetParameter(preMeta);
@@ -2012,7 +2082,8 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioDecoderChangeEvent_007, TestSize.Level
 
     hiplayer_->audioDecoder_->decoder_ = nullptr;
     bool result = hiplayer_->HandleAudioDecoderChangeEvent({"hiplayer", EventType::EVENT_AUDIO_DECODER_CHANGE, meta});
-    EXPECT_EQ(result, false);
+    EXPECT_EQ(result, TEST_DECODER_CHANGE_DECODER_ADAPTER_NULL);
+    EXPECT_EQ(hiplayer_->audioSink_, nullptr);
 }
 
 /**
@@ -2035,7 +2106,7 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioDecoderChangeEvent_008, TestSize.Level
                                                                                 FilterType::FILTERTYPE_DEMUXER);
     hiplayer_->audioDecoder_ = nullptr;
     bool result = hiplayer_->HandleAudioDecoderChangeEvent({"hiplayer", EventType::EVENT_AUDIO_DECODER_CHANGE, meta});
-    EXPECT_EQ(result, false);
+    EXPECT_EQ(result, TEST_DECODER_CHANGE_SINK_PARAMS_NOT_CHANGED);
 }
 
 /**
@@ -2084,7 +2155,7 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioTrackChangeReportEvent_002, TestSize.L
     hiplayer_->demuxer_->demuxer_->mediaMetaData_.trackMetas.push_back(meta1);
     hiplayer_->demuxer_->demuxer_->mediaMetaData_.trackMetas.push_back(meta2);
     bool ret = hiplayer_->HandleAudioTrackChangeReportEvent({"hiplayer", EventType::EVENT_AUDIO_TRACK_CHANGE_REPORT, 1});
-    EXPECT_EQ(ret, true);
+    EXPECT_EQ(ret, TEST_TRACK_REPORT_NOT_AUDIO_MIME);
 }
 
 /**
@@ -2112,6 +2183,7 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioTrackChangeReportEvent_003, TestSize.L
     hiplayer_->currentAudioTrackId_ = -1;
     bool ret = hiplayer_->HandleAudioTrackChangeReportEvent({"hiplayer", EventType::EVENT_AUDIO_TRACK_CHANGE_REPORT, 1});
     EXPECT_EQ(ret, false);
+    EXPECT_EQ(hiplayer_->currentAudioTrackId_, 0);
 }
 
 /**
@@ -2139,6 +2211,7 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioTrackChangeReportEvent_004, TestSize.L
     hiplayer_->currentAudioTrackId_ = 2;
     bool ret = hiplayer_->HandleAudioTrackChangeReportEvent({"hiplayer", EventType::EVENT_AUDIO_TRACK_CHANGE_REPORT, 1});
     EXPECT_EQ(ret, false);
+    EXPECT_EQ(hiplayer_->currentAudioTrackId_, 2);
 }
 
 /**
@@ -2158,7 +2231,7 @@ HWTEST_F(HiplayerImplUnitTest, HandleAudioTrackChangeReportEvent_005, TestSize.L
     hiplayer_->demuxer_->demuxer_->mediaMetaData_.trackMetas.push_back(meta1);
     hiplayer_->demuxer_->demuxer_->mediaMetaData_.trackMetas.push_back(meta2);
     bool ret = hiplayer_->HandleAudioTrackChangeReportEvent({"hiplayer", EventType::EVENT_AUDIO_TRACK_CHANGE_REPORT, 1});
-    EXPECT_EQ(ret, false);
+    EXPECT_EQ(ret, TEST_TRACK_REPORT_TRACK_NOT_FOUND);
 }
 
 /**
@@ -2203,6 +2276,7 @@ HWTEST_F(HiplayerImplUnitTest, SetTransparentVideoLayoutMode_003, TestSize.Level
     EXPECT_EQ(hiplayer_->videoPostProcessorType_, VideoPostProcessorType::ALPHA_VIDEO);
     EXPECT_EQ(hiplayer_->isPostProcessorOn_, true);
     EXPECT_EQ(hiplayer_->transparentVideoLayoutModeSet_, true);
+    EXPECT_EQ(hiplayer_->transparentVideoLayoutMode_, 1);
 }
  
 /**
@@ -2224,6 +2298,7 @@ HWTEST_F(HiplayerImplUnitTest, SetTransparentVideoLayoutMode_004, TestSize.Level
     EXPECT_EQ(hiplayer_->videoPostProcessorType_, VideoPostProcessorType::ALPHA_VIDEO);
     EXPECT_EQ(hiplayer_->isPostProcessorOn_, true);
     EXPECT_EQ(hiplayer_->transparentVideoLayoutModeSet_, true);
+    EXPECT_EQ(hiplayer_->transparentVideoLayoutMode_, 2);
 }
  
 /**
@@ -2245,6 +2320,7 @@ HWTEST_F(HiplayerImplUnitTest, SetTransparentVideoLayoutMode_005, TestSize.Level
     EXPECT_EQ(hiplayer_->videoPostProcessorType_, VideoPostProcessorType::ALPHA_VIDEO);
     EXPECT_EQ(hiplayer_->isPostProcessorOn_, true);
     EXPECT_EQ(hiplayer_->transparentVideoLayoutModeSet_, true);
+    EXPECT_EQ(hiplayer_->transparentVideoLayoutMode_, 3);
 }
  
 /**
@@ -2267,6 +2343,7 @@ HWTEST_F(HiplayerImplUnitTest, SetTransparentVideoLayoutMode_006, TestSize.Level
     EXPECT_EQ(hiplayer_->videoPostProcessorType_, VideoPostProcessorType::ALPHA_VIDEO);
     EXPECT_EQ(hiplayer_->isPostProcessorOn_, true);
     EXPECT_EQ(hiplayer_->transparentVideoLayoutModeSet_, true);
+    EXPECT_EQ(hiplayer_->transparentVideoLayoutMode_, -2);
 }
 } // namespace Media
 } // namespace OHOS

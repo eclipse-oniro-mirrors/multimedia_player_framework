@@ -25,6 +25,8 @@ using namespace testing::ext;
 
 static const int32_t NUM_0 = 0;
 static const int32_t NUM_1 = 1;
+static const int32_t NUM_2 = 2;
+static const int32_t NUM_3 = 3;
 static const int32_t ERROR = -1;
 static const float FLOAT_0 = 0.0f;
 
@@ -45,12 +47,14 @@ void PlayerImplUnitTest::TearDown(void)
 /**
  * @tc.name  : Test PlayerFactory::GetPlayerPids
  * @tc.number: GetPlayerPids_001
- * @tc.desc  : Test pid.size() == 0
+ * @tc.desc  : Test pid.size() == 0 and media service factory returns empty pid list
  */
 HWTEST_F(PlayerImplUnitTest, GetPlayerPids_001, TestSize.Level0)
 {
     auto ret = PlayerFactory::GetPlayerPids();
     EXPECT_TRUE(ret.empty());
+    auto serviceRet = MediaServiceFactory::GetInstance().GetPlayerPids();
+    EXPECT_TRUE(serviceRet.empty());
 }
 
 /**
@@ -72,8 +76,9 @@ HWTEST_F(PlayerImplUnitTest, SetSourceTask_001, TestSize.Level0)
     int32_t offset = NUM_1;
     int32_t size = NUM_1;
     // Test reopenFd.Get() >= 0
-    playerImpl_->SetSourceTask(fd, offset, size);
+    auto ret = playerImpl_->SetSourceTask(fd, offset, size);
     close(fd);
+    EXPECT_EQ(ret, MSERR_OK);
 }
 
 /**
@@ -140,31 +145,42 @@ HWTEST_F(PlayerImplUnitTest, OnInfo_001, TestSize.Level0)
     EXPECT_CALL(*callback, OnInfo(_, _, _)).Times(0);
     // Test extra == -1
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_FALSE(playerImpl_->isSeeking_);
     extra = NUM_1;
     playerImpl_->isSeeking_ = true;
     // Test isSeeking_ == true
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_TRUE(playerImpl_->isSeeking_);
 }
 
 /**
  * @tc.name  : Test OnInfo
  * @tc.number: OnInfo_002
- * @tc.desc  : 1. Test IsInListMode() == false
- *             2. Test IsInListMode() == true
+ * @tc.desc  : 1. Test IsInListMode() == false: info forwarded to callback
+ *             2. Test IsInListMode() == true: state change forwarded, EOS suppressed
  */
 HWTEST_F(PlayerImplUnitTest, OnInfo_002, TestSize.Level0)
 {
     ASSERT_NE(playerImpl_, nullptr);
     auto callback = std::make_shared<MockPlayerCallback>();
     playerImpl_->callback_ = callback;
+    auto mockService = std::make_shared<MockIPlayerService>();
+    playerImpl_->playerService_ = mockService;
     PlayerOnInfoType type = INFO_TYPE_SEEKDONE;
     int32_t extra = ERROR;
     Format infoBofy = Format();
+    int32_t callbackCount = NUM_0;
+    EXPECT_CALL(*callback, OnInfo(_, _, _))
+        .WillRepeatedly(Invoke([&callbackCount](PlayerOnInfoType, int32_t, const Format &) -> void {
+            callbackCount++;
+        }));
     //Test IsInListMode() == false
     type = PlayerOnInfoType::INFO_TYPE_STATE_CHANGE;
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_EQ(callbackCount, NUM_1);
     type = PlayerOnInfoType::INFO_TYPE_EOS;
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_EQ(callbackCount, NUM_2);
 
     //Test IsInListMode() == true
     std::string id1, id2;
@@ -174,26 +190,34 @@ HWTEST_F(PlayerImplUnitTest, OnInfo_002, TestSize.Level0)
     src1->SetID("url1");
     src2->SetID("url2");
     auto ret = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(ret, MSERR_OK);
     ret = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(ret, MSERR_OK);
     type = PlayerOnInfoType::INFO_TYPE_STATE_CHANGE;
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_EQ(callbackCount, NUM_3);
     type = PlayerOnInfoType::INFO_TYPE_EOS;
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_EQ(callbackCount, NUM_3);
 }
 
 /**
  * @tc.name  : Test OnInfo
  * @tc.number: OnInfo_003
- * @tc.desc  : Test callback == nullptr
+ * @tc.desc  : Test callback == nullptr, seek done still resets seek state
  */
 HWTEST_F(PlayerImplUnitTest, OnInfo_003, TestSize.Level0)
 {
     ASSERT_NE(playerImpl_, nullptr);
+    auto mockService = std::make_shared<MockIPlayerService>();
+    playerImpl_->playerService_ = mockService;
     playerImpl_->callback_ = nullptr;
-    PlayerOnInfoType type = PlayerOnInfoType::INFO_TYPE_STATE_CHANGE;
+    playerImpl_->isSeeking_ = true;
+    PlayerOnInfoType type = PlayerOnInfoType::INFO_TYPE_SEEKDONE;
     int32_t extra = NUM_1;
     Format infoBofy = Format();
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_FALSE(playerImpl_->isSeeking_);
 }
 
 /**
@@ -231,15 +255,18 @@ HWTEST_F(PlayerImplUnitTest, OnInfo_004, TestSize.Level0)
     
     EXPECT_CALL(*callback, OnInfo(_, _, _)).Times(0);
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_EQ(playerImpl_->curSrcId_, id2);
     
     playerImpl_->listLoopMode_ = PLAYLIST_LOOP_MODE_NONE;
     playerImpl_->curSrcId_ = id2;
     extra = static_cast<int32_t>(PLAYER_PLAYBACK_COMPLETE);
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_EQ(playerImpl_->curSrcId_, id1);
     
     extra = static_cast<int32_t>(PLAYER_STARTED);
     EXPECT_CALL(*callback, OnInfo(_, _, _)).Times(1);
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_EQ(playerImpl_->listState_, PLAYER_STARTED);
 }
 
 /**
@@ -274,18 +301,23 @@ HWTEST_F(PlayerImplUnitTest, OnInfo_005, TestSize.Level0)
     Format infoBofy = Format();
     PlayerOnInfoType type = PlayerOnInfoType::INFO_TYPE_EOS;
     int32_t extra = NUM_1;
+    int32_t eosNotifyCount = NUM_0;
+    EXPECT_CALL(*callback, OnInfo(_, _, _))
+        .WillRepeatedly(Invoke([&eosNotifyCount](PlayerOnInfoType, int32_t, const Format &) -> void {
+            eosNotifyCount++;
+        }));
     
-    EXPECT_CALL(*callback, OnInfo(PlayerOnInfoType::INFO_TYPE_PLAYBACK_CONTENT_CHANGE, _, _)).Times(0);
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_EQ(eosNotifyCount, NUM_0);
     
     playerImpl_->listState_ = PLAYER_STOPPED;
-    EXPECT_CALL(*callback, OnInfo(_, _, _)).Times(0);
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_EQ(eosNotifyCount, NUM_0);
     
     playerImpl_->listLoopMode_ = PLAYLIST_LOOP_MODE_NONE;
     playerImpl_->listState_ = PLAYER_PLAYBACK_COMPLETE;
-    EXPECT_CALL(*callback, OnInfo(PlayerOnInfoType::INFO_TYPE_EOS, _, _)).Times(1);
     playerImpl_->OnInfo(type, extra, infoBofy);
+    EXPECT_EQ(eosNotifyCount, NUM_1);
 }
 
 /**
@@ -440,10 +472,11 @@ HWTEST_F(PlayerImplUnitTest, SetDecryptConfig_001, TestSize.Level0)
     sptr<DrmStandard::IMediaKeySessionService> keySessionProxy;
     auto ret = playerImpl_->SetDecryptConfig(keySessionProxy, false);
 #ifdef SUPPORT_AVPLAYER_DRM
-    EXPECT_EQ(ret, MSERR_INVALID_VAL);
+    const int32_t TEST_EXPECTED_DECRYPT_RET = MSERR_INVALID_VAL;
 #else
-    EXPECT_EQ(ret, 0);
+    const int32_t TEST_EXPECTED_DECRYPT_RET = MSERR_OK;
 #endif
+    EXPECT_EQ(ret, TEST_EXPECTED_DECRYPT_RET);
 }
 
 /**
@@ -556,6 +589,7 @@ HWTEST_F(PlayerImplUnitTest, AddPlaybackMediaSource_001, TestSize.Level0)
     EXPECT_EQ(ret, MSERR_PARAM_OUT_OF_RANGE);
 
     playerImpl_->ResetListParameters();
+    EXPECT_FALSE(playerImpl_->IsInListMode());
 }
 
 /**
@@ -612,9 +646,12 @@ HWTEST_F(PlayerImplUnitTest, RemovePlaybackMediaSource_001, TestSize.Level0)
     src2->SetID("url2");
     src3->SetID("url3");
 
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
-    playerImpl_->AddPlaybackMediaSource(src3, id2, id3);
+    auto addRet = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(addRet, MSERR_OK);
+    addRet = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(addRet, MSERR_OK);
+    addRet = playerImpl_->AddPlaybackMediaSource(src3, id2, id3);
+    EXPECT_EQ(addRet, MSERR_OK);
 
     playerImpl_->curSrcId_ = id2;
 
@@ -650,8 +687,10 @@ HWTEST_F(PlayerImplUnitTest, RemovePlaybackMediaSource_002, TestSize.Level0)
     src1->SetID("url1");
     src2->SetID("url2");
 
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    auto addRet = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(addRet, MSERR_OK);
+    addRet = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(addRet, MSERR_OK);
 
     playerImpl_->listState_ = PLAYER_INITIALIZED;
     auto ret = playerImpl_->RemovePlaybackMediaSource(id1);
@@ -740,8 +779,10 @@ HWTEST_F(PlayerImplUnitTest, AdvanceToNextMediaSource_001, TestSize.Level0)
     auto src2 = std::make_shared<AVMediaSource>("http://url2", headers);
     src1->SetID("url1");
     src2->SetID("url2");
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    auto addRet = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(addRet, MSERR_OK);
+    addRet = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(addRet, MSERR_OK);
     playerImpl_->curSrcId_ = id1;
 
     auto ret = playerImpl_->AdvanceToNextMediaSource();
@@ -779,8 +820,10 @@ HWTEST_F(PlayerImplUnitTest, AdvanceToPrevMediaSource_001, TestSize.Level0)
     auto src2 = std::make_shared<AVMediaSource>("http://url2", headers);
     src1->SetID("url1");
     src2->SetID("url2");
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    auto addRet = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(addRet, MSERR_OK);
+    addRet = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(addRet, MSERR_OK);
     playerImpl_->curSrcId_ = id2;
 
     auto ret = playerImpl_->AdvanceToPrevMediaSource();
@@ -873,8 +916,10 @@ HWTEST_F(PlayerImplUnitTest, HandleListStateInfo_001, TestSize.Level0)
     auto src2 = std::make_shared<AVMediaSource>("http://url2", headers);
     src1->SetID("url1");
     src2->SetID("url2");
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    auto addRet = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(addRet, MSERR_OK);
+    addRet = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(addRet, MSERR_OK);
     playerImpl_->curSrcId_ = id1;
 
     playerImpl_->listLoopMode_ = PLAYLIST_LOOP_MODE_ALL;
@@ -921,8 +966,10 @@ HWTEST_F(PlayerImplUnitTest, HandleListStateInfo_002, TestSize.Level0)
     auto src2 = std::make_shared<AVMediaSource>("http://url2", headers);
     src1->SetID("url1");
     src2->SetID("url2");
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    auto addRet = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(addRet, MSERR_OK);
+    addRet = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(addRet, MSERR_OK);
     playerImpl_->curSrcId_ = id1;
     playerImpl_->isSwitchingItem_ = true;
     playerImpl_->isSwitchUpdate_ = false;
@@ -963,7 +1010,8 @@ HWTEST_F(PlayerImplUnitTest, HandleListEOSInfo_001, TestSize.Level0)
     std::map<std::string, std::string> headers = {{"test", "val"}};
     auto src1 = std::make_shared<AVMediaSource>("http://url1", headers);
     src1->SetID("url1");
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    auto addRet = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(addRet, MSERR_OK);
     playerImpl_->curSrcId_ = id1;
 
     playerImpl_->listState_ = PLAYER_PLAYBACK_COMPLETE;
@@ -993,7 +1041,8 @@ HWTEST_F(PlayerImplUnitTest, HandleListEOSInfo_001, TestSize.Level0)
 /**
  * @tc.name  : Test SelectAndSwitchAfterRemove
  * @tc.number: SelectAndSwitchAfterRemove_001
- * @tc.desc  : 1. Remove last item 2. Remove middle item 3. In Shuffle mode 4. listState_ == PLAYER_STARTED
+ * @tc.desc  : 1. Remove last item, switch to head 2. Remove middle item
+ *             3. In Shuffle mode 4. listState_ == PLAYER_STARTED
  */
 HWTEST_F(PlayerImplUnitTest, SelectAndSwitchAfterRemove_001, TestSize.Level0)
 {
@@ -1007,23 +1056,30 @@ HWTEST_F(PlayerImplUnitTest, SelectAndSwitchAfterRemove_001, TestSize.Level0)
     auto src2 = std::make_shared<AVMediaSource>("http://url2", headers);
     src1->SetID("url1");
     src2->SetID("url2");
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    auto ret = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(ret, MSERR_OK);
+    ret = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(ret, MSERR_OK);
     playerImpl_->curSrcId_ = id1;
 
     playerImpl_->SelectAndSwitchAfterRemove(true, playerImpl_->itemList_.end());
+    EXPECT_EQ(playerImpl_->curSrcId_, id2);
 
     playerImpl_->curSrcId_ = id1;
     playerImpl_->isSwitchingItem_ = false;
     playerImpl_->SelectAndSwitchAfterRemove(false, playerImpl_->itemList_.begin() + 1);
+    EXPECT_EQ(playerImpl_->curSrcId_, id1);
 
     playerImpl_->SetPlaylistLoopMode(PLAYLIST_LOOP_MODE_SHUFFLE);
+    EXPECT_EQ(playerImpl_->GetPlaylistLoopMode(), PLAYLIST_LOOP_MODE_SHUFFLE);
     playerImpl_->curSrcId_ = id1;
     playerImpl_->isSwitchingItem_ = false;
     playerImpl_->SelectAndSwitchAfterRemove(false, playerImpl_->itemList_.end());
+    EXPECT_TRUE(playerImpl_->curSrcId_ == id1 || playerImpl_->curSrcId_ == id2);
 
     playerImpl_->listState_ = PLAYER_STARTED;
     playerImpl_->SelectAndSwitchAfterRemove(true, playerImpl_->itemList_.end());
+    EXPECT_TRUE(playerImpl_->isSwitchingItem_);
 }
 
 /**
@@ -1066,11 +1122,24 @@ HWTEST_F(PlayerImplUnitTest, RestoreLoopIfNeeded_001, TestSize.Level0)
     ASSERT_NE(playerImpl_, nullptr);
     auto mockService = std::make_shared<MockIPlayerService>();
     playerImpl_->playerService_ = mockService;
+    int32_t setLoopingCount = NUM_0;
+    EXPECT_CALL(*mockService, SetLooping(_))
+        .WillRepeatedly(Invoke([&setLoopingCount](bool) -> int32_t {
+            setLoopingCount++;
+            return MSERR_OK;
+        }));
 
     playerImpl_->RestoreLoopIfNeeded(true, true);
+    EXPECT_EQ(setLoopingCount, NUM_1);
+
     playerImpl_->RestoreLoopIfNeeded(false, true);
+    EXPECT_EQ(setLoopingCount, NUM_1);
+
     playerImpl_->RestoreLoopIfNeeded(true, false);
+    EXPECT_EQ(setLoopingCount, NUM_2);
+
     playerImpl_->RestoreLoopIfNeeded(false, false);
+    EXPECT_EQ(setLoopingCount, NUM_2);
 }
 
 /**
@@ -1090,8 +1159,10 @@ HWTEST_F(PlayerImplUnitTest, SelectNextIndex_001, TestSize.Level0)
     auto src2 = std::make_shared<AVMediaSource>("http://url2", headers);
     src1->SetID("url1");
     src2->SetID("url2");
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    auto addRet = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(addRet, MSERR_OK);
+    addRet = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(addRet, MSERR_OK);
     playerImpl_->SetPlaylistLoopMode(PLAYLIST_LOOP_MODE_ONE);
     playerImpl_->curSrcId_ = id1;
     nextIdx = playerImpl_->SelectNextIndex(true);
@@ -1174,18 +1245,30 @@ HWTEST_F(PlayerImplUnitTest, SwitchToIndex_001, TestSize.Level0)
 /**
  * @tc.name  : Test NotifyPlaybackContentChange
  * @tc.number: NotifyPlaybackContentChange_001
- * @tc.desc  : With valid callback
+ * @tc.desc  : 1. callback is nullptr, no notification 2. valid changeId, notified once
+ *             3. invalid changeId, no notification
  */
 HWTEST_F(PlayerImplUnitTest, NotifyPlaybackContentChange_001, TestSize.Level0)
 {
     ASSERT_NE(playerImpl_, nullptr);
     auto mockService = std::make_shared<MockIPlayerService>();
     playerImpl_->playerService_ = mockService;
-
-    playerImpl_->NotifyPlaybackContentChange();
     auto callback = std::make_shared<MockPlayerCallback>();
+    int32_t contentChangeCount = NUM_0;
+    EXPECT_CALL(*callback, OnInfo(PlayerOnInfoType::INFO_TYPE_PLAYBACK_CONTENT_CHANGE, _, _))
+        .WillRepeatedly(Invoke([&contentChangeCount](PlayerOnInfoType, int32_t, const Format &) -> void {
+            contentChangeCount++;
+        }));
+
+    playerImpl_->curSrcId_ = "url1";
+    playerImpl_->NotifyPlaybackContentChange();
+    EXPECT_EQ(contentChangeCount, NUM_0);
     playerImpl_->callback_ = callback;
     playerImpl_->NotifyPlaybackContentChange();
+    EXPECT_EQ(contentChangeCount, NUM_1);
+    playerImpl_->curSrcId_ = "";
+    playerImpl_->NotifyPlaybackContentChange();
+    EXPECT_EQ(contentChangeCount, NUM_1);
 }
 
 /**
@@ -1266,8 +1349,10 @@ HWTEST_F(PlayerImplUnitTest, Pause_001, TestSize.Level0)
     auto src2 = std::make_shared<AVMediaSource>("http://url2", headers);
     src1->SetID("url1");
     src2->SetID("url2");
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    ret = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(ret, MSERR_OK);
+    ret = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(ret, MSERR_OK);
     playerImpl_->isSwitchingItem_ = false;
     ret = playerImpl_->Pause();
     EXPECT_EQ(ret, MSERR_OK);
@@ -1303,8 +1388,10 @@ HWTEST_F(PlayerImplUnitTest, Stop_001, TestSize.Level0)
     auto src2 = std::make_shared<AVMediaSource>("http://url2", headers);
     src1->SetID("url1");
     src2->SetID("url2");
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    ret = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(ret, MSERR_OK);
+    ret = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(ret, MSERR_OK);
     playerImpl_->isSwitchingItem_ = false;
     ret = playerImpl_->Stop();
     EXPECT_EQ(ret, MSERR_OK);
@@ -1336,8 +1423,10 @@ HWTEST_F(PlayerImplUnitTest, IsLooping_001, TestSize.Level0)
     auto src2 = std::make_shared<AVMediaSource>("http://url2", headers);
     src1->SetID("url1");
     src2->SetID("url2");
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    auto addRet = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(addRet, MSERR_OK);
+    addRet = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(addRet, MSERR_OK);
     playerImpl_->listLoopMode_ = PLAYLIST_LOOP_MODE_ALL;
     ret = playerImpl_->IsLooping();
     EXPECT_EQ(ret, true);
@@ -1363,8 +1452,10 @@ HWTEST_F(PlayerImplUnitTest, SetLooping_001, TestSize.Level0)
     auto src2 = std::make_shared<AVMediaSource>("http://url2", headers);
     src1->SetID("url1");
     src2->SetID("url2");
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    ret = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(ret, MSERR_OK);
+    ret = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(ret, MSERR_OK);
 
     playerImpl_->listLoopMode_ = PLAYLIST_LOOP_MODE_ONE;
     ret = playerImpl_->SetLooping(true);
@@ -1400,8 +1491,10 @@ HWTEST_F(PlayerImplUnitTest, AdvanceToNextMediaSource_003, TestSize.Level0)
     auto src2 = std::make_shared<AVMediaSource>("http://url2", headers);
     src1->SetID("url1");
     src2->SetID("url2");
-    playerImpl_->AddPlaybackMediaSource(src1, "", id1);
-    playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    auto addRet = playerImpl_->AddPlaybackMediaSource(src1, "", id1);
+    EXPECT_EQ(addRet, MSERR_OK);
+    addRet = playerImpl_->AddPlaybackMediaSource(src2, id1, id2);
+    EXPECT_EQ(addRet, MSERR_OK);
 
     playerImpl_->curSrcId_ = id2;
     playerImpl_->listLoopMode_ = PLAYLIST_LOOP_MODE_NONE;
@@ -1574,8 +1667,13 @@ HWTEST_F(PlayerImplUnitTest, OnPCMOutput_001, TestSize.Level0)
     ASSERT_NE(savedCallback, nullptr);
     auto buffer = AVBuffer::CreateAVBuffer();
     ASSERT_NE(buffer, nullptr);
-    EXPECT_CALL(*callback, OnPCMOutput(_)).Times(1);
+    int32_t pcmOutputCount = NUM_0;
+    EXPECT_CALL(*callback, OnPCMOutput(_))
+        .WillOnce(Invoke([&pcmOutputCount](const std::shared_ptr<AVBuffer> &) -> void {
+            pcmOutputCount++;
+        }));
     savedCallback->OnPCMOutput(buffer);
+    EXPECT_EQ(pcmOutputCount, NUM_1);
 }
 
 /**
@@ -1600,8 +1698,13 @@ HWTEST_F(PlayerImplUnitTest, OnPCMProcessor_001, TestSize.Level0)
     ASSERT_NE(savedCallback, nullptr);
     auto buffer = AVBuffer::CreateAVBuffer();
     ASSERT_NE(buffer, nullptr);
-    EXPECT_CALL(*callback, OnPCMProcessor(_)).Times(1);
+    int32_t pcmProcessorCount = NUM_0;
+    EXPECT_CALL(*callback, OnPCMProcessor(_))
+        .WillOnce(Invoke([&pcmProcessorCount](const std::shared_ptr<AVBuffer> &) -> void {
+            pcmProcessorCount++;
+        }));
     savedCallback->OnPCMProcessor(buffer);
+    EXPECT_EQ(pcmProcessorCount, NUM_1);
 }
 
 HWTEST_F(PlayerImplUnitTest, SetSubtitleCbDfxStatus_Register_001, TestSize.Level0)
@@ -1619,9 +1722,9 @@ HWTEST_F(PlayerImplUnitTest, SetSubtitleCbDfxStatus_Unregister_001, TestSize.Lev
     ASSERT_NE(playerImpl_, nullptr);
     auto mockService = std::make_shared<MockIPlayerService>();
     playerImpl_->playerService_ = mockService;
-    EXPECT_CALL(*mockService, SetSubtitleCbDfxStatus(false)).WillOnce(Return(MSERR_OK));
+    EXPECT_CALL(*mockService, SetSubtitleCbDfxStatus(false)).WillOnce(Return(MSERR_INVALID_OPERATION));
     auto ret = playerImpl_->SetSubtitleCbDfxStatus(false);
-    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
 }
 
 HWTEST_F(PlayerImplUnitTest, SetSubtitleCbDfxStatus_NullService_001, TestSize.Level0)
@@ -1653,7 +1756,8 @@ HWTEST_F(PlayerImplUnitTest, CheckSupportPlaybackCommand_001, TestSize.Level0)
 /**
  * @tc.name  : Test CheckSupportPlaybackCommand
  * @tc.number: CheckSupportPlaybackCommand_002
- * @tc.desc  : Test service does not support PLAYBACK_COMMAND_RATE, support is set to false and return MSERR_OK
+ * @tc.desc  : Test service returns MSERR_INVALID_VAL for PLAYBACK_COMMAND_RATE,
+ *             the error code is propagated to caller and support is set to false
  */
 HWTEST_F(PlayerImplUnitTest, CheckSupportPlaybackCommand_002, TestSize.Level0)
 {
@@ -1662,9 +1766,9 @@ HWTEST_F(PlayerImplUnitTest, CheckSupportPlaybackCommand_002, TestSize.Level0)
     playerImpl_->playerService_ = mockService;
     bool support = true;
     EXPECT_CALL(*mockService, CheckSupportPlaybackCommand(PlaybackCommand::PLAYBACK_COMMAND_RATE, _))
-        .WillOnce(DoAll(SetArgReferee<1>(false), Return(MSERR_OK)));
+        .WillOnce(DoAll(SetArgReferee<1>(false), Return(MSERR_INVALID_VAL)));
     auto ret = playerImpl_->CheckSupportPlaybackCommand(PlaybackCommand::PLAYBACK_COMMAND_RATE, support);
-    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(ret, MSERR_INVALID_VAL);
     EXPECT_FALSE(support);
 }
 

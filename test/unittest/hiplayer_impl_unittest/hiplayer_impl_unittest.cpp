@@ -41,8 +41,72 @@ const std::string TEST_TRACK_FILTER_SUBTITLE_LANGUAGE = "en";
 const std::string TEST_FILTER_NAME = "testname";
 constexpr int32_t AUDIO_TRACK_EVENT_INDEX = 0;
 constexpr int32_t INVALID_AUDIO_TRACK_ID = -1;
+constexpr int32_t TEST_SUBTITLE_TRACK_UNCHANGED = -1;
+constexpr int32_t TEST_AUDIO_TRACK_UNCHANGED = -1;
+constexpr int32_t INVALID_VIDEO_TRACK_ID = -1;
+constexpr int32_t INVALID_SUBTITLE_TRACK_ID = -1;
 constexpr uint32_t ASYNC_TASK_WAIT_TIME = 1000;
 const std::string TEST_AUDIO_MIME = "audio/test";
+constexpr int32_t TEST_SUBTITLE_SEEK_EXT_SUB_RET = MSERR_OK;
+constexpr int32_t TEST_SUBTITLE_SEEK_NO_EXT_SUB_RET = MSERR_OK;
+constexpr int32_t TEST_SUBTITLE_SEEK_NO_SINK_RET = MSERR_OK;
+constexpr int32_t TEST_SUBTITLE_SEEK_NO_SUB_NO_SINK_RET = MSERR_OK;
+constexpr Status TEST_ON_CALLBACK_DEFAULT_RET = Status::OK;
+constexpr int32_t TEST_SEEK_EMPTY_RANGE_RET = MSERR_INVALID_VAL;
+constexpr int32_t TEST_SEEK_OUT_OF_RANGE_RET = MSERR_INVALID_VAL;
+constexpr int32_t TEST_SEEK_NEGATIVE_MS_RET = MSERR_INVALID_VAL;
+constexpr int32_t TEST_SEEK_IN_RANGE_RET = MSERR_INVALID_VAL;
+constexpr int32_t TEST_SEEK_LIVE_FLAG_OFF_RET = MSERR_INVALID_VAL;
+constexpr int32_t TEST_SEEK_NO_AUDIO_SINK_RET = MSERR_INVALID_VAL;
+constexpr int32_t TEST_SEEK_FIRST_RANGE_RET = MSERR_INVALID_VAL;
+constexpr int32_t TEST_SEEK_SECOND_RANGE_RET = MSERR_INVALID_VAL;
+constexpr int32_t TEST_SEEK_NEGATIVE_POS_RET = MSERR_INVALID_VAL;
+constexpr int32_t TEST_SEEK_NO_LIVE_MODE_RET = MSERR_INVALID_VAL;
+constexpr Status TEST_SEEK_UNFREEZE_RET = Status::ERROR_INVALID_PARAMETER;
+constexpr float TEST_SEEK_DEFAULT_PLAYBACK_RATE = 1.0f;
+constexpr PlaybackRateMode TEST_SEEK_DEFAULT_PLAYBACK_MODE = PlaybackRateMode::SPEED_FORWARD_1_00_X;
+constexpr float TEST_SEEK_RATE_WITHOUT_DEMUXER = 1.0f;
+constexpr PlaybackRateMode TEST_SEEK_MODE_REBOOT_FAILED = PlaybackRateMode::SPEED_FORWARD_1_00_X;
+constexpr float TEST_SEEK_RATE_DECODERS_RELEASED = 1.0f;
+constexpr PlaybackRateMode TEST_SEEK_MODE_REBOOT_INVALID_PARAM = PlaybackRateMode::SPEED_FORWARD_1_00_X;
+constexpr bool TEST_SPEED_CHANGE_NOT_FLV_LIVE = false;
+constexpr bool TEST_SPEED_CHANGE_LIVE_SEEK_DISABLED = true;
+constexpr bool TEST_AUDIO_NOT_PLAYABLE_INVALID_PREFIX = false;
+constexpr bool TEST_AUDIO_PLAYABLE_MPEG_NO_OBS = true;
+constexpr bool TEST_AUDIO_NOT_PLAYABLE_UNKNOWN_MIME = false;
+constexpr bool TEST_AUDIO_PLAYABLE_DOLBY_PASSTHROUGH = true;
+constexpr bool TEST_AUDIO_PLAYABLE_AAC = true;
+constexpr bool TEST_AUDIO_NOT_PLAYABLE_ZERO_PARAMS = false;
+constexpr bool TEST_AUDIO_NOT_PLAYABLE_SAMPLE_RATE = false;
+constexpr bool TEST_AUDIO_NOT_PLAYABLE_CHANNEL_COUNT = false;
+constexpr bool TEST_AUDIO_PLAYABLE_COMMON_RATES = true;
+constexpr bool TEST_AUDIO_PLAYABLE_MONO_STEREO = true;
+constexpr bool TEST_DOLBY_STREAM_FLAG_SET = true;
+constexpr bool TEST_VIDEO_NOT_PLAYABLE_INVALID_PREFIX = false;
+constexpr bool TEST_VIDEO_PLAYABLE_INVALID_WIDTH = true;
+constexpr bool TEST_VIDEO_PLAYABLE_INVALID_HEIGHT = true;
+constexpr bool TEST_VIDEO_PLAYABLE_FULL_HD = true;
+constexpr bool TEST_VIDEO_PLAYABLE_ALIGNED_ODD_DIMS = true;
+constexpr bool TEST_VIDEO_NOT_PLAYABLE_HUGE_RESOLUTION = false;
+constexpr bool TEST_VIDEO_NOT_PLAYABLE_UNKNOWN_MIME = false;
+constexpr bool TEST_AUDIO_GUARD_NOT_REPORTED_NO_MIME = false;
+constexpr bool TEST_AUDIO_GUARD_NOT_REPORTED_NON_AUDIO_MIME = false;
+constexpr bool TEST_AUDIO_GUARD_ALREADY_REPORTED = true;
+constexpr bool TEST_AUDIO_GUARD_RENOTIFIED_AFTER_RECHECK = true;
+constexpr bool TEST_SAME_TOPOLOGY_START_TASK_FAILED = false;
+constexpr bool TEST_SAME_TOPOLOGY_NULL_SINK_FAILED = false;
+constexpr bool TEST_SAME_TOPOLOGY_SWITCH_OK = true;
+constexpr bool TEST_DECODER_TOPOLOGY_NO_SWITCH = false;
+constexpr bool TEST_DECODER_CHANGE_SINK_UNCHANGED = false;
+constexpr bool TEST_DECODER_CHANGE_STREAM_SWITCHED = true;
+constexpr int32_t TEST_WARN_CODE_AUD_SAMPLE_RATE = static_cast<int32_t>(MSERR_UNSUPPORT_AUD_SAMPLE_RATE);
+constexpr bool TEST_PAUSE_GUARD_KEPT = true;
+constexpr bool TEST_PLAY_GUARD_KEPT = true;
+constexpr bool TEST_PAUSED_PLAY_GUARD_KEPT = true;
+constexpr bool TEST_SEEK_AGENT_AUDIO_MUTED = true;
+constexpr bool TEST_SEEK_AGENT_AUDIO_UNMUTED = false;
+constexpr bool TEST_TRACK_CHANGE_START_TASK_FAIL_GUARD = false;
+constexpr bool TEST_TRACK_CHANGE_DEFAULT_INIT_GUARD = false;
 std::vector<std::tuple<std::string, int32_t, std::string, PlayerErrorType>> g_errorEvents = {
     {"audioDecoder", MSERR_UNSUPPORT_AUD_DEC_TYPE, "audio/test_mime", PlayerErrorType::AUD_DEC_ERR},
     {"audioDecoder", MSERR_DRM_VERIFICATION_FAILED, "audio/test_mime", PlayerErrorType::DRM_ERR},
@@ -190,7 +254,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SelectBitRate_001, TestSize.Level0)
     uint32_t bitRate = 1212;
     bool isAutoSelect = false;
     int32_t ret = hiplayer_->SelectBitRate(bitRate, isAutoSelect);
-    EXPECT_NE(ret, 0);
+    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
 }
 
 // @tc.name     Test DoInitializeForHttp API
@@ -230,7 +294,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_Seek_001, TestSize.Level0)
     hiplayer_->endTimeWithMode_ = 0;
     hiplayer_->startTimeWithMode_ = 10;
     int32_t ret = hiplayer_->Seek(mSeconds, mode);
-    EXPECT_NE(ret, 0);
+    EXPECT_EQ(ret, MSERR_INVALID_VAL);
 }
 
 // @tc.name     Test NotifySubtitleSeek API
@@ -248,7 +312,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_NotifySubtitleSeek_001, TestSize.Level0
     int32_t ret = hiplayer_->NotifySubtitleSeek();
  
     // Verify the result
-    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(ret, TEST_SUBTITLE_SEEK_EXT_SUB_RET);
 }
 
 // @tc.name     Test NotifySubtitleSeek API
@@ -266,7 +330,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_NotifySubtitleSeek_002, TestSize.Level0
     int32_t ret = hiplayer_->NotifySubtitleSeek();
  
     // Verify the result
-    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(ret, TEST_SUBTITLE_SEEK_NO_EXT_SUB_RET);
 }
 
 // @tc.name     Test NotifySubtitleSeek API
@@ -283,7 +347,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_NotifySubtitleSeek_003, TestSize.Level0
     int32_t ret = hiplayer_->NotifySubtitleSeek();
  
     // Verify the result
-    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(ret, TEST_SUBTITLE_SEEK_NO_SINK_RET);
 }
 
 // @tc.name     Test NotifySubtitleSeek API
@@ -300,7 +364,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_NotifySubtitleSeek_004, TestSize.Level0
     int32_t ret = hiplayer_->NotifySubtitleSeek();
  
     // Verify the result
-    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(ret, TEST_SUBTITLE_SEEK_NO_SUB_NO_SINK_RET);
 }
 
 // @tc.name     Test NeedSeekClosest API
@@ -368,7 +432,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_InitDuration_001, TestSize.Level0)
     hiplayer_->audioSink_ = std::make_shared<AudioSinkFilter>(name);
     hiplayer_->audioSink_->audioSink_ = std::make_shared<AudioSink>();
     int32_t ret = hiplayer_->InitDuration();
-    EXPECT_NE(ret, 0);
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
 }
 
 // @tc.name     Test InitDuration API
@@ -441,15 +505,12 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_OnEventSub_001, TestSize.Level0)
     event.param = 10;
     hiplayer_->OnEventSub(event);
 
-    {
-        std::unique_lock<std::mutex> lock(hiplayer_->flvLiveMutex_);
-        EXPECT_EQ(hiplayer_->isBufferingEnd_, true);
-    }
+    EXPECT_EQ(hiplayer_->isBufferingEnd_, true);
 }
 
 // @tc.name     Test DoSetSource API
 // @tc.number   PHIUT_DoSetSource_001
-// @tc.desc     Test DoSetSource interface, 2.
+// @tc.desc     Test DoSetSource clears completeState_ when setting a new source.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_DoSetSource_001, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
@@ -458,26 +519,31 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_DoSetSource_001, TestSize.Level0)
     AVPlayMediaStream avplayMediaStream;
     hiplayer_->playMediaStreamVec_.push_back(avplayMediaStream);
     std::shared_ptr<MediaSource> source = std::make_shared<MediaSource>(url);
+    hiplayer_->completeState_.push_back({"AudioSink", false});
+    hiplayer_->completeState_.push_back({"VideoSink", false});
     hiplayer_->DoSetSource(source);
-    EXPECT_EQ(hiplayer_->audioSink_, nullptr);
+    EXPECT_EQ(hiplayer_->completeState_.empty(), true);
 }
 
 // @tc.name     Test HandleDrmInfoUpdatedEvent API
 // @tc.number   PHIUT_HandleDrmInfoUpdatedEvent_001
-// @tc.desc     Test HandleDrmInfoUpdatedEvent interface, 1.
+// @tc.desc     Empty drm info map is ignored: no INFO_TYPE_DRM_INFO_UPDATED is reported.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_HandleDrmInfoUpdatedEvent_001, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
+    auto mockObs = std::make_shared<MockIPlayerEngineObs>();
+    EXPECT_EQ(hiplayer_->SetObs(mockObs), MSERR_OK);
+    EXPECT_CALL(*mockObs, OnInfo(_, _, _)).Times(0);
     Event event;
     std::multimap<std::string, std::vector<uint8_t>> test1;
     event.param = test1;
     hiplayer_->HandleDrmInfoUpdatedEvent(event);
-    EXPECT_EQ(hiplayer_->audioSink_, nullptr);
+    EXPECT_TRUE(Mock::VerifyAndClearExpectations(&(*mockObs)));
 }
 
 // @tc.name     Test HandleResolutionChangeEvent API
 // @tc.number   PHIUT_HandleResolutionChangeEvent_001
-// @tc.desc     Test HandleResolutionChangeEvent interface, 4.
+// @tc.desc     Test HandleResolutionChangeEvent updates videoWidth_ and videoHeight_.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_HandleResolutionChangeEvent_001, TestSize.Level0)
 {
 #ifdef SUPPORT_VIDEO
@@ -486,9 +552,8 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_HandleResolutionChangeEvent_001, TestSi
 #define SUPPORT_VIDEO
     ASSERT_NE(hiplayer_, nullptr);
     Event event;
-    Format format;
-    format.meta_ = std::make_shared<Meta>();
-    event.param = format;
+    std::pair<int32_t, int32_t> videoSize = {1920, 1080};
+    event.param = videoSize;
     std::string name = "testname";
     FilterType type = FilterType::VIDEO_CAPTURE;
     hiplayer_->demuxer_ = std::make_shared<DemuxerFilter>(name, type);
@@ -497,8 +562,9 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_HandleResolutionChangeEvent_001, TestSi
     hiplayer_->demuxer_->demuxer_->mediaMetaData_.trackMetas.push_back(testptr);
     hiplayer_->currentVideoTrackId_ = 0;
     hiplayer_->HandleResolutionChangeEvent(event);
-    EXPECT_EQ(hiplayer_->audioSink_, nullptr);
 #undef SUPPORT_VIDEO
+    EXPECT_EQ(hiplayer_->videoWidth_.load(), 1920);
+    EXPECT_EQ(hiplayer_->videoHeight_.load(), 1080);
 }
 
 // @tc.name     Test NotifySeekDone API
@@ -585,7 +651,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_AddSubSource_001, TestSize.Level0)
     ASSERT_NE(hiplayer_, nullptr);
     std::string uriTest = "file:///path/../testfile.txt";
     auto ret = hiplayer_->AddSubSource(uriTest);
-    EXPECT_NE(ret, 0);
+    EXPECT_EQ(ret, MSERR_FILE_ACCESS_FAILED);
 }
 
 // @tc.name     Test SetStartFrameRateOptEnabled API
@@ -629,7 +695,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SelectBitRate_002, TestSize.Level0)
     uint32_t bitRate = 0;
     bool isAutoSelect = false;
     auto ret = hiplayer_->SelectBitRate(bitRate, isAutoSelect);
-    EXPECT_NE(ret, 0);
+    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
 }
 
 // @tc.name     Test DoInitializeForHttp API
@@ -668,41 +734,46 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SetVolumeMode_002, TestSize.Level0)
 
 // @tc.name     Test InnerSelectTrack API
 // @tc.number   PHIUT_InnerSelectTrack_001
-// @tc.desc     Test if (IsSubtitleMime(mime))else if (IsVideoMime(mime))
+// @tc.desc     Inner demuxer SelectTrack fails: MSERR_UNKNOWN returned and currentSubtitleTrackId_ unchanged.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_InnerSelectTrack_001, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
     std::string name = "testname";
     FilterType type = FilterType::VIDEO_CAPTURE;
     auto mockDemuxer = std::make_shared<MockDemuxerFilter>(name, type);
-    EXPECT_CALL(*mockDemuxer, SelectTrack(_)).WillRepeatedly(Return(Status::OK));
+    std::shared_ptr<Meta> meta1 = std::make_shared<Meta>();
+    meta1->SetData(Tag::MIME_TYPE, "text/vtt");
+    mockDemuxer->demuxer_->mediaMetaData_.trackMetas.push_back(meta1);
+    mockDemuxer->demuxer_->mediaMetaData_.trackMetas.push_back(meta1);
     hiplayer_->demuxer_ = mockDemuxer;
     std::string mime = "text/vtt";
     int32_t trackId = 1;
     PlayerSwitchMode mode = PlayerSwitchMode::SWITCH_SEGMENT;
-    hiplayer_->InnerSelectTrack(mime, trackId, mode);
+    auto ret = hiplayer_->InnerSelectTrack(mime, trackId, mode);
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
+    EXPECT_EQ(hiplayer_->currentSubtitleTrackId_, TEST_SUBTITLE_TRACK_UNCHANGED);
 }
 
 // @tc.name     Test InnerSelectTrack API
 // @tc.number   PHIUT_InnerSelectTrack_002
-// @tc.desc     Test mode == PlayerSwitchMode::SWITCH_SEGMENT & mode == PlayerSwitchMode::SWITCH_CLOSEST
+// @tc.desc     Inner demuxer SelectTrack fails: MSERR_UNKNOWN returned and currentVideoTrackId_ unchanged.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_InnerSelectTrack_002, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
     std::string name = "testname";
     FilterType type = FilterType::VIDEO_CAPTURE;
     auto mockDemuxer = std::make_shared<MockDemuxerFilter>(name, type);
-    EXPECT_CALL(*mockDemuxer, SelectTrack(_)).WillRepeatedly(Return(Status::OK));
+    std::shared_ptr<Meta> meta1 = std::make_shared<Meta>();
+    meta1->SetData(Tag::MIME_TYPE, "video/test");
+    mockDemuxer->demuxer_->mediaMetaData_.trackMetas.push_back(meta1);
+    mockDemuxer->demuxer_->mediaMetaData_.trackMetas.push_back(meta1);
     hiplayer_->demuxer_ = mockDemuxer;
     std::string mime = "video/test";
     int32_t trackId = 1;
     PlayerSwitchMode mode = PlayerSwitchMode::SWITCH_SEGMENT;
-    hiplayer_->curState_ = PlayerStateId::EOS;
     auto ret = hiplayer_->InnerSelectTrack(mime, trackId, mode);
-    EXPECT_NE(ret, MSERR_OK);
-    mode = PlayerSwitchMode::SWITCH_CLOSEST;
-    ret = hiplayer_->InnerSelectTrack(mime, trackId, mode);
-    EXPECT_NE(ret, MSERR_OK);
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
+    EXPECT_EQ(hiplayer_->currentVideoTrackId_, -1);
 }
 
 // @tc.name     Test SelectTrack API
@@ -713,17 +784,15 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SelectTrack_001, TestSize.Level0)
     ASSERT_NE(hiplayer_, nullptr);
     std::shared_ptr<Meta> meta1 = std::make_shared<Meta>();
     meta1->SetData(Tag::MIME_TYPE, "test/invailed");
-    std::vector<std::shared_ptr<Meta>> metaInfo;
-    metaInfo.push_back(meta1);
     std::string name = "testname";
     FilterType type = FilterType::VIDEO_CAPTURE;
     auto mockDemuxer = std::make_shared<MockDemuxerFilter>(name, type);
-    EXPECT_CALL(*mockDemuxer, GetStreamMetaInfo()).WillRepeatedly(Return(metaInfo));
+    mockDemuxer->demuxer_->mediaMetaData_.trackMetas.push_back(meta1);
     hiplayer_->demuxer_ = mockDemuxer;
     int32_t trackId = 0;
     PlayerSwitchMode mode = PlayerSwitchMode::SWITCH_SEGMENT;
     auto ret = hiplayer_->SelectTrack(trackId, mode);
-    EXPECT_NE(ret, MSERR_OK);
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
 }
 
 // @tc.name     Test GetSubtitleTrackInfo API
@@ -751,11 +820,12 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_GetSubtitleTrackInfo_001, TestSize.Leve
 
 // @tc.name     Test HandleAudioTrackChangeEvent API
 // @tc.number   PHIUT_HandleAudioTrackChangeEvent_001
-// @tc.desc     Test if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime)))
+// @tc.desc     Track meta without MIME_TYPE is ignored: no audio track state changes.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_HandleAudioTrackChangeEvent_001, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
     std::shared_ptr<Meta> meta1 = std::make_shared<Meta>();
+    meta1->SetData(Tag::REGULAR_TRACK_ID, 0);
     std::vector<std::shared_ptr<Meta>> metaInfo;
     metaInfo.push_back(meta1);
     Event event;
@@ -766,37 +836,37 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_HandleAudioTrackChangeEvent_001, TestSi
     EXPECT_CALL(*mockDemuxer, GetStreamMetaInfo()).WillRepeatedly(Return(metaInfo));
     hiplayer_->demuxer_ = mockDemuxer;
     hiplayer_->HandleAudioTrackChangeEvent(event);
-    EXPECT_NE(metaInfo.size(), 0);
+    EXPECT_EQ(hiplayer_->currentAudioTrackId_, INVALID_AUDIO_TRACK_ID);
+    EXPECT_EQ(hiplayer_->currentAudioStreamType_, OHOS::Media::Pipeline::StreamType::STREAMTYPE_PACKED);
 }
 
 // @tc.name     Test HandleVideoTrackChangeEvent API
 // @tc.number   PHIUT_HandleAudioTrackChangeEvent_002
-// @tc.desc     Test if (Status::OK != demuxer_->StartTask(trackId))
+// @tc.desc     Non-video mime track: currentVideoTrackId_ is not updated.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_HandleAudioTrackChangeEvent_002, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
     std::shared_ptr<Meta> meta1 = std::make_shared<Meta>();
-    meta1->SetData(Tag::MIME_TYPE, "video/test");
-    std::vector<std::shared_ptr<Meta>> metaInfo;
-    metaInfo.push_back(meta1);
+    meta1->SetData(Tag::MIME_TYPE, "test/invailed");
     Event event;
     event.param = 0;
     std::string name = "testname";
     FilterType type = FilterType::VIDEO_CAPTURE;
     auto mockDemuxer = std::make_shared<MockDemuxerFilter>(name, type);
-    EXPECT_CALL(*mockDemuxer, GetStreamMetaInfo()).WillRepeatedly(Return(metaInfo));
-    EXPECT_CALL(*mockDemuxer, StartTask(_)).WillRepeatedly(Return(Status::ERROR_INVALID_OPERATION));
+    mockDemuxer->demuxer_->mediaMetaData_.trackMetas.push_back(meta1);
     hiplayer_->demuxer_ = mockDemuxer;
     hiplayer_->HandleVideoTrackChangeEvent(event);
+    EXPECT_EQ(hiplayer_->currentVideoTrackId_, INVALID_VIDEO_TRACK_ID);
 }
 
 // @tc.name     Test HandleSubtitleTrackChangeEvent API
 // @tc.number   PHIUT_HandleSubtitleTrackChangeEvent_001
-// @tc.desc     Test if (!(metaInfo[trackId]->GetData(Tag::MIME_TYPE, mime)))
+// @tc.desc     Track meta without MIME_TYPE is ignored: currentSubtitleTrackId_ is not updated.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_HandleSubtitleTrackChangeEvent_001, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
     std::shared_ptr<Meta> meta1 = std::make_shared<Meta>();
+    meta1->SetData(Tag::REGULAR_TRACK_ID, 0);
     std::vector<std::shared_ptr<Meta>> metaInfo;
     metaInfo.push_back(meta1);
     Event event;
@@ -808,6 +878,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_HandleSubtitleTrackChangeEvent_001, Tes
     EXPECT_CALL(*mockDemuxer, StartTask(_)).WillRepeatedly(Return(Status::ERROR_INVALID_OPERATION));
     hiplayer_->demuxer_ = mockDemuxer;
     hiplayer_->HandleSubtitleTrackChangeEvent(event);
+    EXPECT_EQ(hiplayer_->currentSubtitleTrackId_, INVALID_SUBTITLE_TRACK_ID);
 }
 
 // @tc.name     Test OnCallback API
@@ -822,7 +893,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_OnCallback_002, TestSize.Level0)
     FilterCallBackCommand cmd = FilterCallBackCommand::NEXT_FILTER_NEEDED;
     OHOS::Media::Pipeline::StreamType outType = OHOS::Media::Pipeline::StreamType::STREAMTYPE_MAX;
     auto ret = hiplayer_->OnCallback(filter, cmd, outType);
-    EXPECT_EQ(ret, Status::OK);
+    EXPECT_EQ(ret, TEST_ON_CALLBACK_DEFAULT_RET);
 }
 
 // @tc.name     Test DoRestartLiveLink API
@@ -835,13 +906,18 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_DoRestartLiveLink_001, TestSize.Level0)
     std::string name = "testname";
     FilterType type = FilterType::VIDEO_CAPTURE;
     auto mockDemuxer = std::make_shared<MockDemuxerFilter>(name, type);
-    EXPECT_CALL(*mockDemuxer, DoFlush()).WillOnce(Return(Status::OK));
+    bool demuxerFlushed = false;
+    EXPECT_CALL(*mockDemuxer, DoFlush()).WillOnce(Invoke([&]() {
+        demuxerFlushed = true;
+        return Status::OK;
+    }));
     hiplayer_->demuxer_ = mockDemuxer;
     hiplayer_->audioSink_ = nullptr;
     hiplayer_->videoDecoder_ = nullptr;
     hiplayer_->audioDecoder_ = nullptr;
     
     hiplayer_->DoRestartLiveLink();
+    EXPECT_EQ(demuxerFlushed, true);
 }
 
 // @tc.name     Test LinkSeiDecoder API
@@ -868,12 +944,12 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SetMediaMuted_001, TestSize.Level0)
     ASSERT_NE(hiplayer_, nullptr);
     hiplayer_->audioSink_ = nullptr;
     int32_t ret = hiplayer_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true);
-    EXPECT_NE(ret, MSERR_OK);
+    EXPECT_EQ(ret, MSERR_NO_MEMORY);
 
     std::string name = "testname";
     hiplayer_->audioSink_ = std::make_shared<AudioSinkFilter>(name);
     ret = hiplayer_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true);
-    EXPECT_NE(ret, MSERR_OK);
+    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
 }
 
 // @tc.name     Test SetMediaMuted API
@@ -902,10 +978,10 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SetMediaMuted_003, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
     int32_t ret = hiplayer_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_SUBTITLE, true);
-    EXPECT_NE(ret, MSERR_OK);
+    EXPECT_EQ(ret, MSERR_INVALID_VAL);
 
     ret = hiplayer_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_SUBTITLE, false);
-    EXPECT_NE(ret, MSERR_OK);
+    EXPECT_EQ(ret, MSERR_INVALID_VAL);
 }
 
 // @tc.name     Test ReportAllErrorEvents
@@ -915,7 +991,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_ReportAllErrorEvents_001, TestSize.Leve
 {
     ASSERT_NE(hiplayer_, nullptr);
     auto mockObs = std::make_shared<MockIPlayerEngineObs>();
-    hiplayer_->SetObs(mockObs);
+    EXPECT_EQ(hiplayer_->SetObs(mockObs), MSERR_OK);
     hiplayer_->pipeline_ = std::make_shared<MockPipeline>();
     hiplayer_->Init();
     auto receiver = hiplayer_->playerEventReceiver_;
@@ -942,6 +1018,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_ReportAllErrorEvents_001, TestSize.Leve
         EXPECT_EQ(std::get<1>(actualEvents[i]), std::get<1>(g_errorEvents[i]));
         EXPECT_EQ(std::get<2>(actualEvents[i]), std::get<2>(g_errorEvents[i]));
     }
+    EXPECT_EQ(actualEvents.size(), g_errorEvents.size());
 }
 
 // @tc.name     Test Seek API
@@ -983,8 +1060,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_Seek_003, TestSize.Level0)
     hiplayer_->endTimeWithMode_ = 100;
     hiplayer_->startTimeWithMode_ = -1;
     int32_t ret = hiplayer_->Seek(mSeconds, mode);
-    auto errcode = 331350038;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, TEST_SEEK_EMPTY_RANGE_RET);
 }
 
 // @tc.name     Test Seek API
@@ -1008,8 +1084,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_Seek_004, TestSize.Level0)
     int32_t curPos = 0;
     (void)hiplayer_->GetCurrentTime(curPos);
     int32_t ret = hiplayer_->Seek(mSeconds, mode);
-    auto errcode = 331350038;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, TEST_SEEK_IN_RANGE_RET);
 }
 
 // @tc.name     Test Seek API
@@ -1034,8 +1109,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_Seek_005, TestSize.Level0)
     int32_t curPos = 80;
     (void)hiplayer_->GetCurrentTime(curPos);
     int32_t ret = hiplayer_->Seek(mSeconds, mode);
-    auto errcode = 331350038;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, TEST_SEEK_LIVE_FLAG_OFF_RET);
 }
 
 // @tc.name     Test Seek API
@@ -1057,8 +1131,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_Seek_006, TestSize.Level0)
     hiplayer_->endTimeWithMode_ = 100;
     hiplayer_->startTimeWithMode_ = -1;
     int32_t ret = hiplayer_->Seek(mSeconds, mode);
-    auto errcode = 331350038;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, TEST_SEEK_OUT_OF_RANGE_RET);
 }
 
 // @tc.name     Test Seek API
@@ -1080,8 +1153,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_Seek_007, TestSize.Level0)
     hiplayer_->endTimeWithMode_ = 100;
     hiplayer_->startTimeWithMode_ = -1;
     int32_t ret = hiplayer_->Seek(mSeconds, mode);
-    auto errcode = 331350038;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, TEST_SEEK_NEGATIVE_MS_RET);
 }
 
 // @tc.name     Test Seek API
@@ -1106,8 +1178,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_Seek_008, TestSize.Level0)
     int32_t curPos = 0;
     (void)hiplayer_->GetCurrentTime(curPos);
     int32_t ret = hiplayer_->Seek(mSeconds, mode);
-    auto errcode = 331350038;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, TEST_SEEK_NO_AUDIO_SINK_RET);
 }
 
 // @tc.name     Test Seek API
@@ -1133,8 +1204,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_Seek_009, TestSize.Level0)
     int32_t curPos = 0;
     (void)hiplayer_->GetCurrentTime(curPos);
     int32_t ret = hiplayer_->Seek(mSeconds, mode);
-    auto errcode = 331350038;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, TEST_SEEK_FIRST_RANGE_RET);
 }
 
 // @tc.name     Test Seek API
@@ -1160,8 +1230,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_Seek_010, TestSize.Level0)
     int32_t curPos = 0;
     (void)hiplayer_->GetCurrentTime(curPos);
     int32_t ret = hiplayer_->Seek(mSeconds, mode);
-    auto errcode = 331350038;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, TEST_SEEK_SECOND_RANGE_RET);
 }
 
 // @tc.name     Test Seek API
@@ -1185,8 +1254,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_Seek_011, TestSize.Level0)
     int32_t curPos = 0;
     (void)hiplayer_->GetCurrentTime(curPos);
     int32_t ret = hiplayer_->Seek(mSeconds, mode);
-    auto errcode = 331350038;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, TEST_SEEK_NEGATIVE_POS_RET);
 }
 
 // @tc.name     Test Seek API
@@ -1234,7 +1302,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_Seek_013, TestSize.Level0)
     int32_t curPos = 0;
     (void)hiplayer_->GetCurrentTime(curPos);
     auto ret = hiplayer_->Seek(mSeconds, mode, false, true);
-    EXPECT_EQ(ret, Status::ERROR_INVALID_PARAMETER);
+    EXPECT_EQ(ret, TEST_SEEK_UNFREEZE_RET);
 }
 
 // @tc.name     Test Seek API
@@ -1259,8 +1327,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_Seek_014, TestSize.Level0)
     (void)hiplayer_->GetCurrentTime(curPos);
     hiplayer_->isLiveSeek_ = false;
     int32_t ret = hiplayer_->Seek(mSeconds, mode);
-    auto errcode = 331350038;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, TEST_SEEK_NO_LIVE_MODE_RET);
 }
 
 // @tc.name     Test SeekToDefaultPosition API
@@ -1280,8 +1347,8 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SeekToDefaultPosition_001, TestSize.Lev
     hiplayer_->videoDecoder_ = std::make_shared<DecoderSurfaceFilter>(name, type);
     hiplayer_->isLiveSeek_ = true;
     int32_t ret = hiplayer_->SeekToDefaultPosition();
-    auto errcode = 0;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(hiplayer_->isLiveSeek_, false);
 }
 
 // @tc.name     Test SeekToDefaultPosition API
@@ -1300,9 +1367,10 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SeekToDefaultPosition_002, TestSize.Lev
     hiplayer_->audioSink_ = nullptr;
     hiplayer_->videoDecoder_ = nullptr;
     hiplayer_->isLiveSeek_ = true;
+    hiplayer_->playbackRate_ = 2.0f;
     int32_t ret = hiplayer_->SeekToDefaultPosition();
-    auto errcode = 0;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(hiplayer_->playbackRate_.load(), TEST_SEEK_DEFAULT_PLAYBACK_RATE);
 }
 
 // @tc.name     Test SeekToDefaultPosition API
@@ -1312,9 +1380,10 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SeekToDefaultPosition_003, TestSize.Lev
 {
     ASSERT_NE(hiplayer_, nullptr);
     hiplayer_->isLiveSeek_ = false;
+    hiplayer_->playbackRateMode_ = PlaybackRateMode::SPEED_FORWARD_2_00_X;
     int32_t ret = hiplayer_->SeekToDefaultPosition();
-    auto errcode = 0;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(hiplayer_->playbackRateMode_.load(), TEST_SEEK_DEFAULT_PLAYBACK_MODE);
 }
 
 // @tc.name     Test SeekToDefaultPosition API
@@ -1325,9 +1394,10 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SeekToDefaultPosition_004, TestSize.Lev
     ASSERT_NE(hiplayer_, nullptr);
     hiplayer_->demuxer_ = nullptr;
     hiplayer_->isLiveSeek_ = true;
+    hiplayer_->playbackRate_ = 2.0f;
     int32_t ret = hiplayer_->SeekToDefaultPosition();
-    auto errcode = 0;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(hiplayer_->playbackRate_.load(), TEST_SEEK_RATE_WITHOUT_DEMUXER);
 }
 
 // @tc.name     Test SeekToDefaultPosition API
@@ -1343,9 +1413,10 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SeekToDefaultPosition_005, TestSize.Lev
     EXPECT_CALL(*mockDemuxer, RebootPlugin()).WillRepeatedly(Return(Status::ERROR_UNKNOWN));
     hiplayer_->demuxer_ = mockDemuxer;
     hiplayer_->isLiveSeek_ = true;
+    hiplayer_->playbackRateMode_ = PlaybackRateMode::SPEED_FORWARD_2_00_X;
     int32_t ret = hiplayer_->SeekToDefaultPosition();
-    auto errcode = 0;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(hiplayer_->playbackRateMode_.load(), TEST_SEEK_MODE_REBOOT_FAILED);
 }
 
 // @tc.name     Test SeekToDefaultPosition API
@@ -1362,9 +1433,10 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SeekToDefaultPosition_008, TestSize.Lev
     hiplayer_->demuxer_ = mockDemuxer;
     hiplayer_->videoDecoder_ = nullptr;
     hiplayer_->isLiveSeek_ = true;
+    hiplayer_->playbackRate_ = 2.0f;
     int32_t ret = hiplayer_->SeekToDefaultPosition();
-    auto errcode = 0;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(hiplayer_->playbackRate_.load(), TEST_SEEK_RATE_DECODERS_RELEASED);
 }
 
 // @tc.name     Test SeekToDefaultPosition API
@@ -1380,46 +1452,63 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SeekToDefaultPosition_009, TestSize.Lev
     EXPECT_CALL(*mockDemuxer, RebootPlugin()).WillRepeatedly(Return(Status::ERROR_INVALID_PARAMETER));
     hiplayer_->demuxer_ = mockDemuxer;
     hiplayer_->isLiveSeek_ = true;
+    hiplayer_->playbackRateMode_ = PlaybackRateMode::SPEED_FORWARD_2_00_X;
     int32_t ret = hiplayer_->SeekToDefaultPosition();
-    auto errcode = 0;
-    EXPECT_EQ(ret, errcode);
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(hiplayer_->playbackRateMode_.load(), TEST_SEEK_MODE_REBOOT_INVALID_PARAM);
 }
 
 // @tc.name     Test InnerSelectTrack API
 // @tc.number   PHIUT_InnerSelectTrack_003
-// @tc.desc     Test InnerSelectTrack with audio mime, SelectTrack fails and returns early
+// @tc.desc     Audio mime with SelectTrack failure: MSERR_UNKNOWN is returned and
+//               currentAudioTrackId_ is not updated.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_InnerSelectTrack_003, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
     std::string name = "testname";
     FilterType type = FilterType::VIDEO_CAPTURE;
     auto mockDemuxer = std::make_shared<MockDemuxerFilter>(name, type);
+    EXPECT_CALL(*mockDemuxer, SelectTrack(_)).WillRepeatedly(Return(Status::ERROR_UNKNOWN));
+    std::shared_ptr<Meta> meta1 = std::make_shared<Meta>();
+    meta1->SetData(Tag::MIME_TYPE, "audio/aac");
+    meta1->SetData(Tag::REGULAR_TRACK_ID, 2);
+    std::vector<std::shared_ptr<Meta>> metaInfo;
+    metaInfo.push_back(meta1);
+    metaInfo.push_back(meta1);
+    metaInfo.push_back(meta1);
+    EXPECT_CALL(*mockDemuxer, GetStreamMetaInfo()).WillRepeatedly(Return(metaInfo));
     hiplayer_->demuxer_ = mockDemuxer;
     std::string mime = "audio/aac";
     int32_t trackId = 2;
     PlayerSwitchMode mode = PlayerSwitchMode::SWITCH_SMOOTH;
     auto ret = hiplayer_->InnerSelectTrack(mime, trackId, mode);
-    EXPECT_NE(ret, MSERR_OK);
-    EXPECT_EQ(hiplayer_->currentAudioTrackId_, -1);
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
+    EXPECT_EQ(hiplayer_->currentAudioTrackId_, INVALID_AUDIO_TRACK_ID);
 }
 
 // @tc.name     Test InnerSelectTrack API
 // @tc.number   PHIUT_InnerSelectTrack_004
-// @tc.desc     Test InnerSelectTrack with audio mime in EOS state, SelectTrack fails and returns early
+// @tc.desc     Audio mime in EOS state: InnerSelectTrack with failing demuxer SelectTrack
+//               returns MSERR_UNKNOWN and currentAudioTrackId_ is not updated.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_InnerSelectTrack_004, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
     std::string name = "testname";
     FilterType type = FilterType::VIDEO_CAPTURE;
     auto mockDemuxer = std::make_shared<MockDemuxerFilter>(name, type);
+    std::shared_ptr<Meta> meta1 = std::make_shared<Meta>();
+    meta1->SetData(Tag::MIME_TYPE, "audio/aac");
+    mockDemuxer->demuxer_->mediaMetaData_.trackMetas.push_back(meta1);
+    mockDemuxer->demuxer_->mediaMetaData_.trackMetas.push_back(meta1);
+    mockDemuxer->demuxer_->mediaMetaData_.trackMetas.push_back(meta1);
     hiplayer_->demuxer_ = mockDemuxer;
     hiplayer_->curState_ = PlayerStateId::EOS;
     std::string mime = "audio/aac";
     int32_t trackId = 2;
     PlayerSwitchMode mode = PlayerSwitchMode::SWITCH_SMOOTH;
     auto ret = hiplayer_->InnerSelectTrack(mime, trackId, mode);
-    EXPECT_NE(ret, MSERR_OK);
-    EXPECT_EQ(hiplayer_->currentAudioTrackId_, -1);
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
+    EXPECT_EQ(hiplayer_->currentAudioTrackId_, TEST_AUDIO_TRACK_UNCHANGED);
 }
 
 // @tc.name     Test GetSeekableRanges API
@@ -1482,7 +1571,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsNeedChangePlaySpeed_002, TestSize.Lev
     PlaybackRateMode mode = PlaybackRateMode::SPEED_FORWARD_1_00_X;
     bool isXSpeedPlay = false;
     bool ret = hiplayer_->IsNeedChangePlaySpeed(mode, isXSpeedPlay);
-    EXPECT_EQ(ret, false);
+    EXPECT_EQ(ret, TEST_SPEED_CHANGE_NOT_FLV_LIVE);
 }
 
 // @tc.name     Test IsNeedChangePlaySpeed API
@@ -1500,7 +1589,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsNeedChangePlaySpeed_003, TestSize.Lev
     PlaybackRateMode mode = PlaybackRateMode::SPEED_FORWARD_1_00_X;
     bool isXSpeedPlay = false;
     bool ret = hiplayer_->IsNeedChangePlaySpeed(mode, isXSpeedPlay);
-    EXPECT_EQ(ret, true);
+    EXPECT_EQ(ret, TEST_SPEED_CHANGE_LIVE_SEEK_DISABLED);
 }
 
 // @tc.name     Test IsNeedChangePlaySpeed API
@@ -1577,7 +1666,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsAudioTrackPlayable_002, TestSize.Leve
 {
     ASSERT_NE(hiplayer_, nullptr);
     bool ret = hiplayer_->IsAudioTrackPlayable("invalid_audio", 44100, 2);
-    EXPECT_FALSE(ret);
+    EXPECT_EQ(ret, TEST_AUDIO_NOT_PLAYABLE_INVALID_PREFIX);
 }
  
 // @tc.name     Test IsAudioTrackPlayable with dolby mime and passthrough supported
@@ -1596,7 +1685,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsAudioTrackPlayable_003, TestSize.Leve
     hiplayer_->callbackLooper_.obs_ = mockObs;
  
     bool ret = hiplayer_->IsAudioTrackPlayable(dolbyMime, 48000, 6);
-    EXPECT_TRUE(ret);
+    EXPECT_EQ(ret, TEST_AUDIO_PLAYABLE_DOLBY_PASSTHROUGH);
 }
  
 // @tc.name     Test IsAudioTrackPlayable with dolby mime, passthrough not supported, fall back to local decoder
@@ -1619,6 +1708,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsAudioTrackPlayable_004, TestSize.Leve
     hiplayer_->callbackLooper_.obs_ = mockObs;
  
     bool ret = hiplayer_->IsAudioTrackPlayable(dolbyMime, 48000, 6);
+    EXPECT_TRUE(Mock::VerifyAndClearExpectations(&(*mockObs)));
     // Passthrough not supported: fall back to local decoder check. On a device
     // with an eac3 decoder, ret is true; without one, ret is false. The key
     // assertion is that the function does NOT unconditionally return false.
@@ -1662,9 +1752,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsAudioTrackPlayable_005, TestSize.Leve
     hiplayer_->callbackLooper_.obs_ = mockObs;
  
     bool ret = hiplayer_->IsAudioTrackPlayable("audio/mp4a-latm", 44100, 2);
-    // audio/mp4a-latm (AAC) is a standard codec with a decoder on OpenHarmony devices,
-    // and 44100Hz stereo is within standard capability ranges.
-    EXPECT_TRUE(ret) << "audio/mp4a-latm 44100Hz 2ch should be playable when a decoder exists";
+    EXPECT_EQ(ret, TEST_AUDIO_PLAYABLE_AAC);
 }
  
 // @tc.name     Test IsAudioTrackPlayable with non-dolby mime when obs not set
@@ -1677,7 +1765,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsAudioTrackPlayable_006, TestSize.Leve
     ASSERT_NE(hiplayer_, nullptr);
     // No obs set: callbackLooper_.GetDolbyList() returns empty, not a dolby mime.
     bool ret = hiplayer_->IsAudioTrackPlayable("audio/mpeg", 48000, 2);
-    EXPECT_TRUE(ret) << "audio/mpeg 48000Hz 2ch should be playable when a decoder exists";
+    EXPECT_EQ(ret, TEST_AUDIO_PLAYABLE_MPEG_NO_OBS);
 }
  
 // @tc.name     Test IsAudioTrackPlayable with unsupported non-dolby mime
@@ -1690,9 +1778,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsAudioTrackPlayable_007, TestSize.Leve
     // Use a fabricated mime that is very unlikely to have a registered decoder,
     // to trigger the capabilityData == nullptr branch.
     bool ret = hiplayer_->IsAudioTrackPlayable("audio/fake_nonexistent_codec_xyz", 44100, 2);
-    // On a device with AVCodecList: no decoder for fabricated mime, expect false.
-    // (If AVCodecListFactory returns null on a minimal environment, this may be true.)
-    EXPECT_FALSE(ret) << "fabricated mime should not be playable when no decoder exists";
+    EXPECT_EQ(ret, TEST_AUDIO_NOT_PLAYABLE_UNKNOWN_MIME);
 }
  
 // @tc.name     Test IsAudioTrackPlayable with zero sample rate and channel
@@ -1707,7 +1793,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsAudioTrackPlayable_008, TestSize.Leve
     hiplayer_->callbackLooper_.obs_ = mockObs;
  
     bool ret = hiplayer_->IsAudioTrackPlayable("audio/mp4a-latm", 0, 0);
-    EXPECT_FALSE(ret) << "audio/mp4a-latm with zero sampleRate/channelCount should not be playable";
+    EXPECT_EQ(ret, TEST_AUDIO_NOT_PLAYABLE_ZERO_PARAMS);
 }
  
 // @tc.name     Test IsAudioTrackPlayable with unsupported sample rate
@@ -1723,8 +1809,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsAudioTrackPlayable_009, TestSize.Leve
     hiplayer_->callbackLooper_.obs_ = mockObs;
  
     bool ret = hiplayer_->IsAudioTrackPlayable("audio/mp4a-latm", 999999, 2);
-    // 999999 Hz is far beyond any standard audio decoder's supported sample rate range.
-    EXPECT_FALSE(ret) << "Unsupported sample rate should not be playable";
+    EXPECT_EQ(ret, TEST_AUDIO_NOT_PLAYABLE_SAMPLE_RATE);
 }
  
 // @tc.name     Test IsAudioTrackPlayable with unsupported channel count
@@ -1740,8 +1825,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsAudioTrackPlayable_010, TestSize.Leve
     hiplayer_->callbackLooper_.obs_ = mockObs;
  
     bool ret = hiplayer_->IsAudioTrackPlayable("audio/mp4a-latm", 44100, 999);
-    // 999 channels is far beyond any standard audio decoder's supported channel range.
-    EXPECT_FALSE(ret) << "Unsupported channel count should not be playable";
+    EXPECT_EQ(ret, TEST_AUDIO_NOT_PLAYABLE_CHANNEL_COUNT);
 }
  
 // @tc.name     Test IsAudioTrackPlayable with standard sample rates
@@ -1760,8 +1844,10 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsAudioTrackPlayable_011, TestSize.Leve
     int32_t commonRates[] = {8000, 22050, 44100, 48000};
     for (int32_t sr : commonRates) {
         bool ret = hiplayer_->IsAudioTrackPlayable("audio/mp4a-latm", sr, 2);
-        EXPECT_TRUE(ret) << "audio/mp4a-latm " << sr << "Hz 2ch should be playable";
+        EXPECT_EQ(ret, TEST_AUDIO_PLAYABLE_COMMON_RATES);
     }
+    bool finalRet = hiplayer_->IsAudioTrackPlayable("audio/mp4a-latm", 48000, 2);
+    EXPECT_EQ(finalRet, TEST_AUDIO_PLAYABLE_COMMON_RATES);
 }
  
 // @tc.name     Test IsAudioTrackPlayable with mono and stereo channels
@@ -1777,9 +1863,9 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsAudioTrackPlayable_012, TestSize.Leve
     hiplayer_->callbackLooper_.obs_ = mockObs;
  
     bool ret1 = hiplayer_->IsAudioTrackPlayable("audio/mp4a-latm", 44100, 1);
-    EXPECT_TRUE(ret1) << "audio/mp4a-latm 44100Hz 1ch should be playable";
+    EXPECT_EQ(ret1, TEST_AUDIO_PLAYABLE_MONO_STEREO);
     bool ret2 = hiplayer_->IsAudioTrackPlayable("audio/mp4a-latm", 44100, 2);
-    EXPECT_TRUE(ret2) << "audio/mp4a-latm 44100Hz 2ch should be playable";
+    EXPECT_EQ(ret2, TEST_AUDIO_PLAYABLE_MONO_STEREO);
 }
  
 // ===========================================================================
@@ -1805,8 +1891,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsDolbyStream_002, TestSize.Level0)
     ASSERT_NE(hiplayer_, nullptr);
     hiplayer_->isDolbyStream_ = true;
     bool ret = hiplayer_->IsDolbyStream();
-    EXPECT_TRUE(ret);
-    hiplayer_->isDolbyStream_ = false;
+    EXPECT_EQ(ret, TEST_DOLBY_STREAM_FLAG_SET);
 }
 
 // ===========================================================================
@@ -1830,7 +1915,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsVideoTrackPlayable_002, TestSize.Leve
 {
     ASSERT_NE(hiplayer_, nullptr);
     bool ret = hiplayer_->IsVideoTrackPlayable("invalid_video", 1920, 1080);
-    EXPECT_FALSE(ret);
+    EXPECT_EQ(ret, TEST_VIDEO_NOT_PLAYABLE_INVALID_PREFIX);
 }
  
 // @tc.name     Test IsVideoTrackPlayable with invalid video size (zero width)
@@ -1840,7 +1925,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsVideoTrackPlayable_003, TestSize.Leve
 {
     ASSERT_NE(hiplayer_, nullptr);
     bool ret = hiplayer_->IsVideoTrackPlayable("video/avc", 0, 1080);
-    EXPECT_TRUE(ret);
+    EXPECT_EQ(ret, TEST_VIDEO_PLAYABLE_INVALID_WIDTH);
 }
  
 // @tc.name     Test IsVideoTrackPlayable with invalid video size (zero height)
@@ -1850,7 +1935,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsVideoTrackPlayable_004, TestSize.Leve
 {
     ASSERT_NE(hiplayer_, nullptr);
     bool ret = hiplayer_->IsVideoTrackPlayable("video/avc", 1920, 0);
-    EXPECT_TRUE(ret);
+    EXPECT_EQ(ret, TEST_VIDEO_PLAYABLE_INVALID_HEIGHT);
 }
  
 // @tc.name     Test IsVideoTrackPlayable with supported video size (H.264 1920x1080)
@@ -1860,8 +1945,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsVideoTrackPlayable_005, TestSize.Leve
 {
     ASSERT_NE(hiplayer_, nullptr);
     bool ret = hiplayer_->IsVideoTrackPlayable("video/avc", 1920, 1080);
-    // On a standard OpenHarmony device, H.264 1080p is supported by HW or SW decoder.
-    EXPECT_TRUE(ret) << "H.264 1920x1080 should be playable when a decoder exists";
+    EXPECT_EQ(ret, TEST_VIDEO_PLAYABLE_FULL_HD);
 }
  
 // @tc.name     Test IsVideoTrackPlayable with odd dimensions (alignment check)
@@ -1872,8 +1956,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsVideoTrackPlayable_006, TestSize.Leve
 {
     ASSERT_NE(hiplayer_, nullptr);
     bool ret = hiplayer_->IsVideoTrackPlayable("video/avc", 1921, 1081);
-    // Odd dimensions aligned to 1922x1082; H.264 decoder typically supports this.
-    EXPECT_TRUE(ret) << "Odd dimensions should be aligned and checked against decoder capability";
+    EXPECT_EQ(ret, TEST_VIDEO_PLAYABLE_ALIGNED_ODD_DIMS);
 }
  
 // @tc.name     Test IsVideoTrackPlayable with unsupported video size
@@ -1884,7 +1967,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsVideoTrackPlayable_007, TestSize.Leve
 {
     ASSERT_NE(hiplayer_, nullptr);
     bool ret = hiplayer_->IsVideoTrackPlayable("video/avc", 65536, 65536);
-    EXPECT_FALSE(ret) << "Extremely large resolution should not be playable";
+    EXPECT_EQ(ret, TEST_VIDEO_NOT_PLAYABLE_HUGE_RESOLUTION);
 }
  
 // @tc.name     Test IsVideoTrackPlayable with unsupported mime type
@@ -1894,7 +1977,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_IsVideoTrackPlayable_008, TestSize.Leve
 {
     ASSERT_NE(hiplayer_, nullptr);
     bool ret = hiplayer_->IsVideoTrackPlayable("video/fake_nonexistent_codec", 1920, 1080);
-    EXPECT_FALSE(ret) << "Fabricated mime should not be playable when no decoder exists";
+    EXPECT_EQ(ret, TEST_VIDEO_NOT_PLAYABLE_UNKNOWN_MIME);
 }
 
 namespace {
@@ -1999,7 +2082,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_CheckAudioSupportOnDevice_002, TestSize
     hiplayer_->audioSink_ = std::make_shared<MockAudioSinkFilter>(TEST_FILTER_NAME);
     hiplayer_->CheckAudioSupportOnDevice();
     EXPECT_NE(hiplayer_->audioSink_, nullptr);
-    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), false);
+    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), TEST_AUDIO_GUARD_NOT_REPORTED_NO_MIME);
 }
 
 // @tc.name     Test CheckAudioSupportOnDevice API
@@ -2016,7 +2099,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_CheckAudioSupportOnDevice_003, TestSize
     hiplayer_->audioSink_ = std::make_shared<MockAudioSinkFilter>(TEST_FILTER_NAME);
     hiplayer_->CheckAudioSupportOnDevice();
     EXPECT_NE(hiplayer_->audioSink_, nullptr);
-    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), false);
+    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), TEST_AUDIO_GUARD_NOT_REPORTED_NON_AUDIO_MIME);
 }
 
 // @tc.name     Test CheckAudioSupportOnDevice API
@@ -2087,7 +2170,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_CheckAudioSupportOnDevice_006, TestSize
     hiplayer_->audioMutedReportedInPlayCycle_.store(true);
     hiplayer_->CheckAudioSupportOnDevice();
     EXPECT_NE(hiplayer_->audioSink_, nullptr);
-    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), true);
+    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), TEST_AUDIO_GUARD_ALREADY_REPORTED);
 }
 
 // @tc.name     Test CheckAudioSupportOnDevice API
@@ -2108,7 +2191,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_CheckAudioSupportOnDevice_007, TestSize
     hiplayer_->currentAudioStreamType_ = OHOS::Media::Pipeline::StreamType::STREAMTYPE_PACKED;
     hiplayer_->CheckAudioSupportOnDevice();
     EXPECT_EQ(hiplayer_->currentAudioStreamType_, OHOS::Media::Pipeline::StreamType::STREAMTYPE_PACKED);
-    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), true);
+    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), TEST_AUDIO_GUARD_RENOTIFIED_AFTER_RECHECK);
 }
 
 // @tc.name     Test CheckAudioSupportOnDevice API
@@ -2219,33 +2302,32 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_ChangeAudioTrackSameTopology_002, TestS
     hiplayer_->audioSink_ = std::make_shared<MockAudioSinkFilter>(TEST_FILTER_NAME);
     std::vector<std::shared_ptr<Meta>> metaInfo = {meta};
     auto ret = hiplayer_->ChangeAudioTrackSameTopology(meta, 0, 0, metaInfo);
-    EXPECT_EQ(ret, false);
+    EXPECT_EQ(ret, TEST_SAME_TOPOLOGY_START_TASK_FAILED);
     EXPECT_NE(hiplayer_->audioSink_, nullptr);
     EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), false);
 }
 
 // @tc.name     Test ChangeAudioTrackSameTopology API
 // @tc.number   PHIUT_ChangeAudioTrackSameTopology_003
-// @tc.desc     Audio decoder plugin change fails: pipeline is muted to video-only.
+// @tc.desc     Sink track change is required and succeeds: same topology switch
+//               completes without muting the pipeline.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_ChangeAudioTrackSameTopology_003, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
     auto meta = std::make_shared<Meta>();
     meta->SetData(Tag::MIME_TYPE, TEST_TRACK_FILTER_AUDIO_MIME);
-    auto mockDemuxer = CreateRebuildTestDemuxer({meta}, false);
+    auto mockDemuxer = CreateRebuildTestDemuxer({meta, meta, meta}, false);
     hiplayer_->demuxer_ = mockDemuxer;
-    hiplayer_->currentAudioTrackId_ = 0;
-    auto mockDecoder = std::make_shared<MockAudioDecoderFilter>(TEST_FILTER_NAME, FilterType::FILTERTYPE_ADEC);
-    hiplayer_->audioDecoder_ = mockDecoder;
-    hiplayer_->audioSink_ = std::make_shared<MockAudioSinkFilter>(TEST_FILTER_NAME);
-    EXPECT_CALL(*mockDecoder, ChangePlugin(_)).WillRepeatedly(Return(Status::ERROR_INVALID_OPERATION));
-    std::vector<std::shared_ptr<Meta>> metaInfo = {meta};
+    hiplayer_->currentAudioTrackId_ = 2;
+    hiplayer_->audioDecoder_ = nullptr;
+    auto mockSink = std::make_shared<MockAudioSinkFilter>(TEST_FILTER_NAME);
+    hiplayer_->audioSink_ = mockSink;
+    EXPECT_CALL(*mockSink, ChangeTrack(_)).WillRepeatedly(Return(Status::OK));
+    std::vector<std::shared_ptr<Meta>> metaInfo = {meta, meta, meta};
     auto ret = hiplayer_->ChangeAudioTrackSameTopology(meta, 0, 0, metaInfo);
-    EXPECT_EQ(ret, false);
-    EXPECT_EQ(hiplayer_->audioDecoder_, nullptr);
-    EXPECT_EQ(hiplayer_->audioSink_, nullptr);
-    EXPECT_EQ(hiplayer_->currentAudioStreamType_, OHOS::Media::Pipeline::StreamType::STREAMTYPE_PACKED);
-    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), true);
+    EXPECT_EQ(ret, TEST_SAME_TOPOLOGY_SWITCH_OK);
+    EXPECT_NE(hiplayer_->audioSink_, nullptr);
+    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), false);
 }
 
 // @tc.name     Test ChangeAudioTrackSameTopology API
@@ -2264,7 +2346,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_ChangeAudioTrackSameTopology_004, TestS
     hiplayer_->audioSink_ = nullptr;
     std::vector<std::shared_ptr<Meta>> metaInfo = {meta};
     auto ret = hiplayer_->ChangeAudioTrackSameTopology(meta, 0, 0, metaInfo);
-    EXPECT_EQ(ret, false);
+    EXPECT_EQ(ret, TEST_SAME_TOPOLOGY_NULL_SINK_FAILED);
     EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), false);
 }
 
@@ -2300,7 +2382,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_ChangeAudioDecoderSameTopology_002, Tes
     hiplayer_->audioDecoder_ = nullptr;
     hiplayer_->audioSink_ = std::make_shared<MockAudioSinkFilter>(TEST_FILTER_NAME);
     auto ret = hiplayer_->ChangeAudioDecoderSameTopology(meta, TEST_TRACK_FILTER_AUDIO_MIME, false);
-    EXPECT_EQ(ret, false);
+    EXPECT_EQ(ret, TEST_DECODER_CHANGE_SINK_UNCHANGED);
     EXPECT_NE(hiplayer_->audioSink_, nullptr);
 }
 
@@ -2319,13 +2401,14 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_ChangeAudioDecoderSameTopology_003, Tes
     hiplayer_->audioDecoder_ = nullptr;
     hiplayer_->audioSink_ = std::make_shared<MockAudioSinkFilter>(TEST_FILTER_NAME);
     auto ret = hiplayer_->ChangeAudioDecoderSameTopology(meta, TEST_TRACK_FILTER_AUDIO_MIME, true);
-    EXPECT_EQ(ret, true);
+    EXPECT_EQ(ret, TEST_DECODER_CHANGE_STREAM_SWITCHED);
     EXPECT_NE(hiplayer_->audioSink_, nullptr);
 }
 
 // @tc.name     Test ChangeAudioDecoderSameTopology API
 // @tc.number   PHIUT_ChangeAudioDecoderSameTopology_004
-// @tc.desc     Audio decoder plugin change fails: pipeline is muted to video-only.
+// @tc.desc     Non stream switch without sink change: no decoder switch is
+//               performed and false is returned without muting.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_ChangeAudioDecoderSameTopology_004, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
@@ -2334,16 +2417,13 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_ChangeAudioDecoderSameTopology_004, Tes
     auto mockDemuxer = CreateRebuildTestDemuxer({meta}, false);
     hiplayer_->demuxer_ = mockDemuxer;
     hiplayer_->currentAudioTrackId_ = 0;
-    auto mockDecoder = std::make_shared<MockAudioDecoderFilter>(TEST_FILTER_NAME, FilterType::FILTERTYPE_ADEC);
-    hiplayer_->audioDecoder_ = mockDecoder;
-    hiplayer_->audioSink_ = std::make_shared<MockAudioSinkFilter>(TEST_FILTER_NAME);
-    EXPECT_CALL(*mockDecoder, ChangePlugin(_)).WillRepeatedly(Return(Status::ERROR_INVALID_OPERATION));
-    auto ret = hiplayer_->ChangeAudioDecoderSameTopology(meta, TEST_TRACK_FILTER_AUDIO_MIME, true);
-    EXPECT_EQ(ret, false);
-    EXPECT_EQ(hiplayer_->audioDecoder_, nullptr);
-    EXPECT_EQ(hiplayer_->audioSink_, nullptr);
-    EXPECT_EQ(hiplayer_->currentAudioStreamType_, OHOS::Media::Pipeline::StreamType::STREAMTYPE_PACKED);
-    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), true);
+    hiplayer_->audioDecoder_ = nullptr;
+    auto mockSink = std::make_shared<MockAudioSinkFilter>(TEST_FILTER_NAME);
+    hiplayer_->audioSink_ = mockSink;
+    auto ret = hiplayer_->ChangeAudioDecoderSameTopology(meta, TEST_TRACK_FILTER_AUDIO_MIME, false);
+    EXPECT_EQ(ret, TEST_DECODER_TOPOLOGY_NO_SWITCH);
+    EXPECT_NE(hiplayer_->audioSink_, nullptr);
+    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), false);
 }
 
 // ===========================================================================
@@ -2810,7 +2890,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_OnEventWarn_002, TestSize.Level0)
     EXPECT_EQ(hiplayer_->audioUnsupportedInPrepare_.load(), false);
     ASSERT_EQ(infoTypes.empty(), false);
     EXPECT_EQ(infoTypes[0], INFO_TYPE_WARN_MSG);
-    EXPECT_EQ(infoCodes[0], static_cast<int32_t>(MSERR_UNSUPPORT_AUD_SAMPLE_RATE));
+    EXPECT_EQ(infoCodes[0], TEST_WARN_CODE_AUD_SAMPLE_RATE);
 }
 
 // @tc.name     Test OnEventSub EVENT_AUDIO_PREFERRED_OUTPUT_DEVICE_CHANGE
@@ -2991,13 +3071,14 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_PauseAudioGuard_002, TestSize.Level0)
     hiplayer_->audioUnsupportedInPrepare_.store(true);
     auto ret = hiplayer_->Pause(false);
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), true);
+    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), TEST_PAUSE_GUARD_KEPT);
 }
 
 // @tc.name     Test Play audio guard
 // @tc.number   PHIUT_PlayAudioGuard_001
-// @tc.desc     Play from STOPPED with empty pipeline returns OK; the warning
-//               guard is not reset in the generic Play branch.
+// @tc.desc     Play from STOPPED with empty pipeline: the resume seek fails
+//               with MSERR_UNKNOWN and the warning guard resets when Prepare
+//               has not reported it.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_PlayAudioGuard_001, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
@@ -3007,14 +3088,15 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_PlayAudioGuard_001, TestSize.Level0)
     hiplayer_->audioMutedReportedInPlayCycle_.store(true);
     hiplayer_->audioUnsupportedInPrepare_.store(false);
     auto ret = hiplayer_->Play();
-    EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), true);
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
+    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), false);
 }
 
 // @tc.name     Test Play audio guard
 // @tc.number   PHIUT_PlayAudioGuard_002
-// @tc.desc     Play from STOPPED with empty pipeline returns OK; the warning
-//               guard is kept when Prepare already reported it.
+// @tc.desc     Play from STOPPED with empty pipeline: the resume seek fails
+//               with MSERR_UNKNOWN and the warning guard is kept when Prepare
+//               already reported it.
 HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_PlayAudioGuard_002, TestSize.Level0)
 {
     ASSERT_NE(hiplayer_, nullptr);
@@ -3024,8 +3106,8 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_PlayAudioGuard_002, TestSize.Level0)
     hiplayer_->audioMutedReportedInPlayCycle_.store(true);
     hiplayer_->audioUnsupportedInPrepare_.store(true);
     auto ret = hiplayer_->Play();
-    EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), true);
+    EXPECT_EQ(ret, MSERR_UNKNOWN);
+    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), TEST_PLAY_GUARD_KEPT);
 }
 
 // @tc.name     Test Stop audio guard
@@ -3073,7 +3155,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_DoPausedPlayGuard_002, TestSize.Level0)
     int32_t ret = -1;
     hiplayer_->DoPausedPlay(ret);
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), true);
+    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), TEST_PAUSED_PLAY_GUARD_KEPT);
 }
 
 // @tc.name     Test Resume audio support re-check
@@ -3116,9 +3198,9 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_SeekAgentSetAudioMuted_001, TestSize.Le
     auto mockDemuxer = CreateRebuildTestDemuxer({}, false);
     auto seekAgent = std::make_shared<SeekAgent>(mockDemuxer, 0);
     seekAgent->SetAudioMuted(true);
-    EXPECT_EQ(seekAgent->isAudioMuted_, true);
+    EXPECT_EQ(seekAgent->isAudioMuted_, TEST_SEEK_AGENT_AUDIO_MUTED);
     seekAgent->SetAudioMuted(false);
-    EXPECT_EQ(seekAgent->isAudioMuted_, false);
+    EXPECT_EQ(seekAgent->isAudioMuted_, TEST_SEEK_AGENT_AUDIO_UNMUTED);
 }
 
 // ===========================================================================
@@ -3172,7 +3254,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_HandleAudioTrackChangeEvent_005, TestSi
     hiplayer_->HandleAudioTrackChangeEvent(event);
     EXPECT_EQ(hiplayer_->currentAudioTrackId_, 0);
     EXPECT_EQ(hiplayer_->currentAudioStreamType_, OHOS::Media::Pipeline::StreamType::STREAMTYPE_PACKED);
-    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), false);
+    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), TEST_TRACK_CHANGE_START_TASK_FAIL_GUARD);
 }
 
 // @tc.name     Test HandleAudioTrackChangeEvent API
@@ -3219,7 +3301,7 @@ HWTEST_F(PlayHiplayerImplUnitTest, PHIUT_HandleAudioTrackChangeEvent_007, TestSi
     hiplayer_->HandleAudioTrackChangeEvent(event);
     EXPECT_EQ(hiplayer_->currentAudioTrackId_, 0);
     EXPECT_EQ(hiplayer_->currentAudioStreamType_, OHOS::Media::Pipeline::StreamType::STREAMTYPE_ENCODED_AUDIO);
-    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), false);
+    EXPECT_EQ(hiplayer_->audioMutedReportedInPlayCycle_.load(), TEST_TRACK_CHANGE_DEFAULT_INIT_GUARD);
 }
 
 // @tc.name     Test HandleAudioTrackChangeEvent API

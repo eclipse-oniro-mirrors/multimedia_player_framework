@@ -53,24 +53,29 @@ void PlayerServerMemUnitTest::TearDown(void)
  * @tc.name  : Test PlayerServerMem SetSourceInternal API
  * @tc.number: SetSourceInternal_001
  * @tc.desc  : Test SetSourceInternal recoverConfig_.sourceType == PlayerSourceType::SOURCE_TYPE_DATASRC
+ *             Test SetSourceInternal recoverConfig_.sourceType == PlayerSourceType::SOURCE_TYPE_FD
  */
 HWTEST_F(PlayerServerMemUnitTest, SetSourceInternal_001, TestSize.Level1)
 {
     playerServerMem_->recoverConfig_.sourceType = static_cast<int32_t>(PlayerSourceType::SOURCE_TYPE_DATASRC);
     int32_t ret = playerServerMem_->SetSourceInternal();
     EXPECT_EQ(ret, MSERR_INVALID_VAL);
+
+    playerServerMem_->recoverConfig_.sourceType = static_cast<int32_t>(PlayerSourceType::SOURCE_TYPE_FD);
+    ret = playerServerMem_->SetSourceInternal();
+    EXPECT_EQ(ret, MSERR_INVALID_VAL);
 }
 
 /**
  * @tc.name  : Test PlayerServerMem SetSourceInternal API
  * @tc.number: SetSourceInternal_002
- * @tc.desc  : Test SetSourceInternal recoverConfig_.sourceType == PlayerSourceType::SOURCE_TYPE_FD
+ * @tc.desc  : Test SetSourceInternal recoverConfig_.sourceType is unknown default branch
  */
 HWTEST_F(PlayerServerMemUnitTest, SetSourceInternal_002, TestSize.Level1)
 {
-    playerServerMem_->recoverConfig_.sourceType = static_cast<int32_t>(PlayerSourceType::SOURCE_TYPE_FD);
+    playerServerMem_->recoverConfig_.sourceType = static_cast<int32_t>(PlayerSourceType::SOURCE_TYPE_NULL);
     int32_t ret = playerServerMem_->SetSourceInternal();
-    EXPECT_EQ(ret, MSERR_INVALID_VAL);
+    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
 }
 
 /**
@@ -87,7 +92,8 @@ HWTEST_F(PlayerServerMemUnitTest, SetConfigInternal_001, TestSize.Level1)
     playerServerMem_->playerEngine_ = std::move(mockPlayerEngine);
     playerServerMem_->recoverConfig_.videoScaleType = static_cast<int32_t>(VideoScaleType::VIDEO_SCALE_TYPE_FIT);
     playerServerMem_->recoverConfig_.bitRate = TEST_BIT_RATE;
-    playerServerMem_->SetConfigInternal();
+    int32_t ret = playerServerMem_->SetConfigInternal();
+    EXPECT_EQ(ret, MSERR_OK);
 }
 
 /**
@@ -130,7 +136,7 @@ HWTEST_F(PlayerServerMemUnitTest, GetPlaybackPosition_001, TestSize.Level1)
     // Test Release RecoverMemByUser() != MSERR_OK
     playerServerMem_->isLocalResource_ = false;
     playerServerMem_->isReleaseMemByManage_ = true;
-    playerServerMem_->Release();
+    EXPECT_EQ(playerServerMem_->Release(), MSERR_OK);
 
     // Test GetPlaybackPosition isLocalResource_ == false && isReleaseMemByManage_ == false
     playerServerMem_->isLocalResource_ = false;
@@ -138,6 +144,7 @@ HWTEST_F(PlayerServerMemUnitTest, GetPlaybackPosition_001, TestSize.Level1)
     int32_t playbackPosition = TEST_PLAY_BACK_POSITION;
     int32_t ret = playerServerMem_->GetPlaybackPosition(playbackPosition);
     EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
+    EXPECT_EQ(playbackPosition, TEST_PLAY_BACK_POSITION);
 }
 
 /**
@@ -166,6 +173,7 @@ HWTEST_F(PlayerServerMemUnitTest, GetPlaybackPosition_003, TestSize.Level1)
     int32_t playbackPosition = TEST_PLAY_BACK_POSITION;
     int32_t ret = playerServerMem_->GetPlaybackPosition(playbackPosition);
     EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
+    EXPECT_EQ(playbackPosition, TEST_PLAY_BACK_POSITION);
 }
 
 /**
@@ -258,24 +266,30 @@ HWTEST_F(PlayerServerMemUnitTest, ResetBackGroundForMemManage_001, TestSize.Leve
  */
 HWTEST_F(PlayerServerMemUnitTest, ResetMemmgrForMemManage_001, TestSize.Level1)
 {
+    std::unique_ptr<MockIPlayerEngine> mockPlayerEngine = std::make_unique<MockIPlayerEngine>();
+    playerServerMem_->playerEngine_ = std::move(mockPlayerEngine);
+
     // Test ResetMemmgrForMemManage PlayerServer::IsPrepared() = false || isAudioPlayer_ = false
     playerServerMem_->isAudioPlayer_ = false;
     playerServerMem_->lastOpStatus_ = PlayerStates::PLAYER_IDLE;
     playerServerMem_->ResetMemmgrForMemManage();
+    EXPECT_EQ(playerServerMem_->isReleaseMemByManage_, false);
 
     // Test ResetMemmgrForMemManage PlayerServer::IsPrepared() = true || isAudioPlayer_ = false
     playerServerMem_->lastOpStatus_ = PlayerStates::PLAYER_PREPARED;
     playerServerMem_->ResetMemmgrForMemManage();
+    EXPECT_EQ(playerServerMem_->isReleaseMemByManage_, true);
 
     // Test ResetMemmgrForMemManage PlayerServer::IsPrepared() = false || isAudioPlayer_ = true
+    playerServerMem_->isReleaseMemByManage_ = false;
     playerServerMem_->isAudioPlayer_ = true;
     playerServerMem_->lastOpStatus_ = PlayerStates::PLAYER_IDLE;
     playerServerMem_->ResetMemmgrForMemManage();
+    EXPECT_EQ(playerServerMem_->isReleaseMemByManage_, false);
 
     // Test ResetMemmgrForMemManage PlayerServer::IsPrepared() = true || isAudioPlayer_ = true
     playerServerMem_->lastOpStatus_ = PlayerStates::PLAYER_PREPARED;
     playerServerMem_->ResetMemmgrForMemManage();
-
     EXPECT_EQ(playerServerMem_->isReleaseMemByManage_, false);
 }
 } // namespace Media

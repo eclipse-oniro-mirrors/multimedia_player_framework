@@ -174,7 +174,7 @@ HWTEST_F(PlayerServerMemTest, GetCurrentTrack, TestSize.Level1)
     playerServerMem_->isLocalResource_ = true;
     playerServerMem_->isReleaseMemByManage_ = false;
     int32_t result = playerServerMem_->GetCurrentTrack(trackType, index);
-    EXPECT_NE(result, MSERR_OK);
+    EXPECT_EQ(result, MSERR_INVALID_OPERATION);
 }
 
 /**
@@ -266,7 +266,7 @@ HWTEST_F(PlayerServerMemTest, ReleaseMemByManage, TestSize.Level1)
 HWTEST_F(PlayerServerMemTest, RecoverMemByUser, TestSize.Level1)
 {
     playerServerMem_->isReleaseMemByManage_ = true;
-    EXPECT_NE(playerServerMem_->RecoverMemByUser(), MSERR_OK);
+    EXPECT_EQ(playerServerMem_->RecoverMemByUser(), MSERR_NO_MEMORY);
 
     playerServerMem_->isLocalResource_ = true;
     playerServerMem_->isReleaseMemByManage_ = false;

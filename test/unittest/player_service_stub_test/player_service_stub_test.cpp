@@ -37,6 +37,7 @@ constexpr int32_t TEST_MIN_VIDEO_HEIGHT = 360;
 constexpr int32_t TEST_MAX_AUDIO_BITRATE = 320;
 constexpr int32_t TEST_MIN_AUDIO_BITRATE = 64;
 constexpr int32_t TEST_MAX_AUDIO_CHANNELS = 2;
+constexpr bool TEST_NOT_LIVE_SEEK = false;
 
 void WriteDefaultPlayStrategy(MessageParcel &data)
 {
@@ -114,8 +115,7 @@ HWTEST_F(PlayerServiceStubTest, CreateReleaseStubObject, TestSize.Level1)
 {
     sptr<PlayerServiceStub> playerServiceStub = PlayerServiceStub::Create();
     EXPECT_NE(playerServiceStub, nullptr);
-    playerServiceStub->playerServer_ = nullptr;
-    playerServiceStub = nullptr;
+    EXPECT_FALSE(playerServiceStub->IsLiveSeek());
 }
 
 /**
@@ -130,7 +130,7 @@ HWTEST_F(PlayerServiceStubTest, DestoyServiceStub, TestSize.Level1)
     playerServiceStub->playerServer_ = nullptr;
     int ret = playerServiceStub->DestroyStub();
     EXPECT_EQ(ret, 0);
-    playerServiceStub = nullptr;
+    EXPECT_EQ(playerServiceStub->Freeze(), MSERR_NO_MEMORY);
 }
 
 /**
@@ -146,7 +146,6 @@ HWTEST_F(PlayerServiceStubTest, DoIpcRecovery, TestSize.Level1)
     EXPECT_EQ(ret, 0);
     ret = playerServiceStub->DoIpcRecovery(false);
     EXPECT_EQ(ret, 0);
-    playerServiceStub = nullptr;
 }
 
 /**
@@ -163,34 +162,30 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_001, TestSize.Level1)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    // sourceType: 0x01 表示 URL 源
-    data.WriteUint8(0x01);
+    EXPECT_TRUE(data.WriteUint8(0x01));
     std::string url = "fd://0?offset=0&size=0";
-    data.WriteString(url);
+    EXPECT_TRUE(data.WriteString(url));
     auto headerSize = 0;
-    data.WriteUint32(headerSize);
+    EXPECT_TRUE(data.WriteUint32(headerSize));
     std::string mimeType = "application/m3u8";
-    data.WriteString(mimeType);
+    EXPECT_TRUE(data.WriteString(mimeType));
 
-    // fd
     int32_t fd = open("/dev/null", O_RDONLY);
-    ASSERT_GE(fd, 0);
-    data.WriteFileDescriptor(fd);
+    ASSERT_NE(fd, -1);
+    EXPECT_TRUE(data.WriteFileDescriptor(fd));
 
-    // mediaStreamLength
-    data.WriteUint32(0);
+    EXPECT_TRUE(data.WriteUint32(0));
 
     WriteDefaultPlayStrategy(data);
 
-    // enableOfflineCache
-    data.WriteBool(false);
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
 
     int ret = playerServiceStub->SetMediaSource(data, reply);
-    EXPECT_EQ(ret, 0);
     int32_t setResult = reply.ReadInt32();
-    EXPECT_EQ(setResult, 0);
     close(fd);
-    playerServiceStub = nullptr;
+    EXPECT_EQ(ret, 0);
+    EXPECT_EQ(setResult, 0);
 }
 
 /**
@@ -207,28 +202,27 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_002, TestSize.Level1)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    // sourceType: 0x01 表示 URL 源
-    data.WriteUint8(0x01);
+    EXPECT_TRUE(data.WriteUint8(0x01));
     std::string url = "abc?d";
-    data.WriteString(url);
+    EXPECT_TRUE(data.WriteString(url));
     auto headerSize = 0;
-    data.WriteUint32(headerSize);
+    EXPECT_TRUE(data.WriteUint32(headerSize));
     std::string mimeType = "application/m3u8";
-    data.WriteString(mimeType);
+    EXPECT_TRUE(data.WriteString(mimeType));
 
-    // fd
-    data.WriteFileDescriptor(-1);
+    EXPECT_FALSE(data.WriteFileDescriptor(-1));
 
-    // mediaStreamLength
-    data.WriteUint32(0);
+    EXPECT_TRUE(data.WriteUint32(0));
 
     WriteDefaultPlayStrategy(data);
 
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+
     int ret = playerServiceStub->SetMediaSource(data, reply);
-    EXPECT_EQ(ret, 0);
     int32_t setResult = reply.ReadInt32();
+    EXPECT_EQ(ret, 0);
     EXPECT_EQ(setResult, 0);
-    playerServiceStub = nullptr;
 }
 
 /**
@@ -245,18 +239,16 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_003, TestSize.Level1)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    // sourceType: 0x01 表示 URL 源
-    data.WriteUint8(0x01);
+    EXPECT_TRUE(data.WriteUint8(0x01));
     std::string url = "fd://abc";
-    data.WriteString(url);
+    EXPECT_TRUE(data.WriteString(url));
     auto headerSize = 0;
-    data.WriteUint32(headerSize);
+    EXPECT_TRUE(data.WriteUint32(headerSize));
     std::string mimeType = "application/m3u8";
-    data.WriteString(mimeType);
+    EXPECT_TRUE(data.WriteString(mimeType));
 
     int ret = playerServiceStub->SetMediaSource(data, reply);
     EXPECT_EQ(ret, MSERR_INVALID_VAL);
-    playerServiceStub = nullptr;
 }
 
 /**
@@ -273,18 +265,23 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_004, TestSize.Level1)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    // sourceType: 0x01 表示 URL 源
-    data.WriteUint8(0x01);
+    EXPECT_TRUE(data.WriteUint8(0x01));
     std::string url = "fd://abc";
-    data.WriteString(url);
+    EXPECT_TRUE(data.WriteString(url));
     auto headerSize = 0;
-    data.WriteUint32(headerSize);
+    EXPECT_TRUE(data.WriteUint32(headerSize));
     std::string mimeType = "application";
-    data.WriteString(mimeType);
+    EXPECT_TRUE(data.WriteString(mimeType));
+
+    EXPECT_TRUE(data.WriteUint32(0));
+
+    WriteDefaultPlayStrategy(data);
+
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
 
     int ret = playerServiceStub->SetMediaSource(data, reply);
     EXPECT_EQ(ret, MSERR_INVALID_VAL);
-    playerServiceStub = nullptr;
 }
 
 /**
@@ -299,19 +296,17 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_005, TestSize.Level1)
 
     MessageParcel data;
     MessageParcel reply;
-    // sourceType: 0x01 表示 URL 源
-    data.WriteUint8(0x01);
+    EXPECT_TRUE(data.WriteUint8(0x01));
     std::string url = "fd://abc";
-    data.WriteString(url);
+    EXPECT_TRUE(data.WriteString(url));
     auto headerSize = 0;
-    data.WriteUint32(headerSize);
+    EXPECT_TRUE(data.WriteUint32(headerSize));
     std::string mimeType = "application";
-    data.WriteString(mimeType);
-    data.WriteUint32(11);
+    EXPECT_TRUE(data.WriteString(mimeType));
+    EXPECT_TRUE(data.WriteUint32(11));
 
     int ret = playerServiceStub->SetMediaSource(data, reply);
     EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
-    playerServiceStub = nullptr;
 }
 
 /**
@@ -326,7 +321,7 @@ HWTEST_F(PlayerServiceStubTest, Freeze_001, TestSize.Level1)
 
     int ret = playerServiceStub->Freeze();
     EXPECT_EQ(ret, 0);
-    playerServiceStub = nullptr;
+    EXPECT_EQ(playerServiceStub->Freeze(), MSERR_OK);
 }
 
 /**
@@ -339,10 +334,9 @@ HWTEST_F(PlayerServiceStubTest, UnFreeze_001, TestSize.Level1)
     sptr<PlayerServiceStub> playerServiceStub = PlayerServiceStub::Create();
     ASSERT_NE(playerServiceStub, nullptr);
 
-    playerServiceStub->isFrozen_ = true;
+    playerServiceStub->playerServer_ = nullptr;
     int ret = playerServiceStub->UnFreeze();
-    EXPECT_EQ(ret, 0);
-    playerServiceStub = nullptr;
+    EXPECT_EQ(ret, MSERR_NO_MEMORY);
 }
 
 /**
@@ -358,11 +352,11 @@ HWTEST_F(PlayerServiceStubTest, EnableReportAudioInterrupt_001, TestSize.Level1)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    data.WriteBool(true);
+    EXPECT_TRUE(data.WriteBool(true));
 
     int ret = playerServiceStub->EnableReportAudioInterrupt(data, reply);
     EXPECT_EQ(ret, 0);
-    playerServiceStub = nullptr;
+    EXPECT_EQ(reply.ReadInt32(), 0);
 }
 
 /**
@@ -378,11 +372,11 @@ HWTEST_F(PlayerServiceStubTest, EnableReportAudioInterrupt_002, TestSize.Level1)
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    data.WriteBool(false);
+    EXPECT_TRUE(data.WriteBool(false));
 
     int ret = playerServiceStub->EnableReportAudioInterrupt(data, reply);
-    EXPECT_EQ(ret, 0);
-    playerServiceStub = nullptr;
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(reply.ReadInt32(), MSERR_OK);
 }
 
 /**
@@ -404,7 +398,7 @@ HWTEST_F(PlayerServiceStubTest, SetTrackSelectionFilter_006, TestSize.Level1)
     EXPECT_EQ(playerServiceStub->GetTrackSelectionFilter(outputFilter), MSERR_OK);
     EXPECT_TRUE(IsSameTrackSelectionFilter(outputFilter, inputFilter));
     playerServiceStub->playerServer_ = nullptr;
-    playerServiceStub = nullptr;
+    EXPECT_EQ(outputFilter.maxVideoBitrate, TEST_MAX_VIDEO_BITRATE);
 }
 
 /**
@@ -426,7 +420,7 @@ HWTEST_F(PlayerServiceStubTest, GetTrackSelectionFilter_002, TestSize.Level1)
     playerServiceStub->ReadTrackSelectionFilter(reply, outputFilter);
     EXPECT_TRUE(IsSameTrackSelectionFilter(outputFilter, inputFilter));
     playerServiceStub->playerServer_ = nullptr;
-    playerServiceStub = nullptr;
+    EXPECT_EQ(outputFilter.maxAudioChannels, TEST_MAX_AUDIO_CHANNELS);
 }
 
 /**
@@ -456,8 +450,8 @@ HWTEST_F(PlayerServiceStubTest, SeekToDefaultPosition_001, TestSize.Level1)
     MessageParcel data;
     MessageParcel reply;
     int ret = playerServiceStub->SeekToDefaultPosition(data, reply);
-    EXPECT_EQ(ret, 0);
-    playerServiceStub = nullptr;
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(reply.ReadInt32(), MSERR_NO_MEMORY);
 }
 
 HWTEST_F(PlayerServiceStubTest, GetSeekableRanges_001, TestSize.Level1)
@@ -469,7 +463,8 @@ HWTEST_F(PlayerServiceStubTest, GetSeekableRanges_001, TestSize.Level1)
     MessageParcel reply;
     int ret = playerServiceStub->GetSeekableRanges(data, reply);
     EXPECT_EQ(ret, 0);
-    playerServiceStub = nullptr;
+    EXPECT_EQ(reply.ReadInt32(), 0);
+    EXPECT_EQ(reply.ReadInt32(), MSERR_INVALID_OPERATION);
 }
 
 HWTEST_F(PlayerServiceStubTest, GetLoadedRanges_001, TestSize.Level1)
@@ -480,8 +475,9 @@ HWTEST_F(PlayerServiceStubTest, GetLoadedRanges_001, TestSize.Level1)
     MessageParcel data;
     MessageParcel reply;
     int ret = playerServiceStub->GetLoadedRanges(data, reply);
-    EXPECT_EQ(ret, 0);
-    playerServiceStub = nullptr;
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(reply.ReadInt32(), 0);
+    EXPECT_EQ(reply.ReadInt32(), MSERR_INVALID_OPERATION);
 }
 
 HWTEST_F(PlayerServiceStubTest, IsLiveSeek_001, TestSize.Level1)
@@ -493,7 +489,7 @@ HWTEST_F(PlayerServiceStubTest, IsLiveSeek_001, TestSize.Level1)
     MessageParcel reply;
     int ret = playerServiceStub->IsLiveSeek(data, reply);
     EXPECT_EQ(ret, 0);
-    playerServiceStub = nullptr;
+    EXPECT_EQ(reply.ReadBool(), TEST_NOT_LIVE_SEEK);
 }
 
 HWTEST_F(PlayerServiceStubTest, SetSubtitleCbDfxStatus_001, TestSize.Level1)
@@ -503,11 +499,14 @@ HWTEST_F(PlayerServiceStubTest, SetSubtitleCbDfxStatus_001, TestSize.Level1)
 
     MessageParcel data;
     MessageParcel reply;
-    data.WriteBool(true);
+    MessageOption option;
+    EXPECT_TRUE(data.WriteBool(true));
 
     int ret = playerServiceStub->SetSubtitleCbDfxStatus(data, reply);
     EXPECT_EQ(ret, 0);
-    playerServiceStub = nullptr;
+    EXPECT_EQ(reply.ReadInt32(), 0);
+    playerServiceStub->playerServer_ = nullptr;
+    EXPECT_EQ(playerServiceStub->SetSubtitleCbDfxStatus(true), MSERR_NO_MEMORY);
 }
 
 HWTEST_F(PlayerServiceStubTest, SetSubtitleCbDfxStatus_002, TestSize.Level1)
@@ -517,11 +516,14 @@ HWTEST_F(PlayerServiceStubTest, SetSubtitleCbDfxStatus_002, TestSize.Level1)
 
     MessageParcel data;
     MessageParcel reply;
-    data.WriteBool(false);
+    MessageOption option;
+    EXPECT_TRUE(data.WriteBool(false));
 
     int ret = playerServiceStub->SetSubtitleCbDfxStatus(data, reply);
-    EXPECT_EQ(ret, 0);
-    playerServiceStub = nullptr;
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(reply.ReadInt32(), MSERR_OK);
+    playerServiceStub->playerServer_ = nullptr;
+    EXPECT_EQ(playerServiceStub->SetSubtitleCbDfxStatus(false), MSERR_NO_MEMORY);
 }
 
 HWTEST_F(PlayerServiceStubTest, SetSubtitleCbDfxStatus_DirectCall_001, TestSize.Level1)
@@ -529,9 +531,9 @@ HWTEST_F(PlayerServiceStubTest, SetSubtitleCbDfxStatus_DirectCall_001, TestSize.
     sptr<PlayerServiceStub> playerServiceStub = PlayerServiceStub::Create();
     ASSERT_NE(playerServiceStub, nullptr);
     playerServiceStub->playerServer_ = std::make_shared<PlayerServer>();
-    EXPECT_EQ(playerServiceStub->SetSubtitleCbDfxStatus(true), MSERR_OK);
+    int ret = playerServiceStub->SetSubtitleCbDfxStatus(true);
     playerServiceStub->playerServer_ = nullptr;
-    playerServiceStub = nullptr;
+    EXPECT_EQ(ret, MSERR_OK);
 }
 
 HWTEST_F(PlayerServiceStubTest, SetSubtitleCbDfxStatus_Proxy_001, TestSize.Level1)
