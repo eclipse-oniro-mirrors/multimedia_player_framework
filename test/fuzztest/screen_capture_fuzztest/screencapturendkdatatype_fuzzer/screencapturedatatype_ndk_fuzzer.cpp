@@ -87,32 +87,31 @@ void SetConfig(OH_AVScreenCaptureConfig &config)
 void ScreenCaptureDataTypeNdkFuzzer::ApplyDataTypeConfig(
     OH_AVScreenCaptureConfig &config, FuzzedDataProvider &fdp)
 {
-    constexpr int32_t dataTypeList = 3;
+    constexpr int32_t dataTypeList = 4;
     constexpr int32_t dataTypeCaptureFile = 2;
     const OH_DataType dataType_[dataTypeList] {
         OH_ORIGINAL_STREAM,
         OH_ENCODED_STREAM,
-        OH_CAPTURE_FILE
+        OH_CAPTURE_FILE,
+        OH_INVAILD
     };
-    int32_t datatypesubscript = fdp.ConsumeIntegralInRange<int32_t>(0, dataTypeList - 1);
+    int32_t datatypesubscript = fdp.ConsumeIntegralInRange<uint32_t>(0, dataTypeList - 1);
     MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeNdkFuzzer datatypesubscript: %{public}d ", datatypesubscript);
-    config.dataType = dataType_[datatypesubscript];
 
-    if (datatypesubscript != dataTypeCaptureFile) {
-        return;
-    }
-    const std::string screenCaptureRoot = "/data/test/media/";
-    outputFd_ = open((screenCaptureRoot + "screen_capture_fuzz_datatype_file_01.mp4").c_str(),
-        O_RDWR | O_CREAT, 0777);
-    if (outputFd_ < 0) {
-        MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeNdkFuzzer open output file failed");
-        return;
-    }
-    fileUrl_ = "fd://" + to_string(outputFd_);
     OH_RecorderInfo recorderInfo;
-    recorderInfo.url = const_cast<char *>(fileUrl_.c_str());
+    const std::string screenCaptureRoot = "/data/test/media/";
+    int32_t outputFd = open((screenCaptureRoot + "screen_capture_fuzz_datatype_file_01.mp4").c_str(),
+        O_RDWR | O_CREAT, 0777);
+    std::string fileUrl = "fd://" + to_string(outputFd);
+    recorderInfo.url = const_cast<char *>(fileUrl.c_str());
     recorderInfo.fileFormat = OH_ContainerFormatType::CFT_MPEG_4;
-    config.recorderInfo = recorderInfo;
+
+    if (datatypesubscript == dataTypeCaptureFile) {
+        config.dataType = dataType_[datatypesubscript];
+        config.recorderInfo = recorderInfo;
+    } else {
+        config.dataType = dataType_[datatypesubscript];
+    }
 }
 
 void ScreenCaptureDataTypeNdkFuzzer::RunCaptureSession(OH_AVScreenCaptureConfig &config)
@@ -130,10 +129,6 @@ void ScreenCaptureDataTypeNdkFuzzer::RunCaptureSession(OH_AVScreenCaptureConfig 
     usleep(recorderTime);
     OH_AVScreenCapture_StopScreenCapture(screenCapture);
     OH_AVScreenCapture_Release(screenCapture);
-    if (outputFd_ >= 0) {
-        close(outputFd_);
-        outputFd_ = -1;
-    }
 }
 
 bool ScreenCaptureDataTypeNdkFuzzer::FuzzScreenCaptureDataTypeNdk(uint8_t *data, size_t size)
@@ -154,6 +149,13 @@ bool ScreenCaptureDataTypeNdkFuzzer::FuzzScreenCaptureDataTypeNdk(uint8_t *data,
 
 bool FuzzTestScreenCaptureDataTypeNdk(uint8_t *data, size_t size)
 {
+    if (data == nullptr) {
+        return true;
+    }
+
+    if (size < sizeof(OH_DataType)) {
+        return true;
+    }
     ScreenCaptureDataTypeNdkFuzzer testScreenCapture;
     return testScreenCapture.FuzzScreenCaptureDataTypeNdk(data, size);
 }
@@ -163,6 +165,7 @@ bool FuzzTestScreenCaptureDataTypeNdk(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeNdkFuzzer start");
+    MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeNdkFuzzer data: %{public}d ", static_cast<int32_t>(*data));
     /* Run your code on data */
     OHOS::FuzzTestScreenCaptureDataTypeNdk(data, size);
     MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeNdkFuzzer end");
