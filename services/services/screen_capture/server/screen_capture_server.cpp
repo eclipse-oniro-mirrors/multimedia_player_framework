@@ -2260,15 +2260,6 @@ int32_t ScreenCaptureServer::StartScreenRecording(bool isPrivacyAuthorityEnabled
 {
     MediaTrace trace("ScreenCaptureServer::StartScreenRecording");
     std::lock_guard<std::mutex> lock(mutex_);
-<<<<<<< master
-    startTime_ = GetCurrentMillisecond();
-    statisticalEventInfo_.enableMic = isMicrophoneSwitchTurnOn_;
-    GetDumpFlag();
-    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " StartScreenCapture start, "
-        "isPrivacyAuthorityEnabled:%{public}s, captureState:%{public}d.",
-        instanceId_, isPrivacyAuthorityEnabled ? "true" : "false", captureState_.load());
-=======
->>>>>>> master
     CHECK_AND_RETURN_RET_LOG(IsState(CAP_INIT), MSERR_INVALID_OPERATION,
         "StartScreenRecording failed, not in CREATED or STOPPED, state:%{public}d", captureState_.load());
     return StartScreenCaptureInner(isPrivacyAuthorityEnabled);
