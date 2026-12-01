@@ -238,7 +238,7 @@ struct PlayerObject : public OH_AVPlayer {
     std::multimap<std::vector<uint8_t>, std::vector<uint8_t>> localDrmInfos_;
     std::atomic<bool> isReleased_ = false;
     OH_AVPlayerVideoOutput* videoOutput_ = nullptr;
-    uint64_t uniqueId = AllocateUniqueId();
+    uint64_t uniqueId = OHOS::AllocateUniqueId();
 };
 
 #ifdef SUPPORT_AVPLAYER_DRM

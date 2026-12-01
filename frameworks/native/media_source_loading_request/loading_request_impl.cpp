@@ -28,8 +28,8 @@ LoadingRequestImpl::LoadingRequestImpl(const std::shared_ptr<IMediaSourceLoading
     std::string url, std::map<std::string, std::string> header)
     : loadingRequestCallback_(loadingRequest), url_(url), header_(header)
 {
-    MEDIA_LOGD("LoadingRequestImpl:%{public}" PRIu64 " Instances create", uniqueId_);
     uniqueId_ = g_uniqueRequestID.fetch_add(1, std::memory_order_relaxed);
+    MEDIA_LOGD("LoadingRequestImpl:%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 LoadingRequestImpl::~LoadingRequestImpl()

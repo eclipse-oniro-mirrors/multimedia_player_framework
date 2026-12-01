@@ -78,9 +78,9 @@ std::shared_ptr<IRecorderService> RecorderServer::Create()
 RecorderServer::RecorderServer()
     : taskQue_("RecorderServer")
 {
-    MEDIA_LOGD("%{public}" PRIu64 " Instances create", instanceId_);
     taskQue_.Start();
     instanceId_ = OHOS::HiviewDFX::HiTraceChain::GetId().GetChainId();
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", instanceId_);
     CreateMediaInfo(AVRECORDER, IPCSkeleton::GetCallingAppUid(), instanceId_);
 }
 

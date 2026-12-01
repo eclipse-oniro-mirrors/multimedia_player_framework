@@ -36,6 +36,7 @@ public:
 
 private:
     sptr<IStandardRecorderListener> listener_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class RecorderListenerProxy : public IRemoteProxy<IStandardRecorderListener>, public NoCopyable {

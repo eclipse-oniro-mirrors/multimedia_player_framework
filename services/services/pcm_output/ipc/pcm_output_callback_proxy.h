@@ -33,6 +33,7 @@ public:
 
 private:
     sptr<IStandardPCMOutputCallback> callbackProxy_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class PCMOutputCallbackProxy : public IRemoteProxy<IStandardPCMOutputCallback>, public NoCopyable {

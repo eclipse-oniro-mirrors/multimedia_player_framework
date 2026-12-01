@@ -36,6 +36,7 @@ public:
     int32_t Close(int64_t uuid) override;
 private:
     sptr<IStandardMediaSourceLoader> callbackProxy_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class MediaSourceLoaderProxy : public IRemoteProxy<IStandardMediaSourceLoader>, public NoCopyable {

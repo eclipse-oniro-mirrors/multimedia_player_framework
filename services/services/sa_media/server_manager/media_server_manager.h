@@ -152,12 +152,12 @@ private:
         void Clear();
         void SetClearCallBack(std::function<void()> callBack);
     private:
-    uint64_t uniqueId_ = AllocateUniqueId();
         void HandleAsyncExecution();
         std::list<sptr<IRemoteObject>> freeList_;
         std::mutex listMutex_;
         std::function<void()> callBack_;
     };
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::map<sptr<IRemoteObject>, pid_t> recorderStubMap_;
     std::map<sptr<IRemoteObject>, pid_t> transCoderStubMap_;
     std::map<sptr<IRemoteObject>, pid_t> playerStubMap_;

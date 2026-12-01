@@ -87,7 +87,8 @@ void InCallObserver::UnregisterInCallObserverCallBack(std::weak_ptr<InCallObserv
     for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end();) {
         auto iterCallback = iter->lock();
         if (iterCallback == unregisterCallBack || iterCallback == nullptr) {
-            MEDIA_LOGD("%{public}" PRIu64 "UnregisterInCallObserverCallBack", iterCallback->uniqueId_);
+            uint64_t callbackId = (iterCallback != nullptr) ? iterCallback->uniqueId() : 0;
+            MEDIA_LOGD("%{public}" PRIu64 "UnregisterAccountObserverCallBack", callbackId);
             iter = inCallObserverCallBacks_.erase(iter);
         } else {
             iter++;
@@ -109,8 +110,8 @@ bool InCallObserver::OnCallStateUpdated(bool inCall)
     bool ret = true;
     for (auto iter = inCallObserverCallBacks_.begin(); iter != inCallObserverCallBacks_.end(); iter++) {
         auto callbackPtr = iter->lock();
-        MEDIA_LOGD("%{public}" PRIu64 "OnCallStateUpdated", callbackPtr->uniqueId_);
         if (callbackPtr) {
+            MEDIA_LOGD("%{public}" PRIu64 "OnCallStateUpdated", callbackPtr->uniqueId_);
             ret &= callbackPtr->OnTelCallStateUpdated(inCall);
             MEDIA_LOGD("OnCallStateUpdated OnTelCallStateUpdated ret: %{public}d.", ret);
         }

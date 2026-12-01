@@ -37,6 +37,7 @@ public:
     int32_t ReadAt(uint32_t length, const std::shared_ptr<AVSharedMemory> &mem) override;
 private:
     sptr<IStandardMediaDataSource> callbackProxy_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class MediaDataSourceProxy : public IRemoteProxy<IStandardMediaDataSource>, public NoCopyable {

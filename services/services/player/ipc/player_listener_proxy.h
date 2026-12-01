@@ -36,6 +36,7 @@ public:
 
 private:
     sptr<IStandardPlayerListener> listener_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class PlayerListenerProxy : public IRemoteProxy<IStandardPlayerListener>, public NoCopyable {

@@ -199,7 +199,6 @@ protected:
     void HandleStateChange(int32_t newState) override;
 
 private:
-    uint64_t uniqueId_ = AllocateUniqueId();
     __attribute__((visibility("hidden")))
     int64_t stateEnterTimeMs_ = 0;
 };

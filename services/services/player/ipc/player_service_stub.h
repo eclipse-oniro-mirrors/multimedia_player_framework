@@ -36,6 +36,7 @@ class PlayerServiceStub
 public:
     static sptr<PlayerServiceStub> Create();
     virtual ~PlayerServiceStub();
+    uint64_t uniqueId_ = AllocateUniqueId();
 
     int OnRemoteRequest(uint32_t code, MessageParcel &data,
         MessageParcel &reply, MessageOption &option) override;
@@ -154,7 +155,6 @@ protected:
     int32_t appPid_ = 0;
 
 private:
-    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t SetListenerObject(MessageParcel &data, MessageParcel &reply);
     int32_t SetPlayerProducer(MessageParcel &data, MessageParcel &reply);
     int32_t SetSource(MessageParcel &data, MessageParcel &reply);

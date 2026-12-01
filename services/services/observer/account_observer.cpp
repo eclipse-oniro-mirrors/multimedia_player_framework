@@ -67,7 +67,8 @@ void AccountObserver::UnregisterAccountObserverCallBack(std::weak_ptr<AccountObs
     for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end();) {
         auto iterCallback = iter->lock();
         if (iterCallback == unregisterCallBack || iterCallback == nullptr) {
-            MEDIA_LOGD("%{public}" PRIu64 "UnregisterAccountObserverCallBack", iterCallback->uniqueId_);
+            uint64_t callbackId = (iterCallback != nullptr) ? iterCallback->uniqueId() : 0;
+            MEDIA_LOGD("%{public}" PRIu64 "UnregisterAccountObserverCallBack", callbackId);
             iter = accountObserverCallBacks_.erase(iter);
         } else {
             iter++;
@@ -84,8 +85,8 @@ bool AccountObserver::OnAccountsSwitch()
     bool ret = true;
     for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end(); iter++) {
         auto callbackPtr = iter->lock();
-        MEDIA_LOGD("%{public}" PRIu64 "OnAccountsSwitch", callbackPtr->uniqueId_);
         if (callbackPtr) {
+            MEDIA_LOGD("%{public}" PRIu64 "OnAccountsSwitch", callbackPtr->uniqueId_);
             ret &= callbackPtr->OnAccountsSwitch();
             MEDIA_LOGD("OnAccountsSwitch ret: %{public}d", ret);
         }

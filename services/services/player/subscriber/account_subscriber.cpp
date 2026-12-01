@@ -113,10 +113,10 @@ void AccountSubscriber::RegisterCommonEventReceiver(int32_t userId,
 void AccountSubscriber::UnregisterCommonEventReceiver(int32_t userId,
     const std::shared_ptr<CommonEventReceiver> &receiver)
 {
-    MEDIA_LOGI("receiver is %{public}" PRIu64 ", userId %{public}d", receiver->uniqueId_, userId);
     if (userId < 0 || receiver == nullptr) {
         return;
     }
+    MEDIA_LOGI("receiver is %{public}" PRIu64 ", userId %{public}d", receiver->uniqueId_, userId);
     std::lock_guard<std::mutex> lock(userMutex_);
     auto mapIt = userMap_.find(userId);
     if (mapIt == userMap_.end()) {

@@ -34,6 +34,7 @@ public:
     void UnSetIpcAlarmedFlag();
     int32_t EnableMonitor(int32_t pid);
     int32_t DisableMonitor(int32_t pid);
+    uint64_t uniqueId_ = AllocateUniqueId();
 
 protected:
     int32_t RegisterMonitor(int32_t pid);
@@ -41,7 +42,6 @@ protected:
 
     std::mutex monitorMutex_;
     bool alarmed_ = false;
-    uint64_t uniqueId_ = AllocateUniqueId();
 };
 } // namespace Media
 } // namespace OHOS

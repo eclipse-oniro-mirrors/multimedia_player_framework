@@ -123,6 +123,7 @@ private:
     const bool aecAvailable_ = false;
     std::atomic<bool> isMute_ = false;
     std::atomic<AudioCapturerWrapperState> captureState_{CAPTURER_UNKNOWN};
+    uint64_t uniqueId_ = AllocateUniqueId();
 
     /* used for hilog output */
     std::map<int32_t, int32_t> captureAudioLogCountMap_;

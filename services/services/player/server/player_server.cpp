@@ -122,8 +122,7 @@ int32_t PlayerServer::Init()
     apiVersion_ = GetApiInfo(appUid_, appName_);
 
     PlayerServerStateMachine::Init(idleState_);
-    MEDIA_LOGI("%{public}" PRIu64 " Instances create %{public}" PRIu64,
-        instanceId_, instanceId_);
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", instanceId_);
 
     std::string bootState = system::GetParameter("bootevent.boot.completed", "false");
     isBootCompleted_.store(bootState == "true");

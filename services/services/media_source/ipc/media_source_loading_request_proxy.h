@@ -37,6 +37,7 @@ public:
     void Release() override;
 private:
     sptr<IStandardMediaSourceLoadingRequest> callbackProxy_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class MediaSourceLoadingRequestProxy : public IRemoteProxy<IStandardMediaSourceLoadingRequest>, public NoCopyable {

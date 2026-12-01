@@ -332,8 +332,7 @@ int32_t PlayerServiceStub::Init()
         playerServer_ = PlayerServer::Create();
     }
     CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "failed to create PlayerServer");
-    MEDIA_LOGI("%{public}" PRIu64 " Instances create %{public}" PRIu64,
-        uniqueId_, uniqueId_);
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
     appUid_ = IPCSkeleton::GetCallingUid();
     appPid_ = IPCSkeleton::GetCallingPid();
     SetPlayerFuncs();

@@ -34,6 +34,7 @@ public:
 
 private:
     sptr<IStandardTransCoderListener> listener_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class TransCoderListenerProxy : public IRemoteProxy<IStandardTransCoderListener>, public NoCopyable {

@@ -50,6 +50,7 @@ protected:
 private:
     __attribute__((visibility("hidden")))
     std::string name_;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class PlayerServerStateMachine {
@@ -70,6 +71,7 @@ private:
     std::recursive_mutex recMutex_;
     __attribute__((visibility("hidden")))
     std::shared_ptr<PlayerServerState> currState_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class PlayerServer
