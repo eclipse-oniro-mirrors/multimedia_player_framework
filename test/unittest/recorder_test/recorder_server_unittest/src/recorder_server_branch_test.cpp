@@ -633,6 +633,21 @@ HWTEST_F(RecorderServerUnitTest, Coverage3_SetVideoEnableTemporalScale_False_001
 }
 
 /**
+ * @tc.name: Coverage3_SetVideoEnableRoi_False_001
+ * @tc.desc: Coverage3 SetVideoEnableRoi False 001
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderServerUnitTest, Coverage3_SetVideoEnableRoi_False_001, TestSize.Level2)
+{
+    RS()->status_ = RecorderServer::REC_CONFIGURED;
+    RS()->taskQue_.Stop();
+    int32_t result = RS()->SetVideoEnableRoi(0, false);
+    RS()->taskQue_.Start();
+    EXPECT_EQ(MSERR_TASK_QUEUE_ERROR_5400102, result);
+}
+
+/**
  * @tc.name: Coverage3_SetVideoEnableStableQualityMode_False_001
  * @tc.desc: Coverage3 SetVideoEnableStableQualityMode False 001
  * @tc.type: FUNC

@@ -55,6 +55,7 @@ group("fuzztest") {
     "recorder_fuzztest/recordersetlocation_fuzzer:RecorderSetLocationFuzzTest",
     "recorder_fuzztest/recordersetorientationhint_fuzzer:RecorderSetOrientationHintFuzzTest",
     "recorder_fuzztest/recordersetparameter_fuzzer:RecorderSetParameterFuzzTest",
+    "recorder_fuzztest/recordersetvideoenableroi_fuzzer:RecorderSetVideoEnableRoiFuzzTest",
     "recorder_fuzztest/recordersetvideoencoder_fuzzer:RecorderSetVideoEncoderFuzzTest",
     "recorder_fuzztest/recordersetvideoframerate_fuzzer:RecorderSetVideoFrameRateFuzzTest",
     "recorder_fuzztest/recordersetvideosize_fuzzer:RecorderSetVideoSizeFuzzTest",

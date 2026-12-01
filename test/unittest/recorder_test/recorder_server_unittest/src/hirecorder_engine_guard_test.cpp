@@ -292,6 +292,56 @@ HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_Configure_ValidMuxer_001, Tes
 }
 
 /**
+ * @tc.name: hirecorder_ConfigureVidEnableRoi_001
+ * @tc.desc: Configure with VidEnableRoi(false) stores enableRoi_ = false and sets
+ *           Tag::VIDEO_ENCODER_IGNORE_ROI_PARAMS to true in the encoder format
+ *           Covers: VID_ENABLE_ROI param dispatch to ConfigureVidEnableRoi (disable path)
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_ConfigureVidEnableRoi_001, TestSize.Level2)
+{
+    impl_->outputFormatType_.store(OutputFormatType::FORMAT_MPEG_4);
+    int32_t videoSourceId = INVALID_SOURCE_ID;
+    ASSERT_EQ(static_cast<int32_t>(Status::OK), impl_->SetVideoSource(
+        VideoSourceType::VIDEO_SOURCE_SURFACE_YUV, videoSourceId));
+    ASSERT_NE(videoSourceId, INVALID_SOURCE_ID);
+    EXPECT_TRUE(impl_->enableRoi_);
+
+    EXPECT_EQ(static_cast<int32_t>(Status::OK), impl_->Configure(videoSourceId, VidEnableRoi(false)));
+    EXPECT_FALSE(impl_->enableRoi_);
+    // Companion codec SR 00849352 delivered: disable path must tell the encoder to ignore
+    // the per-frame ROI params carried in the input surface buffer.
+    bool ignoreRoiParams = false;
+    EXPECT_TRUE(impl_->videoEncFormat_->Get<Tag::VIDEO_ENCODER_IGNORE_ROI_PARAMS>(ignoreRoiParams));
+    EXPECT_TRUE(ignoreRoiParams);
+}
+
+/**
+ * @tc.name: hirecorder_ConfigureVidEnableRoi_002
+ * @tc.desc: Configure with VidEnableRoi(true) stores enableRoi_ = true (explicit enable)
+ *           Covers: VID_ENABLE_ROI param dispatch to ConfigureVidEnableRoi (enable path)
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_ConfigureVidEnableRoi_002, TestSize.Level2)
+{
+    impl_->outputFormatType_.store(OutputFormatType::FORMAT_MPEG_4);
+    int32_t videoSourceId = INVALID_SOURCE_ID;
+    ASSERT_EQ(static_cast<int32_t>(Status::OK), impl_->SetVideoSource(
+        VideoSourceType::VIDEO_SOURCE_SURFACE_YUV, videoSourceId));
+    ASSERT_NE(videoSourceId, INVALID_SOURCE_ID);
+
+    EXPECT_EQ(static_cast<int32_t>(Status::OK), impl_->Configure(videoSourceId, VidEnableRoi(true)));
+    EXPECT_TRUE(impl_->enableRoi_);
+    // Enable path must not set the ignore tag: keep the current behavior (per-frame ROI
+    // params from the input surface buffer are honored as before).
+    bool ignoreRoiParams = false;
+    EXPECT_TRUE(impl_->videoEncFormat_->Get<Tag::VIDEO_ENCODER_IGNORE_ROI_PARAMS>(ignoreRoiParams));
+    EXPECT_FALSE(ignoreRoiParams);
+}
+
+/**
  * @tc.name: hirecorder_Prepare_PipelineNull_001
  * @tc.desc: Prepare returns MSERR_FRAMEWORK_ERROR when the output fd is valid but pipeline is not ready
  * @tc.type: FUNC

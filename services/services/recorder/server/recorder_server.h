@@ -84,6 +84,7 @@ public:
     int32_t SetVideoEnableStableQualityMode(int32_t sourceId, bool enableStableQualityMode) override;
     int32_t SetVideoEnableBFrame(int32_t sourceId, bool enableBFrame) override;
     int32_t SetVideoSqrFactor(int32_t sourceId, int32_t sqrFactor) override;
+    int32_t SetVideoEnableRoi(int32_t sourceId, bool enableRoi) override;
     int32_t SetMetaSource(MetaSourceType source, int32_t &sourceId) override;
     int32_t SetMetaConfigs(int32_t sourceId) override;
     int32_t SetMetaMimeType(int32_t sourceId, const std::string_view &type) override;
@@ -182,6 +183,7 @@ private:
         bool enableStableQualityMode = false;
         bool enableBFrame = false;
         int32_t sqrFactor = SQR_FACTOR_INVALID;
+        bool enableRoi = true;
         double captureRate = 0.0;
         int32_t audioSampleRate = 0;
         int32_t audioChannel = 0;

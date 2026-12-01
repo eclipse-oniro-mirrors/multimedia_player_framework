@@ -46,6 +46,7 @@ enum RecorderPublicParamType : uint32_t {
     VID_ENABLE_STABLE_QUALITY_MODE,
     VID_ENABLE_B_FRAME,
     VID_SQR_FACTOR,
+    VID_ENABLE_ROI,
     VID_PUBLIC_PARAM_END,
     VID_ORIENTATION_HINT,
     // audio begin
@@ -154,6 +155,12 @@ struct VidSqrFactor : public RecorderParam {
     explicit VidSqrFactor(int32_t factor)
         : RecorderParam(RecorderPublicParamType::VID_SQR_FACTOR), sqrFactor(factor) {}
     int32_t sqrFactor;
+};
+
+struct VidEnableRoi : public RecorderParam {
+    explicit VidEnableRoi(bool r)
+        : RecorderParam(RecorderPublicParamType::VID_ENABLE_ROI), enableRoi(r) {}
+    bool enableRoi;
 };
 
 struct CaptureRate : public RecorderParam {

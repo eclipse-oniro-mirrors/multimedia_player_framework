@@ -408,6 +408,31 @@ int32_t RecorderServer::SetVideoSqrFactor(int32_t sourceId, int32_t sqrFactor)
     return TransformEngineStatusCode(result.Value());
 }
 
+int32_t RecorderServer::SetVideoEnableRoi(int32_t sourceId, bool enableRoi)
+{
+    MEDIA_LOGI("RecorderServer:%{public}" PRIXPTR " SetVideoEnableRoi in, sourceId(%{public}d), "
+        "enableRoi(%{public}d)", FAKE_POINTER(this), sourceId, enableRoi);
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
+    CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
+
+    if (!enableRoi && !IsSystemApp()) {
+        MEDIA_LOGW("SetVideoEnableRoi: caller is not system app, force enableRoi to true");
+        enableRoi = true;
+    }
+    config_.enableRoi = enableRoi;
+    VidEnableRoi vidEnableRoi(enableRoi);
+    auto task = std::make_shared<TaskHandler<int32_t>>([&, this] {
+        return recorderEngine_->Configure(sourceId, vidEnableRoi);
+    });
+    int32_t ret = taskQue_.EnqueueTask(task);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, TransformTaskQueueErrCode(ret), "EnqueueTask failed");
+
+    auto result = task->GetResult();
+    CHECK_AND_RETURN_RET_LOG(result.HasResult(), MSERR_INVALID_OPERATION, "task has no result");
+    return TransformEngineStatusCode(result.Value());
+}
+
 int32_t RecorderServer::SetMetaSource(MetaSourceType source, int32_t &sourceId)
 {
     MEDIA_LOGI("RecorderServer:0x%{public}06" PRIXPTR " SetMetaSource in, source(%{public}d), "

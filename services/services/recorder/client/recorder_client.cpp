@@ -181,6 +181,15 @@ int32_t RecorderClient::SetVideoSqrFactor(int32_t sourceId, int32_t sqrFactor)
     return recorderProxy_->SetVideoSqrFactor(sourceId, sqrFactor);
 }
 
+int32_t RecorderClient::SetVideoEnableRoi(int32_t sourceId, bool enableRoi)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(recorderProxy_ != nullptr, MSERR_NULL_POINTER_5400101, "recorder service does not exist.");
+
+    MEDIA_LOGD("SetVideoEnableRoi sourceId(%{public}d), enableRoi(%{public}d)", sourceId, enableRoi);
+    return recorderProxy_->SetVideoEnableRoi(sourceId, enableRoi);
+}
+
 int32_t RecorderClient::SetMetaSource(MetaSourceType source, int32_t &sourceId)
 {
     std::lock_guard<std::mutex> lock(mutex_);

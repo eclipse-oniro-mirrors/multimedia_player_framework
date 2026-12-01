@@ -927,6 +927,40 @@ HWTEST_F(RecorderServiceStubTest, SetVideoSqrFactor_ParcelNormal, TestSize.Level
 }
 
 /**
+ * @tc.name: SetVideoEnableRoi_ParcelReadFail
+ * @tc.desc: SetVideoEnableRoi(MessageParcel) with empty parcel
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderServiceStubTest, SetVideoEnableRoi_ParcelReadFail, TestSize.Level2)
+{
+    sptr<RecorderServiceStub> stub = CreateStub();
+    MessageParcel data, reply;
+    int32_t ret = stub->SetVideoEnableRoi(data, reply);
+    EXPECT_EQ(ret, MSERR_INVALID_VAL);
+}
+
+/**
+ * @tc.name: SetVideoEnableRoi_ParcelNormal
+ * @tc.desc: SetVideoEnableRoi(MessageParcel) with valid data
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderServiceStubTest, SetVideoEnableRoi_ParcelNormal, TestSize.Level2)
+{
+    sptr<RecorderServiceStub> stub = CreateStub();
+    ASSERT_NE(stub, nullptr);
+    stub->recorderServer_ = nullptr;
+    MessageParcel data, reply;
+    data.WriteInt32(0);
+    data.WriteBool(true);
+    int32_t ret = stub->SetVideoEnableRoi(data, reply);
+    EXPECT_EQ(ret, MSERR_OK);
+    int32_t result = reply.ReadInt32();
+    EXPECT_EQ(result, MSERR_NULL_POINTER_5400101);
+}
+
+/**
  * @tc.name: SetMetaConfigs_ParcelReadFail
  * @tc.desc: SetMetaConfigs(MessageParcel) with empty parcel
  * @tc.type: FUNC
@@ -2026,6 +2060,7 @@ HWTEST_F(RecorderServiceStubTest, PublicMethods_NullServer, TestSize.Level2)
     EXPECT_EQ(stub->SetVideoEncodingBitRate(0, 4000000), MSERR_NULL_POINTER_5400101);
     EXPECT_EQ(stub->SetVideoIsHdr(0, true), MSERR_NULL_POINTER_5400101);
     EXPECT_EQ(stub->SetVideoEnableTemporalScale(0, true), MSERR_NULL_POINTER_5400101);
+    EXPECT_EQ(stub->SetVideoEnableRoi(0, true), MSERR_NULL_POINTER_5400101);
     EXPECT_EQ(stub->SetVideoEnableStableQualityMode(0, true), MSERR_NULL_POINTER_5400101);
     EXPECT_EQ(stub->SetVideoEnableBFrame(0, true), MSERR_NULL_POINTER_5400101);
     EXPECT_EQ(stub->SetVideoSqrFactor(0, 100), MSERR_NULL_POINTER_5400101);

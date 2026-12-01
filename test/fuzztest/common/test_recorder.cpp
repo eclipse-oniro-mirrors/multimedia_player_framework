@@ -326,6 +326,10 @@ void TestRecorder::SetVideoEnableTemporalScale(int32_t sourceId, bool enableTemp
 {
     recorder->SetVideoEnableTemporalScale(sourceId, enableTemporalScale);
 }
+void TestRecorder::SetVideoEnableRoi(int32_t sourceId, bool enableRoi)
+{
+    recorder->SetVideoEnableRoi(sourceId, enableRoi);
+}
 void TestRecorder::SetVideoEnableStableQualityMode(int32_t sourceId, bool enableStableQualityMode)
 {
     recorder->SetVideoEnableStableQualityMode(sourceId, enableStableQualityMode);

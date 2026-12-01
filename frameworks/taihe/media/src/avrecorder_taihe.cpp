@@ -371,6 +371,8 @@ RetInfo AVRecorderImpl::SetVideoProfileConfig(std::shared_ptr<AVRecorderConfig> 
         ret = recorder_->SetVideoSqrFactor(videoSourceID_, profile.sqrFactor);
         CHECK_AND_RETURN_RET(ret == MSERR_OK, GetRetInfo(ret, "SetVideoSqrFactor", "sqrFactor"));
     }
+    ret = recorder_->SetVideoEnableRoi(videoSourceID_, profile.enableRoi);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK, GetRetInfo(ret, "SetVideoEnableRoi", "enableRoi"));
     return RetInfo(MSERR_EXT_API9_OK, "");
 }
 
@@ -633,6 +635,12 @@ void AVRecorderImpl::ParseOptionalVideoParams(std::unique_ptr<AVRecorderAsyncCon
         asyncCtx->config_->profile.sqrFactor = SQR_FACTOR_INVALID;
         asyncCtx->config_->profile.sqrFactorSet = false;
     }
+    if (config.profile.enableRoi.has_value()) {
+        asyncCtx->config_->profile.enableRoi = config.profile.enableRoi.value();
+    } else {
+        MEDIA_LOGI("avRecorderProfile enableRoi is not set.");
+        asyncCtx->config_->profile.enableRoi = true;
+    }
 }
 
 int32_t AVRecorderImpl::GetVideoCodecFormat(const std::string &mime, VideoCodecFormat &codecFormat)
@@ -712,9 +720,11 @@ void AVRecorderImpl::MediaProfileLog(bool isVideo, AVRecorderProfile &profile)
 {
     if (isVideo) {
         MEDIA_LOGI("videoBitrate %{public}d, videoCodecFormat %{public}d, videoFrameWidth %{public}d,"
-            " videoFrameHeight %{public}d, videoFrameRate %{public}d, isHdr %{public}d, enableTemporalScale %{public}d",
+            " videoFrameHeight %{public}d, videoFrameRate %{public}d, isHdr %{public}d, enableTemporalScale"
+            " %{public}d, enableRoi %{public}d",
             profile.videoBitrate, profile.videoCodecFormat, profile.videoFrameWidth,
-            profile.videoFrameHeight, profile.videoFrameRate, profile.isHdr, profile.enableTemporalScale);
+            profile.videoFrameHeight, profile.videoFrameRate, profile.isHdr, profile.enableTemporalScale,
+            profile.enableRoi);
         return;
     }
     MEDIA_LOGI("audioBitrate %{public}d, audioChannels %{public}d, audioCodecFormat %{public}d,"

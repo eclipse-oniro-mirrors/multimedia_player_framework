@@ -177,6 +177,7 @@ public:
     int32_t SetWillMuteWhenInterrupted(bool muteWhenInterrupted);
     int32_t SetVideoIsHdr(int32_t sourceId, bool isHdr);
     int32_t SetVideoEnableTemporalScale(int32_t sourceId, bool enableTemporalScale);
+    int32_t SetVideoEnableRoi(int32_t sourceId, bool enableRoi);
     int32_t SetVideoEnableStableQualityMode(int32_t sourceId, bool enableStableQualityMode);
     int32_t SetVideoEnableBFrame(int32_t sourceId, bool enableBFrame);
     int32_t SetVideoSqrFactor(int32_t sourceId, int32_t sqrFactor);
