@@ -109,10 +109,6 @@ screen_capture_external_deps = [
   "window_manager:session_manager_lite",
 ]
 
-if (!is_arkui_x) {
-  screen_capture_external_deps += [ "json:nlohmann_json_static" ]
-}
-
 if (player_framework_support_screen_capture_stopbycall) {
   screen_capture_external_deps += [
     "call_manager:tel_call_manager_api",

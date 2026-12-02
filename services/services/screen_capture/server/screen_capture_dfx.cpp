@@ -153,8 +153,7 @@ const char *GetEndReasonMessage(CaptureEndReason reason)
     }
 }
 
-void FillOutcome(StatisticalEventInfo &statistic, int32_t startRet, CaptureEndReason startReason, int64_t startMs,
-    int64_t startedMs, int64_t stoppedMs)
+void FillLatency(StatisticalEventInfo &statistic, int64_t startMs, int64_t startedMs, int64_t stoppedMs)
 {
     if (startedMs > 0) {
         statistic.startLatency = static_cast<int32_t>(startedMs - startMs);
@@ -163,14 +162,18 @@ void FillOutcome(StatisticalEventInfo &statistic, int32_t startRet, CaptureEndRe
         statistic.startLatency = -1;
         statistic.captureDuration = -1;
     }
+}
 
-    if (startRet != MSERR_OK) {
-        statistic.errCode = startRet;
+void FillEndReason(StatisticalEventInfo &statistic, int32_t startRet, CaptureEndReason startReason,
+    bool started, bool stopped)
+{
+    if (startRet != MSERR_OK || startReason != CaptureEndReason::NORMAL_STOPPED) {
+        statistic.errCode = startRet != MSERR_OK ? startRet : MSERR_UNKNOWN;
         statistic.errMsg = GetEndReasonMessage(startReason);
         statistic.stopReason = startReason;
         return;
     }
-    if (stoppedMs > 0) {
+    if (stopped || !started) {
         statistic.errCode = MSERR_OK;
         statistic.errMsg = GetEndReasonMessage(CaptureEndReason::NORMAL_STOPPED);
         statistic.stopReason = CaptureEndReason::NORMAL_STOPPED;
@@ -226,17 +229,18 @@ FaultInfo GetFaultInfo(ScFault fault)
 void WriteSessionStatistic(const ScDfxHeader &header, const StatisticalEventInfo &statistic)
 {
     std::shared_ptr<Meta> meta = std::make_shared<Meta>();
-    meta->SetData(Tag::SCREEN_CAPTURE_ERR_CODE, statistic.errCode);
-    meta->SetData(Tag::SCREEN_CAPTURE_ERR_MSG, statistic.errMsg);
-    meta->SetData(Tag::SCREEN_CAPTURE_DURATION, statistic.captureDuration);
     meta->SetData(Tag::SCREEN_CAPTURE_AV_TYPE, header.avType);
     meta->SetData(Tag::SCREEN_CAPTURE_DATA_TYPE, header.dataMode);
-    meta->SetData(Tag::SCREEN_CAPTURE_USER_AGREE, statistic.userAgree);
-    meta->SetData(Tag::SCREEN_CAPTURE_REQURE_MIC, statistic.requireMic);
+    meta->SetData(Tag::SCREEN_CAPTURE_DURATION, statistic.captureDuration);
     meta->SetData(Tag::SCREEN_CAPTURE_ENABLE_MIC, statistic.enableMic);
-    meta->SetData(Tag::SCREEN_CAPTURE_VIDEO_RESOLUTION, statistic.videoResolution);
-    meta->SetData(Tag::SCREEN_CAPTURE_STOP_REASON, statistic.stopReason);
+    meta->SetData(Tag::SCREEN_CAPTURE_ERR_CODE, statistic.errCode);
+    meta->SetData(Tag::SCREEN_CAPTURE_ERR_MSG, statistic.errMsg);
+    meta->SetData(Tag::SCREEN_CAPTURE_PRIVACY_PROTECTION, statistic.privacyProtection);
+    meta->SetData(Tag::SCREEN_CAPTURE_REQURE_MIC, statistic.requireMic);
     meta->SetData(Tag::SCREEN_CAPTURE_START_LATENCY, statistic.startLatency);
+    meta->SetData(Tag::SCREEN_CAPTURE_STOP_REASON, statistic.stopReason);
+    meta->SetData(Tag::SCREEN_CAPTURE_USER_AGREE, statistic.userAgree);
+    meta->SetData(Tag::SCREEN_CAPTURE_VIDEO_RESOLUTION, statistic.videoResolution);
     AppendMediaInfo(meta, header.identity.instanceId);
     ReportMediaInfo(header.identity.instanceId);
 }
@@ -352,7 +356,7 @@ void ScreenCaptureDfx::CaptureStopped()
     ReportResSched(identity, ResourceSchedule::ResType::ScreenCaptureStatus::STOP_SCREEN_CAPTURE);
 }
 
-void ScreenCaptureDfx::Finish(bool userAgree, bool micEnabled)
+void ScreenCaptureDfx::Finish(bool micEnabled, bool privacyProtection)
 {
     ScDfxHeader header;
     StatisticalEventInfo statistic;
@@ -364,16 +368,13 @@ void ScreenCaptureDfx::Finish(bool userAgree, bool micEnabled)
         finished_ = true;
         header = header_;
         statistic = statistic_;
-        statistic.userAgree = userAgree;
+        statistic.userAgree = startReason_ != CaptureEndReason::RECEIVE_USER_PRIVACY_AUTHORITY_FAILED;
         statistic.enableMic = micEnabled;
-        FillOutcome(statistic, startRet_, startReason_, startTimeMs_, startedTimeMs_, stoppedTimeMs_);
+        statistic.privacyProtection = privacyProtection;
+        FillLatency(statistic, startTimeMs_, startedTimeMs_, stoppedTimeMs_);
+        FillEndReason(statistic, startRet_, startReason_, startedTimeMs_ > 0, stoppedTimeMs_ > 0);
     }
     WriteSessionStatistic(header, statistic);
-}
-
-std::unique_ptr<ICaptureDfx> CreateScreenCaptureDfx(ScDfxIdentity identity)
-{
-    return std::make_unique<ScreenCaptureDfx>(std::move(identity));
 }
 
 } // namespace Media

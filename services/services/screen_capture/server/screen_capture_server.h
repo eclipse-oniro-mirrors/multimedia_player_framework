@@ -29,7 +29,6 @@
 #endif
 #include "task_queue.h"
 #include <atomic>
-#include <chrono>
 #include <cstdint>
 #include <json/json.h>
 #include <memory>
@@ -49,7 +48,7 @@ struct MissionInfo {
     bool isForeground;
 };
 
-class ICaptureDfx;
+class ScreenCaptureDfx;
 
 #ifdef SCREEN_CAPTURE_SUPPORT_POWER
 enum class ThermalFpsLevel : int32_t {
@@ -372,7 +371,7 @@ private:
     mutable std::shared_mutex captureConfigMutex_;
     TaskQueue taskQue_{"SCServer"};
     std::shared_ptr<ScreenCaptureCallbackProxy> cbProxy_ = nullptr;
-    std::unique_ptr<ICaptureDfx> dfx_;
+    std::unique_ptr<ScreenCaptureDfx> dfx_;
     bool canvasRotation_ = false;
     bool showCursor_ = true;
     std::atomic<bool> isMicrophoneSwitchTurnOn_{true};
@@ -441,7 +440,6 @@ private:
     int32_t audioSourceId_ = 0;
     int32_t videoSourceId_ = 0;
     std::shared_ptr<AudioDataSourceGeneric> audioSource_ = nullptr;
-    /* used for DFX events */
     std::vector<uint64_t> skipPrivacyWindowIDsVec_;
     Global::Resource::ResourceManager *resourceManager_ = nullptr;
     Global::Resource::ResConfig *resConfig_ = nullptr;
