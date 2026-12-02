@@ -221,16 +221,18 @@ ToneHapticsSettings RingtonePlayerImpl::GetHapticSettings(std::string &audioUri,
     }
     settings.mode = ToneHapticsMode::SYNC;
     settings.hapticsUri = GetHapticUriInHapticDir(audioUri);
-    if (settings.hapticsUri.empty()) {
-        settings.hapticsUri = GetHapticUriInAudioDir(audioUri);
-        if (settings.hapticsUri.empty()) {
-            MEDIA_LOGW("haptic uri is empty. Play ringtone without vibration");
-            muteHaptics = true;
-            settings.mode = ToneHapticsMode::NONE;
-        }
-    }
-    MEDIA_LOGI("GetHapticSettings fallback: hapticsUri:%{public}s, mode:%{public}d.",
-        settings.hapticsUri.c_str(), settings.mode);
+    if (!settings.hapticsUri.empty()) return settings;
+
+    settings.hapticsUri = GetHapticUriInAudioDir(audioUri);
+    if (!settings.hapticsUri.empty()) return settings;
+
+    settings.mode = ToneHapticsMode::NON_SYNC;
+    settings.hapticsUri = systemSoundMgr_.GetNonSyncHapticsUriFromCfg(ConvertToToneHapticsType(type_));
+    if (!settings.hapticsUri.empty()) return settings;
+
+    MEDIA_LOGW("haptic uri is empty. Play ringtone without vibration");
+    muteHaptics = true;
+    settings.mode = ToneHapticsMode::NONE;
     return settings;
 }
 

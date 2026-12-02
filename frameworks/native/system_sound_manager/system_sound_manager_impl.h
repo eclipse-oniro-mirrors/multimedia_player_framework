@@ -146,8 +146,7 @@ public:
         const std::string &toneUri, std::shared_ptr<ToneHapticsAttrs> &toneHapticsAttrs) override;
     int32_t OpenToneHaptics(const std::shared_ptr<AbilityRuntime::Context> &context,
         const std::string &hapticsUri) override;
-    std::string GetHapticsUriFromTonefile(const DatabaseTool &databaseTool);
-    std::string GetNonSyncHapticsUriFromCfg();
+    std::string GetNonSyncHapticsUriFromCfg(ToneHapticsType toneHapticsType);
 
     // other public functions
     std::string GetRingtoneTitle(const std::string &ringtoneUri);
@@ -242,10 +241,9 @@ private:
 
     std::string GetHapticsUriByStyle(const DatabaseTool &databaseTool,
         const std::string &standardHapticsUri, HapticsStyle hapticsStyle, const std::string &vibrateFilesUri);
-    std::string GetToneSyncedHapticsUri(const DatabaseTool &databaseTool,
-        const std::string &toneUri);
-    std::string GetDefaultNonSyncedHapticsUri(const DatabaseTool &databaseTool,
-        ToneHapticsType toneHapticsType);
+    std::string GetToneSyncedHapticsUri(const DatabaseTool &databaseTool, const std::string &toneUri);
+    std::string GetDefaultNonSyncedHapticsName(ToneHapticsType toneHapticsType);
+    std::string GetDefaultNonSyncedHapticsUri(const DatabaseTool &databaseTool, ToneHapticsType toneHapticsType);
     std::string GetFirstNonSyncedHapticsUri();
     int32_t GetDefaultToneHapticsSettings(const DatabaseTool &databaseTool,
         const std::string &currentToneUri, ToneHapticsType toneHapticsType, ToneHapticsSettings &settings);

@@ -62,9 +62,7 @@ const std::string DEFAULT_RINGTONE_PATH = "ringtones/";
 const std::string DEFAULT_SYSTEM_TONE_URI_JSON = "ringtone_sms-notification.json";
 const std::string DEFAULT_SYSTEM_TONE_PATH = "notifications/";
 const std::string EXT_SERVICE_AUDIO = "const.mulitimedia.service_audio";
-const std::string DEFAULT_HAPTIC_QUERY_FLAG = "application/json";
 const std::string NON_SYNC_HAPTICS_PATH = "resource/media/haptics/standard/non-synchronized/";
-const std::string FALLBACK_HAPTICS_FILE = "Tick-tock.json";
 const std::string FIX_MP4 = ".mp4";
 const int STORAGE_MANAGER_MANAGER_ID = 5003;
 const int UNSUPPORTED_ERROR = -5;
@@ -842,25 +840,6 @@ ToneAttrs SystemSoundManagerImpl::GetSystemToneAttrs(const DatabaseTool &databas
         toneAttrs.SetUri(NO_SYSTEM_SOUND);
     }
     return toneAttrs;
-}
-
-std::string SystemSoundManagerImpl::GetHapticsUriFromTonefile(const DatabaseTool &databaseTool)
-{
-    CHECK_AND_RETURN_RET_LOG(databaseTool.isInitialized && databaseTool.dataShareHelper != nullptr, "",
-        "GetHapticsUriFromTonefile: The database tool is not ready!");
-    DataShare::DatashareBusinessError businessError;
-    DataShare::DataSharePredicates queryPredicates;
-    queryPredicates.EqualTo(RINGTONE_COLUMN_MIME_TYPE, DEFAULT_HAPTIC_QUERY_FLAG);
-    std::string queryUri = BuildRingtoneLibraryUri(databaseTool.isProxy);
-    Uri QUERYURI(queryUri);
-    auto resultSet = databaseTool.dataShareHelper->Query(QUERYURI, queryPredicates, COLUMNS, &businessError);
-    auto results = make_unique<RingtoneFetchResult<RingtoneAsset>>(move(resultSet));
-    CHECK_AND_RETURN_RET_LOG(results != nullptr, "", "query failed, ringtone library error.");
-    unique_ptr<RingtoneAsset> ringtoneAsset = results->GetFirstObject();
-    CHECK_AND_RETURN_RET_LOG(ringtoneAsset != nullptr, "", "query failed, no preload haptic uri.");
-    string hapticsUri = ringtoneAsset->GetPath();
-    MEDIA_LOGI("GetDefaultNonSyncedHapticsUri: default haptics %{public}s", hapticsUri.c_str());
-    return hapticsUri;
 }
 
 std::shared_ptr<ToneAttrs> SystemSoundManagerImpl::GetDefaultRingtoneAttrs(
@@ -1897,15 +1876,22 @@ std::string SystemSoundManagerImpl::GetToneSyncedHapticsUri(
     return "";
 }
 
+std::string SystemSoundManagerImpl::GetDefaultNonSyncedHapticsName(ToneHapticsType toneHapticsType)
+{
+    auto toneHapticsItem = defaultToneHapticsUriMap_.find(toneHapticsType);
+    CHECK_AND_RETURN_RET_LOG(!(toneHapticsItem == defaultToneHapticsUriMap_.end()), "", "GetDefaultNonSyncedHapticsName failed");
+
+    std::string defaultNonSyncedHapticsName = toneHapticsItem->second;
+    MEDIA_LOGD("GetDefaultNonSyncedHapticsName: toneHapticsType %{public}d, displayname %{public}s",
+        toneHapticsType, defaultNonSyncedHapticsName.c_str());
+    return defaultNonSyncedHapticsName;
+}
+
 std::string SystemSoundManagerImpl::GetDefaultNonSyncedHapticsUri(
     const DatabaseTool &databaseTool, ToneHapticsType toneHapticsType)
 {
-    MEDIA_LOGD("GetDefaultNonSyncedHapticsUri: toneHapticsType %{public}d", toneHapticsType);
-    auto toneHapticsItem = defaultToneHapticsUriMap_.find(toneHapticsType);
-    if (toneHapticsItem == defaultToneHapticsUriMap_.end()) {
-        MEDIA_LOGE("GetDefaultNonSyncedHapticsUri: get type %{public}d defaultTone haptics fail", toneHapticsType);
-        return "";
-    }
+    std::string defaultNonSyncedHapticsName = GetDefaultNonSyncedHapticsName(toneHapticsType);
+    CHECK_AND_RETURN_RET_LOG(!defaultNonSyncedHapticsName.empty(), "", "GetDefaultNonSyncedHapticsUri failed");
 
     if (!databaseTool.isInitialized || databaseTool.dataShareHelper == nullptr) {
         MEDIA_LOGE("Create dataShare failed, datashare or ringtone library error");
@@ -1914,7 +1900,7 @@ std::string SystemSoundManagerImpl::GetDefaultNonSyncedHapticsUri(
 
     DataShare::DatashareBusinessError businessError;
     DataShare::DataSharePredicates queryPredicatesByUri;
-    queryPredicatesByUri.EqualTo(VIBRATE_COLUMN_DISPLAY_NAME, toneHapticsItem->second);
+    queryPredicatesByUri.EqualTo(VIBRATE_COLUMN_DISPLAY_NAME, defaultNonSyncedHapticsName);
     queryPredicatesByUri.And();
     queryPredicatesByUri.EqualTo(VIBRATE_COLUMN_VIBRATE_TYPE, VIBRATE_TYPE_STANDARD);
     std::string ringtoneLibraryUri = BuildVibrateLibraryUri(databaseTool.isProxy);
@@ -1934,7 +1920,7 @@ std::string SystemSoundManagerImpl::GetDefaultNonSyncedHapticsUri(
     return hapticsUri;
 }
 
-std::string SystemSoundManagerImpl::GetNonSyncHapticsUriFromCfg()
+std::string SystemSoundManagerImpl::GetNonSyncHapticsUriFromCfg(ToneHapticsType toneHapticsType)
 {
     char buf[MAX_PATH_LEN];
     char *path = GetOneCfgFile(NON_SYNC_HAPTICS_PATH.c_str(), buf, MAX_PATH_LEN);
@@ -1944,7 +1930,10 @@ std::string SystemSoundManagerImpl::GetNonSyncHapticsUriFromCfg()
     }
     std::string filePath = path;
     MEDIA_LOGI("Fallback non-sync haptics path [%{public}s]", filePath.c_str());
-    filePath = filePath + FALLBACK_HAPTICS_FILE;
+    std::string defaultNonSyncedHapticsName = GetDefaultNonSyncedHapticsName(toneHapticsType);
+    CHECK_AND_RETURN_RET_LOG(!defaultNonSyncedHapticsName.empty(), "", "GetNonSyncHapticsUriFromCfg failed");
+
+    filePath = filePath + defaultNonSyncedHapticsName;
     return filePath;
 }
 

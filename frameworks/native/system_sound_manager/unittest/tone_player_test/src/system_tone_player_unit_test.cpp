@@ -579,21 +579,6 @@ HWTEST(SystemTonePlayerUnitTest, Media_TonePlayer_Unit_Test_031, TestSize.Level1
 
 /**
  * @tc.name  : Test MediaTonePlayer
- * @tc.number: Media_TonePlayert_032
- * @tc.desc  : Test GetNonSyncHapticsUriFromCfg
- */
-HWTEST(SystemTonePlayerUnitTest, Media_TonePlayer_Unit_Test_032, TestSize.Level1)
-{
-    auto context_ = std::make_shared<ContextImpl>();
-    auto systemSoundMgr_ = std::make_shared<SystemSoundManagerImpl>();
-    SystemToneType systemToneType = SYSTEM_TONE_TYPE_SIM_CARD_0;
-    auto systemTonePlayerImpl_ = std::make_shared<SystemTonePlayerImpl>(context_, *systemSoundMgr_, systemToneType);
-    std::string result = systemSoundMgr_->GetNonSyncHapticsUriFromCfg();
-    EXPECT_NE(result, " ");
-}
-
-/**
- * @tc.name  : Test MediaTonePlayer
  * @tc.number: Media_TonePlayert_033
  * @tc.desc  : Test UpdateStreamId
  */

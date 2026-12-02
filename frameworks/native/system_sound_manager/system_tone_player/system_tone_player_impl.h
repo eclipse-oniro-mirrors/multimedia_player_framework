@@ -56,18 +56,21 @@ private:
     int32_t CreatePlayerWithOptions(const AudioHapticPlayerOptions &options);
     void DeletePlayer(const int32_t &streamId);
     void DeleteAllPlayer();
-    void GetHapticUriInHapticDir(const std::string &audioUri,
-        std::map<ToneHapticsFeature, std::string> &hapticsUriMap);
-    void GetHapticUriInAudioDir(const std::string &audioUri, std::map<ToneHapticsFeature,
-        std::string> &hapticsUris);
     SystemToneOptions GetOptionsFromRingerMode();
     void InitHapticsSourceIds();
     void ReleaseHapticsSourceIds();
     ToneHapticsType ConvertToToneHapticsType(SystemToneType type);
     HapticsMode ConvertToHapticsMode(ToneHapticsMode toneHapticsMode);
+
     void GetHapticUriInRingtoneLibrary(const std::string &audioUri, std::map<ToneHapticsFeature,
         std::string> &hapticsUris);
+    void GetHapticUriInHapticDir(const std::string &audioUri,
+        std::map<ToneHapticsFeature, std::string> &hapticsUriMap);
+    void GetHapticUriInAudioDir(const std::string &audioUri, std::map<ToneHapticsFeature,
+        std::string> &hapticsUris);
+    void GetNonSyncHapticsUriFromCfg(std::map<ToneHapticsFeature, std::string> &hapticsUriMap);
     void GetCurrentHapticSettings(const std::string &audioUri, std::map<ToneHapticsFeature, std::string> &hapticUriMap);
+
     bool IsSameHapticMaps(const std::map<ToneHapticsFeature, std::string> &hapticUriMap);
     void UpdateStreamId();
     bool InitDatabaseTool();
