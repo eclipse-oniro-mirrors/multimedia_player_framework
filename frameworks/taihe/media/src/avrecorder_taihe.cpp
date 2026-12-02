@@ -30,6 +30,19 @@ using namespace ohos::multimedia::media;
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "AVRecorderTaihe"};
+
+bool IsSystemApp()
+{
+    static bool isSystemApp = false;
+#ifndef CROSS_PLATFORM
+    static std::once_flag once;
+    std::call_once(once, [] {
+        uint64_t tokenId = OHOS::IPCSkeleton::GetSelfTokenID();
+        isSystemApp = OHOS::Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(tokenId);
+    });
+#endif
+    return isSystemApp;
+}
 }
 namespace ANI::Media {
 using namespace OHOS::MediaAVCodec;
@@ -371,8 +384,12 @@ RetInfo AVRecorderImpl::SetVideoProfileConfig(std::shared_ptr<AVRecorderConfig> 
         ret = recorder_->SetVideoSqrFactor(videoSourceID_, profile.sqrFactor);
         CHECK_AND_RETURN_RET(ret == MSERR_OK, GetRetInfo(ret, "SetVideoSqrFactor", "sqrFactor"));
     }
-    ret = recorder_->SetVideoEnableRoi(videoSourceID_, profile.enableRoi);
-    CHECK_AND_RETURN_RET(ret == MSERR_OK, GetRetInfo(ret, "SetVideoEnableRoi", "enableRoi"));
+    if (profile.enableRoiSet) {
+        CHECK_AND_RETURN_RET(IsSystemApp(), RetInfo(MSERR_EXT_API9_PERMISSION_DENIED,
+            "Permission verification failed. A non-system application calls a system API."));
+        ret = recorder_->SetVideoEnableRoi(videoSourceID_, profile.enableRoi);
+        CHECK_AND_RETURN_RET(ret == MSERR_OK, GetRetInfo(ret, "SetVideoEnableRoi", "enableRoi"));
+    }
     return RetInfo(MSERR_EXT_API9_OK, "");
 }
 
@@ -637,9 +654,11 @@ void AVRecorderImpl::ParseOptionalVideoParams(std::unique_ptr<AVRecorderAsyncCon
     }
     if (config.profile.enableRoi.has_value()) {
         asyncCtx->config_->profile.enableRoi = config.profile.enableRoi.value();
+        asyncCtx->config_->profile.enableRoiSet = true;
     } else {
         MEDIA_LOGI("avRecorderProfile enableRoi is not set.");
         asyncCtx->config_->profile.enableRoi = true;
+        asyncCtx->config_->profile.enableRoiSet = false;
     }
 }
 

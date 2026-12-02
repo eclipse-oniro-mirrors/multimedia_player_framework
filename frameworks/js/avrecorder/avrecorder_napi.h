@@ -175,6 +175,7 @@ struct AVRecorderProfile {
     int32_t sqrFactor = SQR_FACTOR_INVALID;
     bool sqrFactorSet = false;
     bool enableRoi = true;
+    bool enableRoiSet = false;
     VideoCodecFormat videoCodecFormat = VideoCodecFormat::VIDEO_DEFAULT;
 
     AacProfile aacProfile = AacProfile::AAC_LC;
@@ -213,6 +214,7 @@ public:
 private:
     static napi_value Constructor(napi_env env, napi_callback_info info);
     static void Destructor(napi_env env, void *nativeObject, void *finalize);
+    static bool IsSystemApp();
     /**
      * createAVRecorder(callback: AsyncCallback<VideoPlayer>): void
      * createAVRecorder(): Promise<VideoPlayer>
