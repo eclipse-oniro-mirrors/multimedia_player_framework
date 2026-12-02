@@ -152,7 +152,6 @@ bool FuzzTestScreenCaptureFileFormatFile(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     MEDIA_LOGI("FuzzTest ScreenCaptureFileFormatFileFuzzer start");
-    MEDIA_LOGI("FuzzTest ScreenCaptureFileFormatFileFuzzer data: %{public}d ", *data);
     /* Run your code on data */
     OHOS::FuzzTestScreenCaptureFileFormatFile(data, size);
     MEDIA_LOGI("FuzzTest ScreenCaptureFileFormatFileFuzzer end");
