@@ -23,29 +23,37 @@
 #include <vector>
 #include "i_standard_player_listener.h"
 #include "iremote_object.h"
+#include "player_listener_stub.h"
+#include "player_listener_proxy.h"
 
 namespace OHOS {
 namespace Media {
 
-class MockIStandardPlayerListener : public IStandardPlayerListener {
+class MockListenerRemoteObject : public PlayerListenerStub {
 public:
-    MOCK_METHOD(sptr<IRemoteObject>, AsObject, (), (override));
-    MOCK_METHOD(void, OnError, (PlayerErrorType errorType, int32_t errorCode), (override));
-    MOCK_METHOD(void, OnError, (int32_t errorCode, const std::string &errorMsg), (override));
-    MOCK_METHOD(void, OnInfo, (PlayerOnInfoType type, int32_t extra, const Format &infoBody), (override));
-    MOCK_METHOD(void, SetFreezeFlag, (bool isFrozen), (override));
-    MOCK_METHOD(void, SetInterruptListenerFlag, (bool isRegistered), (override));
+    MOCK_METHOD(int, SendRequest, (uint32_t code, MessageParcel &data,
+        MessageParcel &reply, MessageOption &option), (override));
 };
 
 class PlayerListenerTest : public testing::Test {
 public:
     static void SetUpTestCase(void) {}
     static void TearDownTestCase(void) {}
-    void SetUp(void) {}
-    void TearDown(void) {}
+    void SetUp(void) override
+    {
+        mockRemote_ = new MockListenerRemoteObject();
+        proxy_ = new PlayerListenerProxy(mockRemote_);
+    }
+    void TearDown(void) override
+    {
+        delete proxy_;
+        proxy_ = nullptr;
+        mockRemote_ = nullptr;
+    }
 
 protected:
-    std::shared_ptr<MockIStandardPlayerListener> mockListener_;
+    sptr<MockListenerRemoteObject> mockRemote_;
+    PlayerListenerProxy *proxy_ = nullptr;
 };
 
 } // namespace Media

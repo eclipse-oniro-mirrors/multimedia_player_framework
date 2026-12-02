@@ -42,14 +42,18 @@ public:
 
     Status GetBitRates(std::vector<uint32_t> &bitRates)
     {
+        getBitRatesCallCount_ += 1;
         if (pushData_) {
             bitRates.push_back(0);
         }
+        lastBitRatesCount_ = static_cast<int32_t>(bitRates.size());
         return getBitRatesStatus_;
     }
 
     bool pushData_ = false;
     Status getBitRatesStatus_ = Status::OK;
+    int32_t getBitRatesCallCount_ = 0;
+    int32_t lastBitRatesCount_ = 0;
 };
 } // namespace Media
 } // namespace OHOS
