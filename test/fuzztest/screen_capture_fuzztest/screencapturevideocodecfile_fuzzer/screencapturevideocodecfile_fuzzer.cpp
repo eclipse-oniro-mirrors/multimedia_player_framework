@@ -146,7 +146,6 @@ bool FuzzTestScreenCaptureVideoCodecFile(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     MEDIA_LOGI("FuzzTest ScreenCaptureVideoCodecFileFuzzer start");
-    MEDIA_LOGI("FuzzTest ScreenCaptureVideoCodecFileFuzzer data: %{public}d ", *data);
     /* Run your code on data */
     OHOS::FuzzTestScreenCaptureVideoCodecFile(data, size);
     MEDIA_LOGI("FuzzTest ScreenCaptureVideoCodecFileFuzzer end");
