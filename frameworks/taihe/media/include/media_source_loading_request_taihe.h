@@ -20,6 +20,7 @@
 #include "taihe/runtime.hpp"
 #include "media_ani_common.h"
 #include "loading_request.h"
+#include "media_unique_id.h"
 
 namespace ANI::Media {
 using namespace taihe;
@@ -36,6 +37,7 @@ public:
         std::shared_ptr<OHOS::Media::LoadingRequest> request);
 private:
     std::shared_ptr<OHOS::Media::LoadingRequest> request_;
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
 };
 
 class RequestContainer {
@@ -85,6 +87,7 @@ public:
         data_.clear();
     }
 private:
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     RequestContainer() = default;
     ~RequestContainer() = default;
     RequestContainer(const RequestContainer&) = delete;

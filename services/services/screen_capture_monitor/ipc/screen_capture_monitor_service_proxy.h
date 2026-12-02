@@ -18,6 +18,7 @@
 
 #include "i_standard_screen_capture_monitor_service.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -34,6 +35,7 @@ public:
     bool IsSystemScreenRecorderWorking() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<ScreenCaptureMonitorServiceProxy> delegator_;
 };
 } // namespace Media

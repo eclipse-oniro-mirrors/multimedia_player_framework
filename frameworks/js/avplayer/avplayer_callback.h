@@ -22,6 +22,7 @@
 #include "media_errors.h"
 #include "common_napi.h"
 #include "event_handler.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -59,6 +60,7 @@ public:
 
     std::atomic<bool> isSetVolume_ = false;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     void OnStartRenderFrameCb() const;
     void OnStateChangeCb(const int32_t extra, const Format &infoBody);
     void OnVolumeChangeCb(const int32_t extra, const Format &infoBody);

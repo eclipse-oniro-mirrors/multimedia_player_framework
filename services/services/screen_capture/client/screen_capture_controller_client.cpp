@@ -37,7 +37,7 @@ std::shared_ptr<ScreenCaptureControllerClient> ScreenCaptureControllerClient::Cr
 ScreenCaptureControllerClient::ScreenCaptureControllerClient(const sptr<IStandardScreenCaptureController> &ipcProxy)
     : screenCaptureControllerProxy_(ipcProxy)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 ScreenCaptureControllerClient::~ScreenCaptureControllerClient()
@@ -46,7 +46,7 @@ ScreenCaptureControllerClient::~ScreenCaptureControllerClient()
     if (screenCaptureControllerProxy_ != nullptr) {
         (void)screenCaptureControllerProxy_->DestroyStub();
     }
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void ScreenCaptureControllerClient::MediaServerDied()

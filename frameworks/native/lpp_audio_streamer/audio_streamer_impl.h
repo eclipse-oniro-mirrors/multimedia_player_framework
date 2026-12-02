@@ -19,6 +19,7 @@
 #include "lpp_audio_streamer.h"
 #include "nocopyable.h"
 #include "i_lpp_audio_streamer_service.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -69,6 +70,7 @@ public:
     std::string GetStreamerId() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<AudioStreamerCallback> callback_ = nullptr;
 
     std::shared_ptr<ILppAudioStreamerService> streamerService_ = nullptr;

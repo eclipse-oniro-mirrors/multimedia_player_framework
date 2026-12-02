@@ -18,6 +18,7 @@
 
 #include "i_standard_transcoder_service.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -51,6 +52,7 @@ public:
     int32_t DestroyStub() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
 
     static inline BrokerDelegator<TransCoderServiceProxy> delegator_;

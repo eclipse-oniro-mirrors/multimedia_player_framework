@@ -20,6 +20,7 @@
 
 #include "avtranscoder.h"
 #include "media_log.h"
+#include "media_unique_id.h"
 #include "media_errors.h"
 #include "native_player_magic.h"
 #include "transcoder.h"
@@ -287,6 +288,7 @@ private:
 
     std::string state_ = NativeTranscoderState::IDLE;
     int32_t progress_ = MIN_PROGRESS;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 struct NativeAVTranscoderConfig : public OH_AVTranscoder_Config {
@@ -319,12 +321,13 @@ struct NativeAVTranscoder : public OH_AVTranscoder {
 
     std::shared_ptr<TransCoderCallback> transcoderCb_ = nullptr;
     const std::shared_ptr<TransCoder> transcoder_ = nullptr;
+    uint64_t uniqueId = AllocateUniqueId();
 };
 
 NativeAVTranscoderCallback::NativeAVTranscoderCallback(OH_AVTranscoder *transcoder)
     : transcoder_(transcoder)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " NativeAVTranscoderCallback create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " NativeAVTranscoderCallback create", uniqueId_);
 }
 
 OH_AVErrCode NativeAVTranscoderCallback::SetOnErrorCallback(OH_AVTranscoder_OnError callback, void *userData)
@@ -542,7 +545,7 @@ OH_AVErrCode NativeAVTranscoder::AVTranscoderConfiguration(NativeAVTranscoderCon
 NativeAVTranscoder::NativeAVTranscoder(const std::shared_ptr<TransCoder> &transcoder)
     : transcoder_(transcoder)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " NativeAVTranscoder create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " NativeAVTranscoder create", uniqueId);
     transcoderCb_ = std::make_shared<NativeAVTranscoderCallback>(this);
     if (transcoder_ != nullptr && transcoderCb_ != nullptr) {
         int32_t ret = transcoder_->SetTransCoderCallback(transcoderCb_);

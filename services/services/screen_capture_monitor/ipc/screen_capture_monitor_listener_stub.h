@@ -19,6 +19,7 @@
 #include "i_standard_screen_capture_monitor_listener.h"
 #include "screen_capture_monitor.h"
 #include <set>
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -34,6 +35,7 @@ public:
     void UnregisterScreenCaptureMonitorListener(sptr<ScreenCaptureMonitor::ScreenCaptureMonitorListener> listener);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::set<sptr<ScreenCaptureMonitor::ScreenCaptureMonitorListener>> screenCaptureMonitorCallbacks_;
     std::mutex mutex_;
 };

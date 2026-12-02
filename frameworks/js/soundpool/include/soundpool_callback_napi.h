@@ -20,7 +20,7 @@
 #include "napi/native_node_api.h"
 #include "common_napi.h"
 #include "media_errors.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 #include "isoundpool.h"
 
 namespace OHOS {
@@ -52,6 +52,7 @@ protected:
     void OnErrorOccurred(Format &errorInfo) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     struct SoundPoolJsCallBack {
         void RunJsErrorCallBackTask(SoundPoolJsCallBack *event);
         void RunJsErrorOccurredCallBackTask(SoundPoolJsCallBack *event);

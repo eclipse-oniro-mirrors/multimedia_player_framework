@@ -19,6 +19,7 @@
 #include "i_standard_helper_listener.h"
 #include "avmetadatahelper.h"
 #include "meta/format.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -40,6 +41,7 @@ public:
     void SetHelperCallback(const std::weak_ptr<HelperCallback> &callback);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::weak_ptr<HelperCallback> callback_;
 };
 } // namespace Media

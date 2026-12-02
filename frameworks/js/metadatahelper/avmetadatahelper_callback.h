@@ -23,6 +23,7 @@
 #include "event_handler.h"
 #include "avmetadatahelper.h"
 #include "pixel_map.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -70,6 +71,7 @@ public:
     void Release();
     void SendPixelCompleteCallback(const FrameInfo &info, const std::shared_ptr<PixelMap> &pixelMap);
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     enum FetchResult {
             FETCH_FAILED = 0,
             FETCH_SUCCEEDED = 1,

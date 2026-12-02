@@ -18,6 +18,7 @@
 
 #include "i_standard_recorder_service.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -85,6 +86,7 @@ public:
     int32_t SetWillMuteWhenInterrupted(bool muteWhenInterrupted) override;
     int32_t TransmitQos(QOS::QosLevel level) override;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<RecorderServiceProxy> delegator_;
 };
 } // namespace Media

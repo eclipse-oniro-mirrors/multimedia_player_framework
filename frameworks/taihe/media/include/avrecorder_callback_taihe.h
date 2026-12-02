@@ -20,6 +20,7 @@
 #include "avrecorder_taihe.h"
 #include "media_ani_common.h"
 #include "event_handler.h"
+#include "media_unique_id.h"
 namespace ANI {
 namespace Media {
 using namespace OHOS::Media;
@@ -46,6 +47,7 @@ protected:
     void OnPhotoAssetAvailable(const std::string &uri) override;
 
 private:
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     struct AVRecordTaiheCallback {
         std::weak_ptr<AutoRef> autoRef;
         std::string callbackName = "unknown";

@@ -39,7 +39,7 @@ std::shared_ptr<RecorderClient> RecorderClient::Create(const sptr<IStandardRecor
 RecorderClient::RecorderClient(const sptr<IStandardRecorderService> &ipcProxy)
     : recorderProxy_(ipcProxy)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
     QOS::QosLevel level;
     GetThreadQos(level);
     MEDIA_LOGI("GetThreadQos %{public}d", static_cast<int32_t>(level));
@@ -58,7 +58,7 @@ RecorderClient::~RecorderClient()
             recorderProxy_ = nullptr;
         }
     }
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void RecorderClient::MediaServerDied()

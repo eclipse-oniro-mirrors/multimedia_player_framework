@@ -18,6 +18,7 @@
 
 #include "player_service_stub.h"
 #include "player_mem_manage.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -33,6 +34,7 @@ public:
     void RecoverByMemManageRecall();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     __attribute__((visibility("hidden")))
     PlayerServiceStubMem();
     __attribute__((visibility("hidden")))

@@ -29,12 +29,12 @@ namespace Media {
 HelperListenerProxy::HelperListenerProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardHelperListener>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 HelperListenerProxy::~HelperListenerProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void HelperListenerProxy::OnError(int32_t errorCode, const std::string &errorMsg)
@@ -98,12 +98,12 @@ void HelperListenerProxy::OnPixelComplete(HelperOnInfoType type,
 
 HelperListenerCallback::HelperListenerCallback(const sptr<IStandardHelperListener> &listener) : listener_(listener)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 HelperListenerCallback::~HelperListenerCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void HelperListenerCallback::OnError(int32_t errorCode, const std::string &errorMsg)

@@ -20,6 +20,7 @@
 #include "lpp_video_streamer_server.h"
 #include "i_lpp_video_streamer_service.h"
 #include "task_queue.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -93,6 +94,7 @@ public:
     void FillPlayerFuncPart2();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     LppVideoStreamerServiceStub();
     std::mutex vServiceStubMutex_;
 

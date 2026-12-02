@@ -19,6 +19,7 @@
 #include "i_standard_lpp_audio_streamer_listener.h"
 #include "lpp_audio_streamer.h"
 #include "monitor_client_object.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -32,6 +33,7 @@ public:
     void SetLppAudioStreamerCallback(const std::shared_ptr<AudioStreamerCallback> &callback);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<AudioStreamerCallback> callback_ = nullptr;
     std::mutex aListenStubMutex_;
 };

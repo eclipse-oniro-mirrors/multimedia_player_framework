@@ -20,6 +20,7 @@
 #include <uv.h>
 #include "player_callback_napi.h"
 #include "video_player_napi.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -72,6 +73,7 @@ protected:
     void OnStateChangeCb(PlayerStates state) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     void OnStartRenderFrameCb() const;
     void OnPlaybackCompleteCb() const;
     void OnVideoSizeChangedCb(const Format &infoBody);

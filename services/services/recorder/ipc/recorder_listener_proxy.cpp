@@ -26,12 +26,12 @@ namespace Media {
 RecorderListenerProxy::RecorderListenerProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardRecorderListener>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 RecorderListenerProxy::~RecorderListenerProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void RecorderListenerProxy::OnError(int32_t errorType, int32_t errorCode)
@@ -95,12 +95,12 @@ void RecorderListenerProxy::OnPhotoAssetAvailable(const std::string &uri)
 RecorderListenerCallback::RecorderListenerCallback(const sptr<IStandardRecorderListener> &listener)
     : listener_(listener)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 RecorderListenerCallback::~RecorderListenerCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void RecorderListenerCallback::OnError(RecorderErrorType errorType, int32_t errorCode)

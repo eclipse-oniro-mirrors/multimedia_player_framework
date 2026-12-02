@@ -33,12 +33,12 @@ constexpr uint64_t NS_TO_MS = 1000000;
 
 MonitorServer::MonitorServer()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 MonitorServer::~MonitorServer()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
     threadRunning_ = false;
     std::lock_guard<std::mutex> threadLock(thredMutex_);
     if (thread_ != nullptr) {
@@ -161,7 +161,7 @@ int32_t MonitorServer::DisableMonitor(int32_t pid)
 
 int32_t MonitorServer::RegisterObj(int32_t pid, wptr<MonitorServerObject> obj)
 {
-    MEDIA_LOGI("pid %{public}d obj 0x%{public}06" PRIXPTR " Register", pid, FAKE_POINTER(obj.GetRefPtr()));
+    MEDIA_LOGI("pid %{public}d obj %{public}" PRIu64 " Register", pid, obj->uniqueId_);
     std::unique_lock<std::mutex> lock(mutex_);
 
     auto objListIt = objListMap_.find(pid);
@@ -185,7 +185,7 @@ int32_t MonitorServer::RegisterObj(int32_t pid, wptr<MonitorServerObject> obj)
 
 int32_t MonitorServer::CancellationObj(int32_t pid, wptr<MonitorServerObject> obj)
 {
-    MEDIA_LOGI("pid %{public}d obj 0x%{public}06" PRIXPTR " Cancellation", pid, FAKE_POINTER(obj.GetRefPtr()));
+    MEDIA_LOGI("pid %{public}d obj %{public}" PRIu64 " Cancellation", pid, obj->uniqueId_);
     std::unique_lock<std::mutex> lock(mutex_);
 
     auto objListIt = objListMap_.find(pid);

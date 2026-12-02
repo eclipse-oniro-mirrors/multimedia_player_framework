@@ -24,6 +24,7 @@
 #include "player.h"
 #include "common_napi.h"
 #include "media_errors.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -63,6 +64,7 @@ public:
     void ReleasePlayer(napi_env env);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static napi_value Constructor(napi_env env, napi_callback_info info);
     static void Destructor(napi_env env, void *nativeObject, void *finalize);
 

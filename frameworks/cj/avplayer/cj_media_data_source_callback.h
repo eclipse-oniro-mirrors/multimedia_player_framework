@@ -20,6 +20,7 @@
 #include "cj_avplayer_utils.h"
 #include "cj_common_ffi.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -39,6 +40,7 @@ public:
     int32_t ReadAt(uint32_t length, const std::shared_ptr<AVSharedMemory> &mem) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int64_t size_ = -1;
     std::function<int32_t(const CArrUI8 mem, uint32_t length, int64_t pos)> cb_ = nullptr;
     int64_t callbackId_ = -1;

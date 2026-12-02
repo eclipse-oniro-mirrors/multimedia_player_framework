@@ -232,12 +232,12 @@ sptr<CJAVMetadataExtractorImpl> CJAVMetadataExtractorImpl::Create()
 
 CJAVMetadataExtractorImpl::CJAVMetadataExtractorImpl()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 CJAVMetadataExtractorImpl::~CJAVMetadataExtractorImpl()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t CJAVMetadataExtractorImpl::FetchMetadata(CAVMetadata* data)

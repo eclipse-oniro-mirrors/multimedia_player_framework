@@ -250,7 +250,7 @@ int32_t VideoStreamerImpl::RegisterCallback()
 
 int32_t VideoStreamerImpl::SetLppVideoStreamerCallback(const std::shared_ptr<VideoStreamerCallback> &callback)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetRecorderCallback in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetRecorderCallback in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(enableLppSink_, MSERR_UNSUPPORT, "Lpp is disabled");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, MSERR_INVALID_VAL, "input callback is nullptr.");
     CHECK_AND_RETURN_RET_LOG(streamerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
@@ -273,7 +273,7 @@ int32_t VideoStreamerImpl::RenderFirstFrame()
 
 std::string VideoStreamerImpl::GetStreamerId()
 {
-    MEDIA_LOGI("VideoStreamerImpl:0x%{public}06" PRIXPTR " GetStreamerId in", FAKE_POINTER(this));
+    MEDIA_LOGI("VideoStreamerImpl:%{public}" PRIu64 " GetStreamerId in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(streamerService_ != nullptr, "", "player service does not exist..");
     return streamerService_->GetStreamerId();
 }

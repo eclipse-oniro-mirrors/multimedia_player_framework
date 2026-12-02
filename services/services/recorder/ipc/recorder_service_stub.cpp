@@ -43,14 +43,14 @@ sptr<RecorderServiceStub> RecorderServiceStub::Create()
 
 RecorderServiceStub::RecorderServiceStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 RecorderServiceStub::~RecorderServiceStub()
 {
     (void)CancellationMonitor(pid_);
     needAudioPermissionCheck = false;
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t RecorderServiceStub::Init()

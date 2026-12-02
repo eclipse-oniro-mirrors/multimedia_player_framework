@@ -16,6 +16,8 @@
 #ifndef ACCOUNT_OBSERVER_CALLBACK_H
 #define ACCOUNT_OBSERVER_CALLBACK_H
 
+#include "media_unique_id.h"
+
 namespace OHOS {
 namespace Media {
 
@@ -23,6 +25,7 @@ class AccountObserverCallBack {
 public:
     virtual ~AccountObserverCallBack() = default;
     virtual bool OnAccountsSwitch() = 0;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 } // namespace Media

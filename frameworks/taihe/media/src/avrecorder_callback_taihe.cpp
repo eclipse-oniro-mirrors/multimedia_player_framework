@@ -35,12 +35,12 @@ const int32_t CAMERA_SHOT_TYPE = 1; // CameraShotType VIDEO
 #endif
 AVRecorderCallback::AVRecorderCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances create", uniqueId_);
 }
 
 AVRecorderCallback::~AVRecorderCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances destroy", uniqueId_);
 }
 
 void AVRecorderCallback::SendErrorCallback(int32_t errCode, const std::string &msg)

@@ -21,6 +21,7 @@
 #include <set>
 #include "monitor_client_object.h"
 #include "i_standard_monitor_service.h"
+#include "media_unique_id.h"
 namespace OHOS {
 namespace Media {
 class MonitorClient {
@@ -34,6 +35,7 @@ public:
     void MediaServerDied();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     bool IsVaildProxy();
     void ClickThread();
     void ClickThreadCtrl();

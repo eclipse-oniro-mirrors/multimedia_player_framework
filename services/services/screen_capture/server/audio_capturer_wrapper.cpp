@@ -89,7 +89,7 @@ int32_t AudioCapturerWrapper::Start(const OHOS::AudioStandard::AppInfo &appInfo,
         OnStartFailed(ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL, SCREEN_CAPTURE_ERR_UNKNOWN);
         return MSERR_UNKNOWN_AUDIO_START;
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Start success, threadName:%{public}s", FAKE_POINTER(this), threadName.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 "Start success, threadName:%{public}s", uniqueId_, threadName.c_str());
     return MSERR_OK;
 }
 
@@ -100,7 +100,7 @@ int32_t AudioCapturerWrapper::Stop()
         return MSERR_OK;
     }
     captureState_.store(AudioCapturerWrapperState::CAPTURER_STOPPING);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop S", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Stop S", uniqueId_);
     std::shared_ptr<AudioCapturer> capturer;
     {
         std::unique_lock<std::shared_mutex> capturerLock(audioCapturerMutex_);
@@ -112,7 +112,7 @@ int32_t AudioCapturerWrapper::Stop()
     }
     {
         std::unique_lock<std::mutex> bufferLock(bufferMutex_);
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " Stop pop", FAKE_POINTER(this));
+        MEDIA_LOGD("%{public}" PRIu64 " Stop pop", uniqueId_);
         while (!availBuffers_.empty()) {
             availBuffers_.pop_front();
         }
@@ -121,7 +121,7 @@ int32_t AudioCapturerWrapper::Stop()
     if (capturer != nullptr) {
         capturer->Release();
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop E", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Stop E", uniqueId_);
     captureState_.store(AudioCapturerWrapperState::CAPTURER_STOPED);
     return MSERR_OK;
 }
@@ -367,7 +367,7 @@ void AudioCapturerWrapper::SetBufferAvailableCallback(std::shared_ptr<AudioBuffe
 void AudioCapturerWrapper::SetIsMute(bool isMute)
 {
     isMute_.store(isMute);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " SetIsMute: %{public}d", FAKE_POINTER(this), isMute_.load());
+    MEDIA_LOGI("%{public}" PRIu64 " SetIsMute: %{public}d", uniqueId_, isMute_.load());
 }
 
 int32_t AudioCapturerWrapper::UseUpAllLeftBufferUntil(int64_t audioTime)
@@ -389,13 +389,13 @@ int32_t AudioCapturerWrapper::DropBufferUntil(int64_t audioTime)
     {
         std::unique_lock<std::mutex> lock(bufferMutex_);
         CHECK_AND_RETURN_RET(IsRecording(), dropCount);
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " DropBufferUntil S", FAKE_POINTER(this));
+        MEDIA_LOGD("%{public}" PRIu64 " DropBufferUntil S", uniqueId_);
         while (!availBuffers_.empty() && availBuffers_.front() != nullptr &&
             availBuffers_.front()->timestamp < audioTime) {
             availBuffers_.pop_front();
             dropCount++;
         }
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " DropBufferUntil E", FAKE_POINTER(this));
+        MEDIA_LOGD("%{public}" PRIu64 " DropBufferUntil E", uniqueId_);
     }
     if (dropCount > 0) {
         bufferCond_.notify_all();
@@ -413,18 +413,18 @@ int32_t AudioCapturerWrapper::AcquireAudioBuffer(std::shared_ptr<CacheBuffer> &c
     CHECK_AND_RETURN_RET_LOG(availBuffers_.front() != nullptr, MSERR_UNKNOWN,
         "AcquireAudioBuffer availBuffers_.front() is nullptr");
     cacheBuf = availBuffers_.front();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Acquire Buffer E", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Acquire Buffer E", uniqueId_);
     return MSERR_OK;
 }
 
 int32_t AudioCapturerWrapper::ReleaseAudioBuffer()
 {
     std::unique_lock<std::mutex> lock(bufferMutex_);
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Release Buffer S", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Release Buffer S", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(IsRecording(), MSERR_UNKNOWN, "ReleaseAudioBuffer failed, not running");
     CHECK_AND_RETURN_RET_LOG(!availBuffers_.empty() && availBuffers_.front() != nullptr, MSERR_UNKNOWN,
         "ReleaseAudioBuffer failed, no frame to release");
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " ABuffer release time: %{public}" PRId64, FAKE_POINTER(this),
+    MEDIA_LOGD("%{public}" PRIu64 " ABuffer release time: %{public}" PRId64, uniqueId_,
         availBuffers_.front()->timestamp);
     availBuffers_.pop_front();
     bufferCond_.notify_all();

@@ -26,12 +26,12 @@ namespace Media {
 TransCoderListenerProxy::TransCoderListenerProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardTransCoderListener>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 TransCoderListenerProxy::~TransCoderListenerProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void TransCoderListenerProxy::OnError(int32_t errorCode, const std::string &errorMsg)
@@ -67,12 +67,12 @@ void TransCoderListenerProxy::OnInfo(int32_t type, int32_t extra)
 TransCoderListenerCallback::TransCoderListenerCallback(const sptr<IStandardTransCoderListener> &listener)
     : listener_(listener)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 TransCoderListenerCallback::~TransCoderListenerCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void TransCoderListenerCallback::OnError(int32_t errorCode, const std::string &errorMsg)

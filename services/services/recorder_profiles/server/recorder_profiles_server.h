@@ -19,6 +19,7 @@
 #include <mutex>
 #include "i_recorder_profiles_service.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -35,6 +36,7 @@ public:
     RecorderProfilesData GetVideoRecorderProfileInfo(int32_t sourceId, int32_t qualityLevel) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     bool CompareProfile(const RecorderProfilesData &compareProfile, const RecorderProfilesData &profile);
     std::vector<RecorderProfilesData> GetCapabilityInfos();
     std::mutex mutex_;

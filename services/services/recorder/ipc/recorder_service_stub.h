@@ -24,6 +24,7 @@
 #include "recorder_server.h"
 #include "nocopyable.h"
 #include "monitor_server_object.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -95,6 +96,7 @@ public:
     int32_t DoIpcRecovery(bool fromMonitor) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     RecorderServiceStub();
     int32_t Init();
     int32_t SetListenerObject(MessageParcel &data, MessageParcel &reply);

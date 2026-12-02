@@ -456,6 +456,7 @@ private:
     std::atomic<bool> recorderFileWithVideo_{false};
     std::atomic<uint32_t> audioRendererState_{0};
     bool isAecSupported_ = false;
+    uint64_t instanceId_ = AllocateUniqueId();
 
 private:
     static int32_t CheckAudioCapParam(const AudioCaptureInfo &audioCapInfo);

@@ -20,6 +20,7 @@
 #include "media_death_recipient.h"
 #include "avmetadatahelper_server.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -37,6 +38,7 @@ public:
 
 private:
     sptr<IStandardHelperListener> listener_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class HelperListenerProxy : public IRemoteProxy<IStandardHelperListener>, public NoCopyable {
@@ -52,6 +54,7 @@ public:
                         const PixelMapParams &param) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
     static inline BrokerDelegator<HelperListenerProxy> delegator_;
 };

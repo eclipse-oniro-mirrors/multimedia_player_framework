@@ -26,6 +26,7 @@
 #include "recorder_profiles.h"
 #include "pixel_map_napi.h"
 #include "buffer/avbuffer.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -471,6 +472,7 @@ private:
     int32_t videoFrameHeight_ = -1; // Required for watermarking. Synchronize the modification if any.
     int32_t rotation_ = 0; // Required for watermarking. Synchronize the modification if any.
     int32_t watermarkCount_ = 0;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 struct AVRecorderAsyncContext : public MediaAsyncContext {
@@ -542,6 +544,7 @@ public:
     napi_status GetVideoEncoderInfo(
         napi_env env, EncoderCapabilityData encoderCapData, napi_value &result, uint32_t position);
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::vector<EncoderCapabilityData> encoderInfo_;
 };
 } // namespace Media

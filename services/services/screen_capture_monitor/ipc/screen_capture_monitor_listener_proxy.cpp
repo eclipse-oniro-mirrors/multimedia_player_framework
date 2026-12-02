@@ -26,12 +26,12 @@ namespace Media {
 ScreenCaptureMonitorListenerProxy::ScreenCaptureMonitorListenerProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardScreenCaptureMonitorListener>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 ScreenCaptureMonitorListenerProxy::~ScreenCaptureMonitorListenerProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void ScreenCaptureMonitorListenerProxy::OnScreenCaptureStarted(int32_t pid)
@@ -78,12 +78,12 @@ void ScreenCaptureMonitorListenerProxy::OnScreenCaptureDied()
 ScreenCaptureMonitorListenerCallback::ScreenCaptureMonitorListenerCallback(
     const sptr<IStandardScreenCaptureMonitorListener> &listener) : listener_(listener)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 ScreenCaptureMonitorListenerCallback::~ScreenCaptureMonitorListenerCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void ScreenCaptureMonitorListenerCallback::OnScreenCaptureStarted(int32_t pid)

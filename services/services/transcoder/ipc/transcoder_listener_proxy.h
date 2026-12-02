@@ -20,6 +20,7 @@
 #include "media_death_recipient.h"
 #include "transcoder.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -33,6 +34,7 @@ public:
 
 private:
     sptr<IStandardTransCoderListener> listener_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class TransCoderListenerProxy : public IRemoteProxy<IStandardTransCoderListener>, public NoCopyable {
@@ -44,6 +46,7 @@ public:
     void OnInfo(int32_t type, int32_t extra) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<TransCoderListenerProxy> delegator_;
 };
 }

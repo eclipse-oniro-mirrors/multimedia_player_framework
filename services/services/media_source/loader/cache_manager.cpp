@@ -62,7 +62,7 @@ StreamCacheManager::StreamCacheManager():fd_(-1), mapped_(MAP_FAILED), fileSize_
     ScopedTimer timer("StreamCacheManager init", TIMER_INIT);
     LoadMapping();
     LoadIndex();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 void StreamCacheManager::LoadMapping()
@@ -93,7 +93,7 @@ StreamCacheManager::~StreamCacheManager()
     if (fd_ != -1) {
         close(fd_);
     }
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void StreamCacheManager::LoadIndex()
@@ -306,7 +306,7 @@ void StreamCacheManager::ReleaseMap()
         munmap(mapped_, fileSize_);
         mapped_ = MAP_FAILED;
     }
-    MEDIA_LOGD("0x%{public}06" PRIXPTR "ReleaseMap", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 "ReleaseMap", uniqueId_);
 }
 
 std::string StreamCacheManager::GetMediaCache(const std::string& url)

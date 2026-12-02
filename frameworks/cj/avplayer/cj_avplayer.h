@@ -26,6 +26,7 @@
 #include "media_data_source_callback.h"
 #include "player.h"
 #include "task_queue.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -173,6 +174,7 @@ public:
     void SetSurface(const std::string &surfaceStr);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<Player> player_ = nullptr;
     std::shared_ptr<CJAVPlayerCallback> playerCb_ = nullptr;
     std::shared_ptr<CJMediaDataSourceCallback> dataSrcCb_ = nullptr;

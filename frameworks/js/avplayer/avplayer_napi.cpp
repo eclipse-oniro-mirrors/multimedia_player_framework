@@ -134,12 +134,12 @@ std::shared_ptr<Player> AVPlayerNapi::GetPlayerInstance() const
 
 AVPlayerNapi::AVPlayerNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " ctor", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " ctor", uniqueId_);
 }
 
 AVPlayerNapi::~AVPlayerNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " dtor", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " dtor", uniqueId_);
 }
 
 napi_value AVPlayerNapi::Init(napi_env env, napi_value exports)
@@ -280,7 +280,7 @@ napi_value AVPlayerNapi::Constructor(napi_env env, napi_callback_info info)
         return result;
     }
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Constructor success", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " Constructor success", jsPlayer->uniqueId_);
     return jsThis;
 }
 
@@ -294,9 +294,9 @@ void AVPlayerNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
         std::thread([jsPlayer]() -> void {
             auto task = jsPlayer->ReleaseTask();
             if (task != nullptr) {
-                MEDIA_LOGI("0x%{public}06" PRIXPTR " Destructor wait >>", FAKE_POINTER(jsPlayer));
+                MEDIA_LOGI("%{public}" PRIu64 " Destructor wait >>", jsPlayer->uniqueId_);
                 task->GetResult(); // sync release
-                MEDIA_LOGI("0x%{public}06" PRIXPTR " Destructor wait <<", FAKE_POINTER(jsPlayer));
+                MEDIA_LOGI("%{public}" PRIu64 " Destructor wait <<", jsPlayer->uniqueId_);
             }
             jsPlayer->WaitTaskQueStop();
             delete jsPlayer;
@@ -365,14 +365,14 @@ napi_value AVPlayerNapi::JsCreateAVPlayer(napi_env env, napi_callback_info info)
     } else {
         asyncContext.release();
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsCreateAVPlayer Out", FAKE_POINTER(jsThis));
+    MEDIA_LOGI("JsCreateAVPlayer Out");
     return result;
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::PrepareTask()
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Prepare Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Prepare Task In", uniqueId_);
         std::unique_lock<std::mutex> lock(taskMutex_);
         auto state = GetCurrentState();
         if (state == AVPlayerState::STATE_INITIALIZED ||
@@ -399,7 +399,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::PrepareTask()
                     ". Prepare operation only supports stopped/initialized.");
         }
 
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Prepare Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Prepare Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
 
@@ -436,9 +436,9 @@ napi_value AVPlayerNapi::JsPrepare(napi_env env, napi_callback_info info)
             "In list playback mode, StreamUsage only supports STREAM_USAGE_MUSIC, STREAM_USAGE_MOVIE,"
             "STREAM_USAGE_GAME, or STREAM_USAGE_AUDIOBOOK.");
     } else {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsPrepare EnqueueTask In", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsPrepare EnqueueTask In", jsPlayer->uniqueId_);
         promiseCtx->asyncTask = jsPlayer->PrepareTask();
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsPrepare EnqueueTask out", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsPrepare EnqueueTask out", jsPlayer->uniqueId_);
     }
 
     napi_value resource = nullptr;
@@ -454,14 +454,14 @@ napi_value AVPlayerNapi::JsPrepare(napi_env env, napi_callback_info info)
         MediaAsyncContext::CompleteCallback, static_cast<void *>(promiseCtx.get()), &promiseCtx->work));
     napi_queue_async_work_with_qos(env, promiseCtx->work, napi_qos_user_initiated);
     promiseCtx.release();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsPrepare Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsPrepare Out", jsPlayer->uniqueId_);
     return result;
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::PlayTask()
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Play Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Play Task In", uniqueId_);
         std::unique_lock<std::mutex> lock(taskMutex_);
         auto state = GetCurrentState();
         if (state == AVPlayerState::STATE_PREPARED ||
@@ -492,7 +492,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::PlayTask()
                     ". Play operation only supports prepared/paused/completed.");
         }
 
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Play Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Play Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task);
@@ -526,9 +526,9 @@ napi_value AVPlayerNapi::JsPlay(napi_env env, napi_callback_info info)
         promiseCtx->SignError(MSERR_EXT_API9_UNSUPPORT_CAPABILITY,
             "In live mode, replay not be allowed.");
     } else {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsPlay EnqueueTask In", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsPlay EnqueueTask In", jsPlayer->uniqueId_);
         promiseCtx->asyncTask = jsPlayer->PlayTask();
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsPlay EnqueueTask Out", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsPlay EnqueueTask Out", jsPlayer->uniqueId_);
     }
 #ifdef SUPPORT_JSSTACK
     HiviewDFX::ReportXPowerJsStackSysEvent(env, "STREAM_CHANGE", "SRC=Media");
@@ -546,14 +546,14 @@ napi_value AVPlayerNapi::JsPlay(napi_env env, napi_callback_info info)
         MediaAsyncContext::CompleteCallback, static_cast<void *>(promiseCtx.get()), &promiseCtx->work));
     napi_queue_async_work_with_qos(env, promiseCtx->work, napi_qos_user_initiated);
     promiseCtx.release();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsPlay Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsPlay Out", jsPlayer->uniqueId_);
     return result;
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::PauseTask()
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Pause Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Pause Task In", uniqueId_);
         std::unique_lock<std::mutex> lock(taskMutex_);
         auto state = GetCurrentState();
         if (state == AVPlayerState::STATE_PLAYING) {
@@ -572,7 +572,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::PauseTask()
                     ". Pause operation only supports playing.");
         }
 
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Pause Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Pause Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task);
@@ -601,9 +601,9 @@ napi_value AVPlayerNapi::JsPause(napi_env env, napi_callback_info info)
             "The current state is " + state +
                 ". Pause operation only supports playing.");
     } else {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsPause EnqueueTask In", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsPause EnqueueTask In", jsPlayer->uniqueId_);
         promiseCtx->asyncTask = jsPlayer->PauseTask();
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsPause EnqueueTask Out", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsPause EnqueueTask Out", jsPlayer->uniqueId_);
     }
 
     napi_value resource = nullptr;
@@ -619,14 +619,14 @@ napi_value AVPlayerNapi::JsPause(napi_env env, napi_callback_info info)
         MediaAsyncContext::CompleteCallback, static_cast<void *>(promiseCtx.get()), &promiseCtx->work));
     napi_queue_async_work_with_qos(env, promiseCtx->work, napi_qos_user_initiated);
     promiseCtx.release();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsPause Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsPause Out", jsPlayer->uniqueId_);
     return result;
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::StopTask()
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Stop Task In", uniqueId_);
         std::unique_lock<std::mutex> lock(taskMutex_);
         if (IsControllable()) {
             int32_t ret = player_->Stop();
@@ -644,7 +644,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::StopTask()
                     ". Stop operation only supports prepared/playing/paused/completed.");
         }
 
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Stop Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Stop Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task);
@@ -675,9 +675,9 @@ napi_value AVPlayerNapi::JsStop(napi_env env, napi_callback_info info)
             "The current state is " + state +
                 ". Stop operation only supports prepared/playing/paused/completed.");
     } else {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsStop EnqueueTask In", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsStop EnqueueTask In", jsPlayer->uniqueId_);
         promiseCtx->asyncTask = jsPlayer->StopTask();
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsStop EnqueueTask Out", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsStop EnqueueTask Out", jsPlayer->uniqueId_);
     }
 
     napi_value resource = nullptr;
@@ -693,14 +693,14 @@ napi_value AVPlayerNapi::JsStop(napi_env env, napi_callback_info info)
         MediaAsyncContext::CompleteCallback, static_cast<void *>(promiseCtx.get()), &promiseCtx->work));
     napi_queue_async_work_with_qos(env, promiseCtx->work, napi_qos_user_initiated);
     promiseCtx.release();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsStop Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsStop Out", jsPlayer->uniqueId_);
     return result;
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::ResetTask()
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Reset Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Reset Task In", uniqueId_);
         PauseListenCurrentResource(); // Pause event listening for the current resource
         ResetUserParameters();
         {
@@ -721,7 +721,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::ResetTask()
                 stateChangeCond_.wait(lock, [this]() { return stopWait_.load() || avplayerExit_; });
             }
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Reset Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Reset Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task, true); // CancelNotExecutedTask
@@ -748,9 +748,9 @@ napi_value AVPlayerNapi::JsReset(napi_env env, napi_callback_info info)
         promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
             "current state is released, unsupport reset operation");
     } else {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsReset EnqueueTask In", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsReset EnqueueTask In", jsPlayer->uniqueId_);
         promiseCtx->asyncTask = jsPlayer->ResetTask();
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsReset EnqueueTask Out", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsReset EnqueueTask Out", jsPlayer->uniqueId_);
         if (jsPlayer->dataSrcCb_ != nullptr) {
             jsPlayer->dataSrcCb_->ClearCallbackReference();
             jsPlayer->dataSrcCb_ = nullptr;
@@ -774,21 +774,21 @@ napi_value AVPlayerNapi::JsReset(napi_env env, napi_callback_info info)
         MediaAsyncContext::CompleteCallback, static_cast<void *>(promiseCtx.get()), &promiseCtx->work));
     napi_queue_async_work_with_qos(env, promiseCtx->work, napi_qos_user_initiated);
     promiseCtx.release();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsReset Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsReset Out", jsPlayer->uniqueId_);
     return result;
 }
 
 void AVPlayerNapi::WaitTaskQueStop()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " WaitTaskQueStop In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " WaitTaskQueStop In", uniqueId_);
     std::unique_lock<std::mutex> lock(mutex_);
     stopTaskQueCond_.wait(lock, [this]() { return taskQueStoped_; });
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " WaitTaskQueStop Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " WaitTaskQueStop Out", uniqueId_);
 }
 
 void AVPlayerNapi::StopTaskQue()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " StopTaskQue In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " StopTaskQue In", uniqueId_);
     {
         std::unique_lock<std::mutex> lock(taskMutex_);
         avplayerExit_ = true;
@@ -798,7 +798,7 @@ void AVPlayerNapi::StopTaskQue()
     std::unique_lock<std::mutex> lock(mutex_);
     taskQueStoped_ = true;
     stopTaskQueCond_.notify_all();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " StopTaskQue Out", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " StopTaskQue Out", uniqueId_);
 }
 
 std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::ReleaseTask()
@@ -806,7 +806,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::ReleaseTask()
     std::shared_ptr<TaskHandler<TaskRet>> task = nullptr;
     if (!isReleased_.load()) {
         task = std::make_shared<TaskHandler<TaskRet>>([this]() {
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " Release Task In", FAKE_POINTER(this));
+            MEDIA_LOGI("%{public}" PRIu64 " Release Task In", uniqueId_);
             PauseListenCurrentResource(); // Pause event listening for the current resource
             ResetUserParameters();
 
@@ -821,7 +821,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::ReleaseTask()
             if (playerCb_ != nullptr) {
                 playerCb_->Release();
             }
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " Release Task Out", FAKE_POINTER(this));
+            MEDIA_LOGI("%{public}" PRIu64 " Release Task Out", uniqueId_);
             std::thread([this] () -> void { this->StopTaskQue(); }).detach();
             return TaskRet(MSERR_EXT_API9_OK, "Success");
         });
@@ -829,7 +829,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::ReleaseTask()
         isReleased_.store(true);
         (void)taskQue_->EnqueueTask(task, true); // CancelNotExecutedTask
         if (taskQue_->IsTaskExecuting()) {
-            MEDIA_LOGW("0x%{public}06" PRIXPTR " Cancel Executing Task, ReleaseTask Report Error", FAKE_POINTER(this));
+            MEDIA_LOGW("%{public}" PRIu64 " Cancel Executing Task, ReleaseTask Report Error", uniqueId_);
             NotifyState(PlayerStates::PLAYER_STATE_ERROR);
         }
     }
@@ -851,9 +851,9 @@ napi_value AVPlayerNapi::JsRelease(napi_env env, napi_callback_info info)
     jsPlayer->isReadyReleased_.store(true);
     promiseCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
     promiseCtx->deferred = CommonNapi::CreatePromise(env, promiseCtx->callbackRef, result);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsRelease EnqueueTask In", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsRelease EnqueueTask In", jsPlayer->uniqueId_);
     promiseCtx->asyncTask = jsPlayer->ReleaseTask();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsRelease EnqueueTask Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsRelease EnqueueTask Out", jsPlayer->uniqueId_);
     if (jsPlayer->dataSrcCb_ != nullptr) {
         jsPlayer->dataSrcCb_->ClearCallbackReference();
         jsPlayer->dataSrcCb_ = nullptr;
@@ -874,7 +874,7 @@ napi_value AVPlayerNapi::JsRelease(napi_env env, napi_callback_info info)
         MediaAsyncContext::CompleteCallback, static_cast<void *>(promiseCtx.get()), &promiseCtx->work));
     napi_queue_async_work_with_qos(env, promiseCtx->work, napi_qos_user_initiated);
     promiseCtx.release();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsRelease Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsRelease Out", jsPlayer->uniqueId_);
     return result;
 }
 
@@ -1020,7 +1020,7 @@ napi_value AVPlayerNapi::JsSetPlaybackRange(napi_env env, napi_callback_info inf
         promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "in list mode, unsupport setPlaybackRange operation");
     } else {
         promiseCtx->asyncTask = jsPlayer->EqueueSetPlayRangeTask(startTimeMs, endTimeMs, mode);
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlaybackRange EnqueueTask Out", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsSetPlaybackRange EnqueueTask Out", jsPlayer->uniqueId_);
     }
 
     napi_value resource = nullptr;
@@ -1036,7 +1036,7 @@ napi_value AVPlayerNapi::JsSetPlaybackRange(napi_env env, napi_callback_info inf
         MediaAsyncContext::CompleteCallback, static_cast<void *>(promiseCtx.get()), &promiseCtx->work));
     napi_queue_async_work_with_qos(env, promiseCtx->work, napi_qos_user_initiated);
     promiseCtx.release();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlaybackRange Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSetPlaybackRange Out", jsPlayer->uniqueId_);
     return result;
 }
 
@@ -1044,7 +1044,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::EqueueSetPlayRangeTask(int32
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this, start, end, mode]() {
         std::unique_lock<std::mutex> lock(taskMutex_);
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlaybackRange Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " JsSetPlaybackRange Task In", uniqueId_);
         if (player_ != nullptr) {
             auto ret = player_->SetPlayRangeWithMode(start, end, TransferSeekMode(mode));
             if (ret != MSERR_OK) {
@@ -1052,7 +1052,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::EqueueSetPlayRangeTask(int32
                 return TaskRet(errCode, "failed to setPlaybackRange");
             }
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetPlaybackRange Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " JsSetPlaybackRange Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task);
@@ -1118,15 +1118,15 @@ napi_value AVPlayerNapi::JsSetSpeed(napi_env env, napi_callback_info info)
     }
 
     auto task = std::make_shared<TaskHandler<void>>([jsPlayer, mode]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Speed Task In", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " Speed Task In", jsPlayer->uniqueId_);
         if (jsPlayer->player_ != nullptr) {
             (void)jsPlayer->player_->SetPlaybackSpeed(static_cast<PlaybackRateMode>(mode));
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Speed Task Out", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " Speed Task Out", jsPlayer->uniqueId_);
     });
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetSpeed EnqueueTask In", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSetSpeed EnqueueTask In", jsPlayer->uniqueId_);
     (void)jsPlayer->taskQue_->EnqueueTask(task);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetSpeed Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSetSpeed Out", jsPlayer->uniqueId_);
     return result;
 }
 
@@ -1175,7 +1175,7 @@ napi_value AVPlayerNapi::JsSetPlaybackRate(napi_env env, napi_callback_info info
             (void)jsPlayer->player_->SetPlaybackRate(static_cast<float>(rate));
         }
     });
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " JsSetRate EnqueueTask In", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGD("%{public}" PRIu64 " JsSetRate EnqueueTask In", jsPlayer->uniqueId_);
 
     {
         std::lock_guard<std::mutex> lock(jsPlayer->syncMutex_);
@@ -1183,7 +1183,7 @@ napi_value AVPlayerNapi::JsSetPlaybackRate(napi_env env, napi_callback_info info
             (void)jsPlayer->taskQue_->EnqueueTask(task);
         }
     }
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " JsSetRate Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGD("%{public}" PRIu64 " JsSetRate Out", jsPlayer->uniqueId_);
     return result;
 }
 
@@ -1358,15 +1358,15 @@ napi_value AVPlayerNapi::JsSelectBitrate(napi_env env, napi_callback_info info)
     }
 
     auto task = std::make_shared<TaskHandler<void>>([jsPlayer, bitrate]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSelectBitrate Task In", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsSelectBitrate Task In", jsPlayer->uniqueId_);
         if (jsPlayer->player_ != nullptr) {
             (void)jsPlayer->player_->SelectBitRate(static_cast<uint32_t>(bitrate));
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSelectBitrate Task Out", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsSelectBitrate Task Out", jsPlayer->uniqueId_);
     });
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSelectBitrate EnqueueTask In", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSelectBitrate EnqueueTask In", jsPlayer->uniqueId_);
     (void)jsPlayer->taskQue_->EnqueueTask(task);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSelectBitrate Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSelectBitrate Out", jsPlayer->uniqueId_);
     return result;
 }
 
@@ -1519,7 +1519,7 @@ void AVPlayerNapi::EnqueueNetworkTask(const std::string url)
             }
             stopWait_ = false;
             stateChangeCond_.wait(lock, [this]() { return stopWait_.load() || avplayerExit_; });
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " Set source network out", FAKE_POINTER(this));
+            MEDIA_LOGI("%{public}" PRIu64 " Set source network out", uniqueId_);
         }
     });
     (void)taskQue_->EnqueueTask(task);
@@ -1589,7 +1589,7 @@ napi_value AVPlayerNapi::JsSetUrl(napi_env env, napi_callback_info info)
     MEDIA_LOGD("JsSetUrl url: %{private}s", jsPlayer->url_.c_str());
     jsPlayer->SetSource(jsPlayer->url_);
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetUrl Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSetUrl Out", jsPlayer->uniqueId_);
     return result;
 }
 
@@ -1634,7 +1634,7 @@ napi_value AVPlayerNapi::JsSetStartFrameRateOptEnabled(napi_env env, napi_callba
         }
     });
     (void)jsPlayer->taskQue_->EnqueueTask(task);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " SetStartFrameRateOptEnabled Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " SetStartFrameRateOptEnabled Out", jsPlayer->uniqueId_);
     return result;
 }
 
@@ -2092,9 +2092,9 @@ napi_value AVPlayerNapi::JsGetTrackSelectionFilter(napi_env env, napi_callback_i
 
     auto jsPlayer = promiseCtx->napi;
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstance");
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " JsGetTrackSelectionFilter EnqueueTask In", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGD("%{public}" PRIu64 " JsGetTrackSelectionFilter EnqueueTask In", jsPlayer->uniqueId_);
     promiseCtx->asyncTask = jsPlayer->GetTrackSelectionFilterTask(promiseCtx);
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " JsGetTrackSelectionFilter EnqueueTask Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGD("%{public}" PRIu64 " JsGetTrackSelectionFilter EnqueueTask Out", jsPlayer->uniqueId_);
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "JsGetTrackSelectionFilter", NAPI_AUTO_LENGTH, &resource);
@@ -2127,12 +2127,12 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::GetTrackSelectionFilterTask(
                                                                             &promiseCtx)
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this, &trackFilter = promiseCtx->trackFilter_]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " GetTrackSelectionFilterTask Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " GetTrackSelectionFilterTask Task In", uniqueId_);
         std::unique_lock<std::mutex> lock(taskMutex_);
         auto state = GetCurrentState();
         if (state != AVPlayerState::STATE_RELEASED) {
             (void)player_->GetTrackSelectionFilter(trackFilter);
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " GetTrackSelectionFilterTask Task Out", FAKE_POINTER(this));
+            MEDIA_LOGI("%{public}" PRIu64 " GetTrackSelectionFilterTask Task Out", uniqueId_);
             return TaskRet(MSERR_EXT_API9_OK, "Success");
         } else {
             return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
@@ -2829,7 +2829,7 @@ void AVPlayerNapi::SetSurface(const std::string &surfaceStr)
     }
 
     auto task = std::make_shared<TaskHandler<void>>([this, surface]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " SetSurface Task", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " SetSurface Task", uniqueId_);
         if (player_ != nullptr) {
             (void)player_->SetVideoSurface(surface);
         }
@@ -2891,7 +2891,7 @@ napi_value AVPlayerNapi::JsSetSurfaceID(napi_env env, napi_callback_info info)
     // get url from js
     jsPlayer->surface_ = CommonNapi::GetStringArgument(env, args[0]);
     jsPlayer->SetSurface(jsPlayer->surface_);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetSurfaceID Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSetSurfaceID Out", jsPlayer->uniqueId_);
     return result;
 }
 
@@ -2956,7 +2956,7 @@ napi_value AVPlayerNapi::JsSetLoop(napi_env env, napi_callback_info info)
         }
     });
     (void)jsPlayer->taskQue_->EnqueueTask(task);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetLoop Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSetLoop Out", jsPlayer->uniqueId_);
     return result;
 }
 
@@ -3684,15 +3684,15 @@ void AVPlayerNapi::SeekEnqueueTask(AVPlayerNapi *jsPlayer, int64_t time, int32_t
     auto task = std::make_shared<TaskHandler<void>>([jsPlayer, time, mode]() {
         DoSeek(jsPlayer, time, mode);
     });
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSeek EnqueueTask In", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSeek EnqueueTask In", jsPlayer->uniqueId_);
     (void)jsPlayer->taskQue_->EnqueueTask(task);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSeek Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSeek Out", jsPlayer->uniqueId_);
 }
 
 void AVPlayerNapi::SeekToDefaultPositionEnqueueTask(AVPlayerNapi *jsPlayer)
 {
     auto task = std::make_shared<TaskHandler<void>>([jsPlayer]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSeekToDefaultPosition Task In", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsSeekToDefaultPosition Task In", jsPlayer->uniqueId_);
         CHECK_AND_RETURN_LOG(jsPlayer->player_ != nullptr, "player is nullptr");
         std::vector<Plugins::SeekRange> ranges;
         int64_t time = 0;
@@ -3705,16 +3705,16 @@ void AVPlayerNapi::SeekToDefaultPositionEnqueueTask(AVPlayerNapi *jsPlayer)
         }
         (void)jsPlayer->player_->Seek(time, jsPlayer->TransferSeekMode(SEEK_PREVIOUS_SYNC));
         (void)jsPlayer->player_->SeekToDefaultPosition();
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSeekToDefaultPosition Task Out", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsSeekToDefaultPosition Task Out", jsPlayer->uniqueId_);
     });
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSeekToDefaultPosition EnqueueTask In", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSeekToDefaultPosition EnqueueTask In", jsPlayer->uniqueId_);
     (void)jsPlayer->taskQue_->EnqueueTask(task);
-     MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSeekToDefaultPosition EnqueueTask Out", FAKE_POINTER(jsPlayer));
+     MEDIA_LOGI("%{public}" PRIu64 " JsSeekToDefaultPosition EnqueueTask Out", jsPlayer->uniqueId_);
 }
 
 void AVPlayerNapi::DoSeek(AVPlayerNapi *jsPlayer, int64_t time, int32_t mode)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSeek Task In", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSeek Task In", jsPlayer->uniqueId_);
     bool isInSeekableRange = false;
     if (jsPlayer->IsLiveSource()) {
         CHECK_AND_RETURN_LOG(jsPlayer->player_ != nullptr, "player is nullptr");
@@ -3736,7 +3736,7 @@ void AVPlayerNapi::DoSeek(AVPlayerNapi *jsPlayer, int64_t time, int32_t mode)
 
     if (jsPlayer->player_ != nullptr && (!jsPlayer->IsLiveSource() || isInSeekableRange)) {
         (void)jsPlayer->player_->Seek(time, jsPlayer->TransferSeekMode(mode));
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSeek Task Out", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsSeek Task Out", jsPlayer->uniqueId_);
     }
 }
 
@@ -3894,8 +3894,8 @@ napi_value AVPlayerNapi::JsGetCurrentTime(napi_env env, napi_callback_info info)
     (void)napi_create_int32(env, currentTime, &value);
     std::string curState = jsPlayer->GetCurrentState();
     if (currentTime != -1) {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsGetCurrenTime Out, state %{public}s, time %{public}d",
-            FAKE_POINTER(jsPlayer), curState.c_str(), currentTime);
+        MEDIA_LOGI("%{public}" PRIu64 " JsGetCurrenTime Out, state %{public}s, time %{public}d",
+            jsPlayer->uniqueId_, curState.c_str(), currentTime);
     }
     return value;
 }
@@ -3923,8 +3923,8 @@ napi_value AVPlayerNapi::JsGetPlaybackPosition(napi_env env, napi_callback_info 
     int32_t playbackPosition = 0;
     (void)jsPlayer->player_->GetPlaybackPosition(playbackPosition);
     if (playbackPosition != 0) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " JsGetPlaybackPosition Out, state %{public}s, time: %{public}d",
-            FAKE_POINTER(jsPlayer), curState.c_str(), playbackPosition);
+        MEDIA_LOGD("%{public}" PRIu64 " JsGetPlaybackPosition Out, state %{public}s, time: %{public}d",
+            jsPlayer->uniqueId_, curState.c_str(), playbackPosition);
     }
 
     napi_value value = nullptr;
@@ -3958,8 +3958,8 @@ napi_value AVPlayerNapi::JsGetCurrentPresentationTimestamp(napi_env env, napi_ca
     int64_t currentPresentation = 0;
     (void)jsPlayer->player_->GetCurrentPresentationTimestamp(currentPresentation);
     if (currentPresentation != 0) {
-        MEDIA_LOGD("0x%{public}06" PRIXPTR " JsGetCurrentPresentationTimestamp Out, time: (%{public}" PRIu64 ")",
-            FAKE_POINTER(jsPlayer), currentPresentation);
+        MEDIA_LOGD("%{public}" PRIu64 " JsGetCurrentPresentationTimestamp Out, time: (%{public}" PRIu64 ")",
+            jsPlayer->uniqueId_, currentPresentation);
     }
 
     napi_value value = nullptr;
@@ -4150,8 +4150,8 @@ napi_value AVPlayerNapi::JsGetState(napi_env env, napi_callback_info info)
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstance");
 
     std::string curState = jsPlayer->GetCurrentState();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsGetState curState: %{public}s ",
-        FAKE_POINTER(jsPlayer), curState.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " JsGetState curState: %{public}s ",
+        jsPlayer->uniqueId_, curState.c_str());
     napi_value value = nullptr;
     (void)napi_create_string_utf8(env, curState.c_str(), NAPI_AUTO_LENGTH, &value);
     MEDIA_LOGD("JsGetState Out");
@@ -4214,9 +4214,9 @@ napi_value AVPlayerNapi::JsGetTrackDescription(napi_env env, napi_callback_info 
     
     auto jsPlayer = promiseCtx->napi;
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstance");
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " JsGetTrackDescription EnqueueTask In", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGD("%{public}" PRIu64 " JsGetTrackDescription EnqueueTask In", jsPlayer->uniqueId_);
     promiseCtx->asyncTask = jsPlayer->GetTrackDescriptionTask(promiseCtx);
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " JsGetTrackDescription EnqueueTask Out", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGD("%{public}" PRIu64 " JsGetTrackDescription EnqueueTask Out", jsPlayer->uniqueId_);
 
     // async work
     napi_value resource = nullptr;
@@ -4250,7 +4250,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::GetTrackDescriptionTask(cons
                                                                             &promiseCtx)
 {
     auto task = std::make_shared<TaskHandler<TaskRet>>([this, &trackInfo = promiseCtx->trackInfoVec_]() {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " GetTrackDescription Task In", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " GetTrackDescription Task In", uniqueId_);
         std::unique_lock<std::mutex> lock(taskMutex_);
         trackInfo.clear();
         if (IsControllable()) {
@@ -4261,7 +4261,7 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::GetTrackDescriptionTask(cons
             return TaskRet(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
                            "current state unsupport get track description");
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " GetTrackDescription Task Out", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " GetTrackDescription Task Out", uniqueId_);
         return TaskRet(MSERR_EXT_API9_OK, "Success");
     });
     (void)taskQue_->EnqueueTask(task);
@@ -4394,15 +4394,15 @@ napi_value AVPlayerNapi::JsSelectTrack(napi_env env, napi_callback_info info)
         }
 
         auto task = std::make_shared<TaskHandler<void>>([jsPlayer, index = jsPlayer->index_, mode = jsPlayer->mode_]() {
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSelectTrack Task In", FAKE_POINTER(jsPlayer));
+            MEDIA_LOGI("%{public}" PRIu64 " JsSelectTrack Task In", jsPlayer->uniqueId_);
             if (jsPlayer->player_ != nullptr) {
                 (void)jsPlayer->player_->SelectTrack(index, jsPlayer->TransferSwitchMode(mode));
             }
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSelectTrack Task Out", FAKE_POINTER(jsPlayer));
+            MEDIA_LOGI("%{public}" PRIu64 " JsSelectTrack Task Out", jsPlayer->uniqueId_);
         });
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSelectTrack EnqueueTask In", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsSelectTrack EnqueueTask In", jsPlayer->uniqueId_);
         (void)jsPlayer->taskQue_->EnqueueTask(task);
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSelectTrack Out", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsSelectTrack Out", jsPlayer->uniqueId_);
     },
     MediaAsyncContext::CompleteCallback, static_cast<void *>(promiseCtx.get()), &promiseCtx->work));
     napi_queue_async_work_with_qos(env, promiseCtx->work, napi_qos_user_initiated);
@@ -4642,8 +4642,8 @@ napi_value AVPlayerNapi::JsSetOnCallback(napi_env env, napi_callback_info info)
     }
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, ref);
         jsPlayer->SaveCallbackReference(callbackName, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetOnCallback callbackName: %{public}s success",
-        FAKE_POINTER(jsPlayer), callbackName.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " JsSetOnCallback callbackName: %{public}s success",
+        jsPlayer->uniqueId_, callbackName.c_str());
     return result;
 }
 
@@ -4678,8 +4678,8 @@ napi_value AVPlayerNapi::JsSetOnMetricsEventCallback(napi_env env, napi_callback
 
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, ref);
         jsPlayer->SaveCallbackReference(callbackName, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetOnMetricsEventCallback callbackName: %{public}s success",
-        FAKE_POINTER(jsPlayer), callbackName.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " JsSetOnMetricsEventCallback callbackName: %{public}s success",
+        jsPlayer->uniqueId_, callbackName.c_str());
     return result;
 }
 
@@ -4714,8 +4714,8 @@ napi_value AVPlayerNapi::JsSetOnPlaybackContentChangedCallback(napi_env env, nap
 
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, ref);
         jsPlayer->SaveCallbackReference(callbackName, autoRef);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetOnPlaybackContentChangedCallback callbackName: %{public}s success",
-        FAKE_POINTER(jsPlayer), callbackName.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " JsSetOnPlaybackContentChangedCallback callbackName: %{public}s success",
+        jsPlayer->uniqueId_, callbackName.c_str());
     return result;
 }
 
@@ -4753,7 +4753,7 @@ napi_value AVPlayerNapi::JsOnTimedMetaData(napi_env env, napi_callback_info info
     std::shared_ptr<AutoRef> autoRef = std::make_shared<AutoRef>(env, ref);
     jsPlayer->SaveCallbackReference(callbackName, autoRef);
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsOnTimedMetaData registered successfully", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsOnTimedMetaData registered successfully", jsPlayer->uniqueId_);
     return result;
 }
 
@@ -4775,8 +4775,8 @@ napi_value AVPlayerNapi::JsOffTimedMetaData(napi_env env, napi_callback_info inf
 
     std::string callbackName = AVPlayerEvent::EVENT_TIMED_META_DATA;
     jsPlayer->ClearCallbackReference(callbackName);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsOffTimedMetaData callbackName: %{public}s success",
-        FAKE_POINTER(jsPlayer), callbackName.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " JsOffTimedMetaData callbackName: %{public}s success",
+        jsPlayer->uniqueId_, callbackName.c_str());
     return result;
 }
 
@@ -4825,10 +4825,10 @@ napi_value AVPlayerNapi::JsClearOnMetricsEventCallback(napi_env env, napi_callba
 
     std::string callbackName = AVPlayerEvent::EVENT_METRICS;
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " set callbackName: %{public}s", FAKE_POINTER(jsPlayer), callbackName.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " set callbackName: %{public}s", jsPlayer->uniqueId_, callbackName.c_str());
     jsPlayer->HandleListenerStateChange(callbackName, false);
     jsPlayer->ClearCallbackReference(callbackName);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsClearOnCallback success", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsClearOnCallback success", jsPlayer->uniqueId_);
     return result;
 }
 
@@ -4855,10 +4855,10 @@ napi_value AVPlayerNapi::JsClearOnPlaybackContentChangedCallback(napi_env env, n
 
     std::string callbackName = AVPlayerEvent::EVENT_PLAYBACK_CONTENT_CHANGE;
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " set callbackName: %{public}s", FAKE_POINTER(jsPlayer), callbackName.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " set callbackName: %{public}s", jsPlayer->uniqueId_, callbackName.c_str());
     jsPlayer->HandleListenerStateChange(callbackName, false);
     jsPlayer->ClearCallbackReference(callbackName);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsClearOnCallback success", FAKE_POINTER(jsPlayer));
+    MEDIA_LOGI("%{public}" PRIu64 " JsClearOnCallback success", jsPlayer->uniqueId_);
     return result;
 }
 
@@ -4891,11 +4891,11 @@ napi_value AVPlayerNapi::JsClearOnCallback(napi_env env, napi_callback_info info
 
     std::string callbackName = CommonNapi::GetStringArgument(env, args[0]);
     jsPlayer->hasSetStateChangeCb_ &= (callbackName != "stateChange");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " set callbackName: %{public}s", FAKE_POINTER(jsPlayer), callbackName.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " set callbackName: %{public}s", jsPlayer->uniqueId_, callbackName.c_str());
     if (callbackName != "seiMessageReceived") {
         jsPlayer->HandleListenerStateChange(callbackName, false);
         jsPlayer->ClearCallbackReference(callbackName);
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsClearOnCallback success", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsClearOnCallback success", jsPlayer->uniqueId_);
         return result;
     }
     
@@ -4903,7 +4903,7 @@ napi_value AVPlayerNapi::JsClearOnCallback(napi_env env, napi_callback_info info
     if (napi_typeof(env, args[1], &valueType1) != napi_ok || valueType1 != napi_object) {
         jsPlayer->SeiMessageCallbackOff(jsPlayer, callbackName, {});
         jsPlayer->ClearCallbackReference(callbackName);
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " JsClearOnCallback success", FAKE_POINTER(jsPlayer));
+        MEDIA_LOGI("%{public}" PRIu64 " JsClearOnCallback success", jsPlayer->uniqueId_);
         return result;
     }
     std::vector<int32_t> payloadTypes = {};
@@ -4962,7 +4962,7 @@ void AVPlayerNapi::NotifyState(PlayerStates state)
     std::lock_guard<std::mutex> lock(taskMutex_);
     if (state_ != state) {
         state_ = state;
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " notify %{public}s", FAKE_POINTER(this), GetCurrentState().c_str());
+        MEDIA_LOGI("%{public}" PRIu64 " notify %{public}s", uniqueId_, GetCurrentState().c_str());
         stopWait_ = true;
         stateChangeCond_.notify_all();
     }

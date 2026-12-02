@@ -19,6 +19,7 @@
 #include <string>
 #include "nocopyable.h"
 #include "buffer/avsharedmemorybase.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -86,6 +87,7 @@ public:
 protected:
     AVDataSrcMemory(int32_t fd, int32_t size, uint32_t flags, const std::string &name);
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     uint32_t offset_;
 };
 } // namespace Media

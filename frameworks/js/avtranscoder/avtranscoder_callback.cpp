@@ -26,12 +26,12 @@ namespace OHOS {
 namespace Media {
 AVTransCoderCallback::AVTransCoderCallback(napi_env env) : env_(env)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances create", uniqueId_);
 }
 
 AVTransCoderCallback::~AVTransCoderCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances destroy", uniqueId_);
 }
 
 void AVTransCoderCallback::SaveCallbackReference(const std::string &name, std::weak_ptr<AutoRef> ref)

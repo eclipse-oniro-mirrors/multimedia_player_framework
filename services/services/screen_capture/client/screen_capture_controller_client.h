@@ -18,6 +18,7 @@
 
 #include "i_screen_capture_controller.h"
 #include "i_standard_screen_capture_controller.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -34,6 +35,7 @@ public:
     int32_t GetAVScreenCaptureConfigurableParameters(int32_t sessionId, std::string &resultStr) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     sptr<IStandardScreenCaptureController> screenCaptureControllerProxy_ = nullptr;
     std::mutex mutex_;
 };

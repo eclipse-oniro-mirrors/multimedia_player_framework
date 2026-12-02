@@ -19,7 +19,7 @@
 #include "transcoder.h"
 #include "av_common.h"
 #include "media_errors.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 #include "cj_avtranscoder.h"
 #include <shared_mutex>
 #include <mutex>
@@ -45,6 +45,7 @@ protected:
     void OnInfo(int32_t type, int32_t extra) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::mutex mutex_;
     CjAVTransCoderState currentState_ = CjAVTransCoderState::STATE_IDLE;
     std::function<void(int32_t)> onprogressfunc;

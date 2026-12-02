@@ -25,13 +25,13 @@ namespace OHOS {
 namespace Media {
 int32_t MonitorServerObject::RegisterMonitor(int32_t pid)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Pid %{public}d RegisterMonitor", FAKE_POINTER(this), pid);
+    MEDIA_LOGI("%{public}" PRIu64 " Pid %{public}d RegisterMonitor", uniqueId_, pid);
     return MonitorServer::GetInstance().RegisterObj(pid, wptr(this));
 }
 
 int32_t MonitorServerObject::CancellationMonitor(int32_t pid)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Pid %{public}d CancellationMonitor", FAKE_POINTER(this), pid);
+    MEDIA_LOGI("%{public}" PRIu64 " Pid %{public}d CancellationMonitor", uniqueId_, pid);
     return MonitorServer::GetInstance().CancellationObj(pid, wptr(this));
 }
 

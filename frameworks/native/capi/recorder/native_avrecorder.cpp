@@ -21,6 +21,7 @@
 #include <unordered_map>
 
 #include "media_log.h"
+#include "media_unique_id.h"
 #include "string_ex.h"
 #include "av_common.h"
 #include "meta/meta.h"
@@ -82,6 +83,7 @@ struct RecorderObject : public OH_AVRecorder {
         info = nullptr;
     }
 
+    uint64_t uniqueId = AllocateUniqueId();
     const std::shared_ptr<Recorder> recorder_ = nullptr;
     std::shared_ptr<NativeRecorderCallback> callback_ = nullptr;
     std::mutex callbackMutex_;
@@ -567,7 +569,7 @@ OH_AVRecorder *OH_AVRecorder_Create(void)
         g_recorderObjs[recorderObj.get()] = recorderObj;
     }
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVRecorder_Create", FAKE_POINTER(recorderObj.get()));
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVRecorder_Create", recorderObj->uniqueId);
 
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_Create out.");
     return recorderObj.get();
@@ -970,7 +972,7 @@ OH_AVErrCode OH_AVRecorder_Release(OH_AVRecorder *recorder)
         std::lock_guard<std::mutex> lock(g_recorderObjMutex);
         g_recorderObjs.erase(recorder);
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVRecorder_Release", FAKE_POINTER(recorderObj.get()));
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVRecorder_Release", recorderObj->uniqueId);
 
     std::shared_ptr<NativeRecorderCallback> callback;
     {

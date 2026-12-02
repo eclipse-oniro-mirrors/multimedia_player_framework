@@ -48,12 +48,12 @@ const std::string CLASS_NAME = "AVImageGenerator";
 
 AVImageGeneratorNapi::AVImageGeneratorNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 AVImageGeneratorNapi::~AVImageGeneratorNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 napi_value AVImageGeneratorNapi::Init(napi_env env, napi_value exports)
@@ -133,10 +133,10 @@ napi_value AVImageGeneratorNapi::Constructor(napi_env env, napi_callback_info in
 
 void AVImageGeneratorNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Destructor", FAKE_POINTER(nativeObject));
     (void)finalize;
-    CHECK_AND_RETURN(nativeObject != nullptr);
     AVImageGeneratorNapi *napi = reinterpret_cast<AVImageGeneratorNapi *>(nativeObject);
+    MEDIA_LOGI("%{public}" PRIu64 " Destructor", napi != nullptr ? napi->uniqueId_ : 0);
+    CHECK_AND_RETURN(nativeObject != nullptr);
     std::thread([napi]() -> void {
         MEDIA_LOGD("Destructor Release enter");
         if (napi != nullptr && napi->helper_ != nullptr) {

@@ -56,12 +56,12 @@ sptr<AVMetadataHelperServiceStub> AVMetadataHelperServiceStub::Create()
 
 AVMetadataHelperServiceStub::AVMetadataHelperServiceStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 AVMetadataHelperServiceStub::~AVMetadataHelperServiceStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t AVMetadataHelperServiceStub::Init()
@@ -136,7 +136,7 @@ int32_t AVMetadataHelperServiceStub::DestroyStub()
 int AVMetadataHelperServiceStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
     MessageOption &option)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OnRemoteRequest: %{public}u", FAKE_POINTER(this), code);
+    MEDIA_LOGI("%{public}" PRIu64 " OnRemoteRequest: %{public}u", uniqueId_, code);
 
     auto remoteDescriptor = data.ReadInterfaceToken();
     if (AVMetadataHelperServiceStub::GetDescriptor() != remoteDescriptor) {

@@ -32,6 +32,7 @@
 #include "media_core.h"
 #include "audio_info.h"
 #include "audio_system_manager.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -390,6 +391,7 @@ struct MediaAsyncContext {
     bool delFlag = true;
     bool ctorFlag = false;
     std::string memoryTagTail = "memory";
+    uint64_t uniqueId = AllocateUniqueId();
 };
 
 struct AutoRef {
@@ -545,6 +547,7 @@ public:
     T *GetPtr();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     T *obj_ = nullptr;
 };
 

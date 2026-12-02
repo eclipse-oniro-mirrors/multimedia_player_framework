@@ -19,6 +19,7 @@
 #include "i_standard_media_reply.h"
 #include "media_death_recipient.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -30,6 +31,7 @@ public:
     virtual int32_t SendSubSystemAbilityAync(sptr<IRemoteObject> &subSystemAbility) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<MediaReplyProxy> delegator_;
 };
 } // namespace Media

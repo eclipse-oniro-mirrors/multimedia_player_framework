@@ -21,6 +21,7 @@
 #include <thread>
 #include "monitor_server_object.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -41,6 +42,7 @@ public:
     int32_t Dump(int32_t fd, bool needDetail);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     uint64_t GetTimeMS();
     void MonitorThread();
     int32_t GetWaitTime();

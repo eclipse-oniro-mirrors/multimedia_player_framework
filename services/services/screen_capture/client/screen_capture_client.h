@@ -20,6 +20,7 @@
 #include "i_standard_screen_capture_service.h"
 #include "screen_capture_listener_stub.h"
 #include "screen_capture_local_surface.h"
+#include "media_unique_id.h"
 #include <atomic>
 
 namespace OHOS {
@@ -79,6 +80,7 @@ public:
         int32_t &watermarkCount) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     template <typename Method, typename... Args>
     auto CallProxy(Method method, Args &&...args);
 

@@ -952,7 +952,7 @@ void HiRecorderImpl::OnEvent(const Event &event)
 void HiRecorderImpl::CloseFd()
 {
     std::lock_guard<std::mutex> lock(fdMutex_);
-    MEDIA_LOG_I("HiRecorderImpl: 0x%{public}06" PRIXPTR " CloseFd, fd is %{public}d", FAKE_POINTER(this), fd_.Get());
+    MEDIA_LOG_I("HiRecorderImpl: %{public}" PRIu64 " CloseFd, fd is %{public}d", instanceId_, fd_.Get());
     fd_.Reset();
 }
 

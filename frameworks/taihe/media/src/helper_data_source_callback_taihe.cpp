@@ -56,12 +56,12 @@ void HelperDataSourceTHCallback::WaitResult()
 HelperDataSourceCallback::HelperDataSourceCallback(ani_env *env, int64_t fileSize)
     : size_(fileSize)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 HelperDataSourceCallback::~HelperDataSourceCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t HelperDataSourceCallback::ReadAt(const std::shared_ptr<AVSharedMemory> &mem,

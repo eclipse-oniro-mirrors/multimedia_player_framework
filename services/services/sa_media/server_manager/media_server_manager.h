@@ -27,6 +27,7 @@
 #include "osal/task/task.h"
 #include <set>
 #include "lpp_capability.h"
+#include "media_unique_id.h"
 namespace OHOS {
 namespace Media {
 using DumperEntry = std::function<int32_t(int32_t)>;
@@ -156,6 +157,7 @@ private:
         std::mutex listMutex_;
         std::function<void()> callBack_;
     };
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::map<sptr<IRemoteObject>, pid_t> recorderStubMap_;
     std::map<sptr<IRemoteObject>, pid_t> transCoderStubMap_;
     std::map<sptr<IRemoteObject>, pid_t> playerStubMap_;

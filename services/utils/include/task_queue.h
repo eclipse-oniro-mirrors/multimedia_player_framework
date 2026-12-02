@@ -28,6 +28,7 @@
 #include "nocopyable.h"
 #include "qos.h"
 #include <shared_mutex>
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -244,6 +245,7 @@ public:
         bool cancelNotExecuted = false, uint64_t delayUs = 0ULL);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     struct TaskHandlerItem {
         std::shared_ptr<ITaskHandler> task_ { nullptr };
         uint64_t executeTimeNs_ { 0ULL };

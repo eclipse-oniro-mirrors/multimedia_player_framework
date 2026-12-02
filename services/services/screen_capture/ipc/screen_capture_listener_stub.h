@@ -18,6 +18,7 @@
 
 #include "i_standard_screen_capture_listener.h"
 #include "screen_capture.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -39,6 +40,7 @@ public:
     void SetScreenCaptureCallback(const std::shared_ptr<ScreenCaptureCallBack> &callback);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int OnRemoteRequestInner(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option);
 
     std::shared_ptr<ScreenCaptureCallBack> callback_ = nullptr;

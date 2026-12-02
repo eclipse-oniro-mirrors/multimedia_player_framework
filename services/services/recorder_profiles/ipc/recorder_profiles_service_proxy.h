@@ -20,6 +20,7 @@
 #include "nocopyable.h"
 #include "media_parcel.h"
 #include "recorder_profiles_parcel.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -36,6 +37,7 @@ public:
     int32_t DestroyStub() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<RecorderProfilesServiceProxy> delegator_;
 };
 }  // namespace Media

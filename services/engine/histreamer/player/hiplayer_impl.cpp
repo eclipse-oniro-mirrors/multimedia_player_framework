@@ -48,6 +48,7 @@
 #include "osal/utils/steady_clock.h"
 #include "scoped_timer.h"
 #include "dfx_agent.h"
+#include "media_log.h"
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "HiPlayer" };
@@ -3444,7 +3445,7 @@ Status HiPlayerImpl::DoSetSource(const std::shared_ptr<MediaSource> source)
         MEDIA_LOG_D("DoSetSource getFileType: %{public}d", static_cast<int32_t>(fileType_));
     }
     if (ret == Status::OK && !MetaUtils::CheckFileType(globalMeta)) {
-        MEDIA_LOG_W("0x%{public}06" PRIXPTR " SetSource unsupport", FAKE_POINTER(this));
+        MEDIA_LOG_W("%{public}" PRIu64 " SetSource unsupport", instanceId_);
         ret = Status::ERROR_INVALID_DATA;
     }
     FALSE_RETURN_V_NOLOG(ret == Status::OK, ret);

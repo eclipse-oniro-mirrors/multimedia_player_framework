@@ -28,12 +28,12 @@ namespace Media {
 DolbyPassthroughCallback::DolbyPassthroughCallback(const sptr<IStandardDolbyPassthrough> &ipcProxy)
     : callbackProxy_(ipcProxy)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 DolbyPassthroughCallback::~DolbyPassthroughCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 
@@ -56,12 +56,12 @@ std::vector<std::string> DolbyPassthroughCallback::GetList()
 DolbyPassthroughProxy::DolbyPassthroughProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardDolbyPassthrough>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 DolbyPassthroughProxy::~DolbyPassthroughProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 bool DolbyPassthroughProxy::IsAudioPass(const char* mime)

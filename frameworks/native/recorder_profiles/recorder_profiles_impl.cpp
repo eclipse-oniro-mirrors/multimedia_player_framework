@@ -56,7 +56,7 @@ std::shared_ptr<IRecorderProfilesService> RecorderProfilesImpl::GetRecorderProfi
 
 RecorderProfilesImpl::RecorderProfilesImpl()
 {
-    MEDIA_LOGD("RecorderProfilesImpl:0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("RecorderProfilesImpl:%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 RecorderProfilesImpl::~RecorderProfilesImpl()
@@ -67,10 +67,11 @@ RecorderProfilesImpl::~RecorderProfilesImpl()
         service = recorderProfilesService_;
         recorderProfilesService_ = nullptr;
     }
+
     if (service != nullptr) {
         (void)MediaServiceFactory::GetInstance().DestroyMediaProfileService(service);
     }
-    MEDIA_LOGD("RecorderProfilesImpl:0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("RecorderProfilesImpl:%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 bool RecorderProfilesImpl::IsAudioRecorderConfigSupported(const AudioRecorderProfile &profile)

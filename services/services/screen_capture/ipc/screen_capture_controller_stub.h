@@ -21,6 +21,7 @@
 #include "i_standard_screen_capture_controller.h"
 #include "i_screen_capture_controller.h"
 #include "media_death_recipient.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -36,6 +37,7 @@ public:
     int OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     ScreenCaptureControllerStub();
     int32_t Init();
     int32_t ReportAVScreenCaptureUserChoice(MessageParcel &data, MessageParcel &reply);

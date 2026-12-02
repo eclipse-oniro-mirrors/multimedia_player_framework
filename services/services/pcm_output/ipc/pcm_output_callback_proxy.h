@@ -19,6 +19,7 @@
 #include "i_standard_pcm_output_callback.h"
 #include "iremote_proxy.h"
 #include "dolby_passthrough.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -32,6 +33,7 @@ public:
 
 private:
     sptr<IStandardPCMOutputCallback> callbackProxy_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class PCMOutputCallbackProxy : public IRemoteProxy<IStandardPCMOutputCallback>, public NoCopyable {
@@ -43,6 +45,7 @@ public:
     void OnPCMProcessor(const std::shared_ptr<AVBuffer> &buffer) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<PCMOutputCallbackProxy> delegator_;
 };
 } // namespace Media

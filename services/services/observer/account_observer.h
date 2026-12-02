@@ -20,6 +20,7 @@
 #include "os_account_subscribe_info.h"
 #include "os_account_subscriber.h"
 #include "account_listener.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -33,6 +34,7 @@ public:
     bool OnAccountsSwitch();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     bool RegisterObserver();
     void UnregisterObserver();
     bool Init();

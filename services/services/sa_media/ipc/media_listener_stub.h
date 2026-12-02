@@ -18,6 +18,7 @@
 
 #include "i_standard_media_listener.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -25,6 +26,7 @@ class MediaListenerStub : public IRemoteStub<IStandardMediaListener>, public NoC
 public:
     MediaListenerStub();
     virtual ~MediaListenerStub();
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 } // namespace Media
 } // namespace OHOS

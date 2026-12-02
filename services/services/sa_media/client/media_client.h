@@ -45,6 +45,7 @@
 #include "lpp_video_streamer_client.h"
 #endif
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -99,6 +100,7 @@ public:
     std::vector<pid_t> GetPlayerPids() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     sptr<IStandardMediaService> GetMediaProxy();
     bool IsAlived();
     static void MediaServerDied(pid_t pid);

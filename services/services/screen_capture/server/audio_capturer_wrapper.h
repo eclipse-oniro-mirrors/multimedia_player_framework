@@ -30,6 +30,7 @@
 #include "screen_capture.h"
 #include "screen_capture_server_base.h"
 #include "securec.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -122,6 +123,7 @@ private:
     const bool aecAvailable_ = false;
     std::atomic<bool> isMute_ = false;
     std::atomic<AudioCapturerWrapperState> captureState_{CAPTURER_UNKNOWN};
+    uint64_t uniqueId_ = AllocateUniqueId();
 
     /* used for hilog output */
     std::map<int32_t, int32_t> captureAudioLogCountMap_;
@@ -147,6 +149,7 @@ public:
     }
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::weak_ptr<AudioCapturerWrapper> wrapper_;
 };
 } // namespace Media

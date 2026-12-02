@@ -20,6 +20,7 @@
 #include "media_death_recipient.h"
 #include "recorder.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -35,6 +36,7 @@ public:
 
 private:
     sptr<IStandardRecorderListener> listener_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class RecorderListenerProxy : public IRemoteProxy<IStandardRecorderListener>, public NoCopyable {
@@ -48,6 +50,7 @@ public:
     void OnPhotoAssetAvailable(const std::string &uri) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<RecorderListenerProxy> delegator_;
 };
 }

@@ -34,13 +34,13 @@ AccountObserver &AccountObserver::GetInstance()
 
 AccountObserver::AccountObserver()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 AccountObserver::~AccountObserver()
 {
     UnregisterObserver();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 bool AccountObserver::RegisterAccountObserverCallBack(std::weak_ptr<AccountObserverCallBack> callback)
@@ -54,7 +54,7 @@ bool AccountObserver::RegisterAccountObserverCallBack(std::weak_ptr<AccountObser
             static_cast<int32_t>(accountObserverCallBacks_.size()));
         return true;
     }
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "AccountObserver CallBack is null", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "AccountObserver CallBack is null", uniqueId_);
     return false;
 }
 
@@ -67,7 +67,8 @@ void AccountObserver::UnregisterAccountObserverCallBack(std::weak_ptr<AccountObs
     for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end();) {
         auto iterCallback = iter->lock();
         if (iterCallback == unregisterCallBack || iterCallback == nullptr) {
-            MEDIA_LOGD("0x%{public}06" PRIXPTR "UnregisterAccountObserverCallBack", FAKE_POINTER(iterCallback.get()));
+            uint64_t callbackId = (iterCallback != nullptr) ? iterCallback->uniqueId_ : 0;
+            MEDIA_LOGD("%{public}" PRIu64 "UnregisterAccountObserverCallBack", callbackId);
             iter = accountObserverCallBacks_.erase(iter);
         } else {
             iter++;
@@ -84,8 +85,8 @@ bool AccountObserver::OnAccountsSwitch()
     bool ret = true;
     for (auto iter = accountObserverCallBacks_.begin(); iter != accountObserverCallBacks_.end(); iter++) {
         auto callbackPtr = iter->lock();
-        MEDIA_LOGD("0x%{public}06" PRIXPTR "OnAccountsSwitch", FAKE_POINTER(callbackPtr.get()));
         if (callbackPtr) {
+            MEDIA_LOGD("%{public}" PRIu64 "OnAccountsSwitch", callbackPtr->uniqueId_);
             ret &= callbackPtr->OnAccountsSwitch();
             MEDIA_LOGD("OnAccountsSwitch ret: %{public}d", ret);
         }
@@ -96,7 +97,7 @@ bool AccountObserver::OnAccountsSwitch()
 bool AccountObserver::Init()
 {
     if (isAccountListenerDied_.load()) {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " AccountObserver Init, Register Observer", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " AccountObserver Init, Register Observer", uniqueId_);
         UnregisterObserver();
         if (RegisterObserver()) {
             isAccountListenerDied_.store(false);

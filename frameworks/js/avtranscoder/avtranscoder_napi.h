@@ -25,6 +25,7 @@
 #include "transcoder.h"
 #include "pixel_map_napi.h"
 #include "buffer/avbuffer.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -263,6 +264,7 @@ private:
     int32_t dstFd_ = -1;
     std::atomic<int32_t> watermarkCount_{0};
     std::atomic<bool> isAudioV2Valid{false};
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 struct AVTransCoderAsyncContext : public MediaAsyncContext {
@@ -292,6 +294,7 @@ public:
     ~MediaJsAVTransCoderConfig() = default;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<AVTransCoderConfig> value_ = nullptr;
 };
 

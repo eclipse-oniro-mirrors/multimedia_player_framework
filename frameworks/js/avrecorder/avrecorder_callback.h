@@ -22,6 +22,7 @@
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
 #include "common_napi.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -73,6 +74,7 @@ private:
     std::mutex mutex_;
     std::string currentState_ = AVRecorderState::STATE_IDLE;
     std::map<std::string, std::weak_ptr<AutoRef>> refMap_;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class AudioCaptureChangeInfoJsCallback : public MediaJsResult {
@@ -87,6 +89,7 @@ public:
     napi_status SetDeviceInfo(napi_env env, napi_value &deviceDescriptors, napi_value &result);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     AudioRecorderChangeInfo value_;
     napi_status SetDeviceProperty(napi_env env, napi_value &element);
 };

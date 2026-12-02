@@ -20,6 +20,7 @@
 #include "i_standard_recorder_listener.h"
 #include "recorder.h"
 #include "monitor_client_object.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -36,6 +37,7 @@ public:
     void SetMonitor(const std::weak_ptr<MonitorClientObject> &monitor);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::mutex callbackMutex_;
     std::shared_ptr<RecorderCallback> callback_ = nullptr;
     std::weak_ptr<MonitorClientObject> monitor_;

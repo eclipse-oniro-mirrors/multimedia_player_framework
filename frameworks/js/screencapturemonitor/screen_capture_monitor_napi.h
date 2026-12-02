@@ -22,6 +22,7 @@
 #include "napi/native_node_api.h"
 #include "common_napi.h"
 #include <mutex>
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -33,6 +34,7 @@ public:
     __attribute__((visibility("default"))) static napi_value Init(napi_env env, napi_value exports);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static napi_value Constructor(napi_env env, napi_callback_info info);
     static void Destructor(napi_env env, void *nativeObject, void *finalize);
 

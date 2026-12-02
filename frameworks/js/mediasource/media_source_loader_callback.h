@@ -24,6 +24,7 @@
 #include "napi/native_node_api.h"
 #include "media_source_loading_request_napi.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -64,6 +65,7 @@ public:
     void WaitResult();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::mutex mutex_;
     napi_env env_ = nullptr;
     std::map<std::string, std::shared_ptr<AutoRef>> refMap_;

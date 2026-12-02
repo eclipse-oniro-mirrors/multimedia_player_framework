@@ -18,6 +18,7 @@
 
 #include <mutex>
 #include "refbase.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -33,6 +34,7 @@ public:
     void UnSetIpcAlarmedFlag();
     int32_t EnableMonitor(int32_t pid);
     int32_t DisableMonitor(int32_t pid);
+    uint64_t uniqueId_ = AllocateUniqueId();
 
 protected:
     int32_t RegisterMonitor(int32_t pid);

@@ -22,6 +22,7 @@
 #include "avmetadatahelper_server.h"
 #include "i_standard_helper_listener.h"
 #include "helper_listener_proxy.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -60,6 +61,7 @@ public:
     int32_t GetTimeByFrameIndex(uint32_t index, uint64_t &time) override;
     int32_t GetFrameIndexByTime(uint64_t time, uint32_t &index) override;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     AVMetadataHelperServiceStub();
     int32_t Init();
     void InitFunctionMap();

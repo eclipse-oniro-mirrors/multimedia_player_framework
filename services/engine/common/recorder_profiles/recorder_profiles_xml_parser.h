@@ -18,6 +18,7 @@
 
 #include "xml_parse.h"
 #include "i_recorder_profiles_service.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -40,6 +41,7 @@ public:
     std::vector<RecorderProfilesData> GetRecorderProfileDataArray();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     bool ParseInternal(xmlNode *node) override;
     bool SetCapabilityIntData(std::unordered_map<std::string, int32_t&> dataMap,
                                 const std::string &capabilityKey, const std::string &capabilityValue) const override;

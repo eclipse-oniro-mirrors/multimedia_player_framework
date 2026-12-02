@@ -18,6 +18,7 @@
 
 #include "i_standard_lpp_video_streamer_service.h"
 #include "media_parcel.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -82,6 +83,7 @@ public:
 
     int32_t GetShareBufferFd(int32_t &fd) override;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<LppVideoStreamerServiceProxy> delegator_;
 };
 } // namespace Media

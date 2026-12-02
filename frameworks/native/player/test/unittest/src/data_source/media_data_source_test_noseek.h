@@ -19,6 +19,7 @@
 #include <string>
 #include "media_data_source_test.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -35,6 +36,7 @@ public:
     void Reset() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t Init();
     std::string uri_;
     FILE *fd_ = nullptr;

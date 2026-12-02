@@ -40,7 +40,7 @@ const std::string STATE_ERROR = "error";
 
 AudioPlayerNapi::AudioPlayerNapi()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 AudioPlayerNapi::~AudioPlayerNapi()
@@ -49,7 +49,7 @@ AudioPlayerNapi::~AudioPlayerNapi()
     nativePlayer_ = nullptr;
     callbackNapi_ = nullptr;
 
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 napi_value AudioPlayerNapi::Init(napi_env env, napi_value exports)

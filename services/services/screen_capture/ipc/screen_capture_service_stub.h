@@ -21,6 +21,8 @@
 #include "i_standard_screen_capture_service.h"
 #include "i_screen_capture_service.h"
 #include "media_death_recipient.h"
+#include "media_log.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -82,6 +84,7 @@ public:
         int32_t height, int32_t &watermarkCount) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     ScreenCaptureServiceStub();
     int32_t Init();
     void RegisterStubFuncs();

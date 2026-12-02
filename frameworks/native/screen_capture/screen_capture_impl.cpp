@@ -38,7 +38,7 @@ std::shared_ptr<ScreenCapture> ScreenCaptureFactory::CreateScreenCapture()
 int32_t ScreenCaptureImpl::Init()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " Init in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " Init in", uniqueId_);
     HiTraceChain::SetId(traceId_);
     screenCaptureService_ = MediaServiceFactory::GetInstance().CreateScreenCaptureService();
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_UNKNOWN, "failed to create ScreenCapture service");
@@ -61,7 +61,7 @@ std::shared_ptr<ScreenCapture> ScreenCaptureFactory::CreateScreenCapture(OHOS::A
 int32_t ScreenCaptureImpl::Init(OHOS::AudioStandard::AppInfo &appInfo)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " Init in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " Init in", uniqueId_);
     HiTraceChain::SetId(traceId_);
     screenCaptureService_ = MediaServiceFactory::GetInstance().CreateScreenCaptureService();
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_UNKNOWN, "failed to create ScreenCapture service");
@@ -74,7 +74,7 @@ int32_t ScreenCaptureImpl::Init(OHOS::AudioStandard::AppInfo &appInfo)
 int32_t ScreenCaptureImpl::SetScreenCaptureCallback(const std::shared_ptr<ScreenCaptureCallBack> &callback)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " SetScreenCaptureCallback in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " SetScreenCaptureCallback in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, MSERR_INVALID_VAL, "input callback is nullptr.");
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_INVALID_OPERATION,
         "screen capture service does not exist.");
@@ -83,7 +83,7 @@ int32_t ScreenCaptureImpl::SetScreenCaptureCallback(const std::shared_ptr<Screen
 
 ScreenCaptureImpl::ScreenCaptureImpl()
 {
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " Instances create", uniqueId_);
     traceId_ = HiTraceChain::Begin("AVScreenCapture", HITRACE_FLAG_DEFAULT);
 }
 
@@ -104,23 +104,23 @@ ScreenCaptureImpl::~ScreenCaptureImpl()
         (void)MediaServiceFactory::GetInstance().DestroyScreenCaptureService(service);
     }
     HiTraceChain::End(traceId_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t ScreenCaptureImpl::Release()
 {
     auto service = GetService();
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " Release in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " Release in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(service != nullptr, MSERR_NO_MEMORY, "screen capture service does not exist.");
     service->Release();
-    MEDIA_LOGD("ScreenCaptureImpl: 0x%{public}06" PRIXPTR "Release end.", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl: %{public}" PRIu64 "Release end.", uniqueId_);
     return MSERR_OK;
 }
 
 int32_t ScreenCaptureImpl::ExcludeContent(ScreenCaptureContentFilter &contentFilter)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " ExcludeContent in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " ExcludeContent in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->ExcludeContent(contentFilter);
@@ -129,7 +129,7 @@ int32_t ScreenCaptureImpl::ExcludeContent(ScreenCaptureContentFilter &contentFil
 int32_t ScreenCaptureImpl::AddWhiteListWindows(const std::vector<uint64_t> &windowIDsVec)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " AddWhiteListWindows in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " AddWhiteListWindows in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->AddWhiteListWindows(windowIDsVec);
@@ -138,7 +138,7 @@ int32_t ScreenCaptureImpl::AddWhiteListWindows(const std::vector<uint64_t> &wind
 int32_t ScreenCaptureImpl::RemoveWhiteListWindows(const std::vector<uint64_t> &windowIDsVec)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " RemoveWhiteListWindows in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " RemoveWhiteListWindows in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->RemoveWhiteListWindows(windowIDsVec);
@@ -147,7 +147,7 @@ int32_t ScreenCaptureImpl::RemoveWhiteListWindows(const std::vector<uint64_t> &w
 int32_t ScreenCaptureImpl::ExcludePickerWindows(std::vector<int32_t> &windowIDsVec)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " ExcludePickerWindows in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " ExcludePickerWindows in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_UNKNOWN, "screen capture service does not exist.");
     return screenCaptureService_->ExcludePickerWindows(windowIDsVec);
 }
@@ -155,7 +155,7 @@ int32_t ScreenCaptureImpl::ExcludePickerWindows(std::vector<int32_t> &windowIDsV
 int32_t ScreenCaptureImpl::SetPickerMode(PickerMode pickerMode)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " SetPickerMode in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " SetPickerMode in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_UNKNOWN, "screen capture service does not exist.");
     return screenCaptureService_->SetPickerMode(pickerMode);
 }
@@ -171,7 +171,7 @@ int32_t ScreenCaptureImpl::SetPrivacyAuthorityEnabledInner()
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     isPrivacyAuthorityEnabled_ = true;
-    MEDIA_LOGI("ScreenCaptureImpl:0x%{public}06" PRIXPTR " isPrivacyAuthorityEnabled:%{public}d", FAKE_POINTER(this),
+    MEDIA_LOGI("ScreenCaptureImpl:%{public}" PRIu64 " isPrivacyAuthorityEnabled:%{public}d", uniqueId_,
         isPrivacyAuthorityEnabled_);
     return MSERR_OK;
 }
@@ -189,7 +189,7 @@ bool ScreenCaptureImpl::IsVideoCapInfoIgnored(const VideoCaptureInfo &videoCapIn
 int32_t ScreenCaptureImpl::SetMicrophoneEnabled(bool isMicrophone)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("SetMicrophoneEnabled:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
+    MEDIA_LOGD("SetMicrophoneEnabled:%{public}" PRIu64 " init in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_UNKNOWN, "screen capture service does not exist.");
     return screenCaptureService_->SetMicrophoneEnabled(isMicrophone);
 }
@@ -197,7 +197,7 @@ int32_t ScreenCaptureImpl::SetMicrophoneEnabled(bool isMicrophone)
 int32_t ScreenCaptureImpl::SetCanvasRotation(bool canvasRotation)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("SetCanvasRotation:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
+    MEDIA_LOGD("SetCanvasRotation:%{public}" PRIu64 " init in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->SetCanvasRotation(canvasRotation);
@@ -206,7 +206,7 @@ int32_t ScreenCaptureImpl::SetCanvasRotation(bool canvasRotation)
 int32_t ScreenCaptureImpl::SetContentAutoRotation(bool contentAutoRotation)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("SetContentAutoRotation:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
+    MEDIA_LOGD("SetContentAutoRotation:%{public}" PRIu64 " init in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_SERVICE_DIED,
         "screen capture service does not exist.");
     return screenCaptureService_->SetContentAutoRotation(contentAutoRotation);
@@ -215,7 +215,7 @@ int32_t ScreenCaptureImpl::SetContentAutoRotation(bool contentAutoRotation)
 int32_t ScreenCaptureImpl::ShowCursor(bool showCursor)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ShowCursor:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
+    MEDIA_LOGD("ShowCursor:%{public}" PRIu64 " init in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->ShowCursor(showCursor);
@@ -224,7 +224,7 @@ int32_t ScreenCaptureImpl::ShowCursor(bool showCursor)
 int32_t ScreenCaptureImpl::ResizeCanvas(int32_t width, int32_t height)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("SetCanvasSize:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
+    MEDIA_LOGD("SetCanvasSize:%{public}" PRIu64 " init in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->ResizeCanvas(width, height);
@@ -233,7 +233,7 @@ int32_t ScreenCaptureImpl::ResizeCanvas(int32_t width, int32_t height)
 int32_t ScreenCaptureImpl::UpdateSurface(sptr<Surface> surface)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("UpdateSurface:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
+    MEDIA_LOGD("UpdateSurface:%{public}" PRIu64 " init in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->UpdateSurface(surface);
@@ -242,7 +242,7 @@ int32_t ScreenCaptureImpl::UpdateSurface(sptr<Surface> surface)
 int32_t ScreenCaptureImpl::SkipPrivacyMode(const std::vector<uint64_t> &windowIDsVec)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("SkipPrivacyMode:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
+    MEDIA_LOGD("SkipPrivacyMode:%{public}" PRIu64 " init in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_UNKNOWN, "screen capture service does not exist.");
     return screenCaptureService_->SkipPrivacyMode(windowIDsVec);
 }
@@ -250,7 +250,7 @@ int32_t ScreenCaptureImpl::SkipPrivacyMode(const std::vector<uint64_t> &windowID
 int32_t ScreenCaptureImpl::SetMaxVideoFrameRate(int32_t frameRate)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("SetMaxVideoFrameRate:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
+    MEDIA_LOGD("SetMaxVideoFrameRate:%{public}" PRIu64 " init in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->SetMaxVideoFrameRate(frameRate);
@@ -259,7 +259,7 @@ int32_t ScreenCaptureImpl::SetMaxVideoFrameRate(int32_t frameRate)
 int32_t ScreenCaptureImpl::Init(AVScreenCaptureConfig config)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("InitScreenCapture:0x%{public}06" PRIXPTR " init in", FAKE_POINTER(this));
+    MEDIA_LOGD("InitScreenCapture:%{public}" PRIu64 " init in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
 
@@ -289,7 +289,7 @@ int32_t ScreenCaptureImpl::Init(AVScreenCaptureConfig config)
             MEDIA_LOGI("invaild type");
             return MSERR_INVALID_VAL;
     }
-    MEDIA_LOGD("InitScreenCapture: 0x%{public}06" PRIXPTR "Init end.", FAKE_POINTER(this));
+    MEDIA_LOGD("InitScreenCapture: %{public}" PRIu64 "Init end.", uniqueId_);
     return ret;
 }
 
@@ -299,11 +299,11 @@ int32_t ScreenCaptureImpl::InitOriginalStream(AVScreenCaptureConfig config)
     // 1. Any of innerCapInfo/videoCapInfo should be not invalid and should not be both ignored
     // 2. micCapInfo should not be invalid
     MEDIA_LOGI(
-        "ScreenCaptureImpl: 0x%{public}06" PRIXPTR
+        "ScreenCaptureImpl: %{public}" PRIu64
         "InitOriginalStream start, innerCapInfo.audioSampleRate:%{public}d, innerCapInfo.audioChannels::%{public}d, "
         "micCapInfo.audioSampleRate:%{public}d, micCapInfo.audioChannels:%{public}d, "
         "videoCapInfo.videoFrameWidth:%{public}d, videoCapInfo.videoFrameHeight:%{public}d.",
-        FAKE_POINTER(this), config.audioInfo.innerCapInfo.audioSampleRate, config.audioInfo.innerCapInfo.audioChannels,
+        uniqueId_, config.audioInfo.innerCapInfo.audioSampleRate, config.audioInfo.innerCapInfo.audioChannels,
         config.audioInfo.micCapInfo.audioSampleRate, config.audioInfo.micCapInfo.audioChannels,
         config.videoInfo.videoCapInfo.videoFrameWidth, config.videoInfo.videoCapInfo.videoFrameHeight);
     int32_t ret = MSERR_OK;
@@ -327,7 +327,7 @@ int32_t ScreenCaptureImpl::InitOriginalStream(AVScreenCaptureConfig config)
         ret = screenCaptureService_->SetScreenCaptureStrategy(config.strategy);
         CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "set strategy failed");
     }
-    MEDIA_LOGI("ScreenCaptureImpl: 0x%{public}06" PRIXPTR "InitOriginalStream end.", FAKE_POINTER(this));
+    MEDIA_LOGI("ScreenCaptureImpl: %{public}" PRIu64 "InitOriginalStream end.", uniqueId_);
     return ret;
 }
 
@@ -336,13 +336,13 @@ int32_t ScreenCaptureImpl::InitCaptureFile(AVScreenCaptureConfig config)
     // For capture file:
     // 1. All of innerCapInfo/videoCapInfo/audioEncInfo/videoEncInfo should be be valid
     // 2. micCapInfo should not be invalid
-    MEDIA_LOGI("ScreenCaptureImpl: 0x%{public}06" PRIXPTR "InitCaptureFile start, url:%{private}s, "
+    MEDIA_LOGI("ScreenCaptureImpl: %{public}" PRIu64 "InitCaptureFile start, url:%{private}s, "
                "videoEncInfo.audioBitrate:%{public}d, videoEncInfo.audioCodecformat:%{public}d, "
                "innerCapInfo.audioSampleRate:%{public}d, innerCapInfo.audioChannels::%{public}d, "
                "micCapInfo.audioSampleRate:%{public}d, micCapInfo.audioChannels:%{public}d, "
                "videoCapInfo.displayId:%{public}" PRIu64 ", videoCapInfo.taskIDs.size:%{public}zu, "
                "videoCapInfo.videoSource:%{public}d.",
-        FAKE_POINTER(this), config.recorderInfo.url.c_str(), config.audioInfo.audioEncInfo.audioBitrate,
+        uniqueId_, config.recorderInfo.url.c_str(), config.audioInfo.audioEncInfo.audioBitrate,
         config.audioInfo.audioEncInfo.audioCodecformat, config.audioInfo.innerCapInfo.audioSampleRate,
         config.audioInfo.innerCapInfo.audioChannels, config.audioInfo.micCapInfo.audioSampleRate,
         config.audioInfo.micCapInfo.audioChannels, config.videoInfo.videoCapInfo.displayId,
@@ -389,7 +389,7 @@ int32_t ScreenCaptureImpl::InitCaptureFile(AVScreenCaptureConfig config)
 int32_t ScreenCaptureImpl::StartScreenCapture()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " StartScreenCapture in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " StartScreenCapture in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_UNKNOWN, "screen capture service does not exist.");
     if (dataType_ == ORIGINAL_STREAM) {
         SetPrivacyAuthorityEnabledInner();
@@ -403,7 +403,7 @@ int32_t ScreenCaptureImpl::StartScreenCapture()
 int32_t ScreenCaptureImpl::StartScreenCaptureWithSurface(sptr<Surface> surface)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " StartScreenCapture in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " StartScreenCapture in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_UNKNOWN, "screen capture service does not exist.");
     CHECK_AND_RETURN_RET_LOG(surface != nullptr, MSERR_UNKNOWN, "surface is nullptr");
     if (dataType_ == ORIGINAL_STREAM) {
@@ -418,7 +418,7 @@ int32_t ScreenCaptureImpl::StartScreenCaptureWithSurface(sptr<Surface> surface)
 int32_t ScreenCaptureImpl::StopScreenCapture()
 {
     auto service = GetService();
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " StopScreenCapture in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " StopScreenCapture in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(service != nullptr, MSERR_UNKNOWN, "screen capture service does not exist.");
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -434,7 +434,7 @@ int32_t ScreenCaptureImpl::StopScreenCapture()
 int32_t ScreenCaptureImpl::StartScreenRecording()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " StartScreenCapture in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " StartScreenCapture in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_UNKNOWN, "screen capture service does not exist.");
     if (dataType_ == CAPTURE_FILE) {
         return screenCaptureService_->StartScreenRecording(isPrivacyAuthorityEnabled_);
@@ -447,7 +447,7 @@ int32_t ScreenCaptureImpl::StartScreenRecording()
 int32_t ScreenCaptureImpl::StopScreenRecording()
 {
     auto service = GetService();
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " StopScreenCapture in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " StopScreenCapture in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(service != nullptr, MSERR_UNKNOWN, "screen capture service does not exist.");
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -463,7 +463,7 @@ int32_t ScreenCaptureImpl::StopScreenRecording()
 int32_t ScreenCaptureImpl::PresentPicker()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " PresentPicker in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " PresentPicker in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_UNKNOWN, "screen capture service does not exist.");
     return screenCaptureService_->PresentPicker();
 }
@@ -471,7 +471,7 @@ int32_t ScreenCaptureImpl::PresentPicker()
 int32_t ScreenCaptureImpl::AcquireAudioBuffer(std::shared_ptr<AudioBuffer> &audiobuffer, AudioCaptureSourceType type)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " AcquireAudioBuffer in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " AcquireAudioBuffer in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->AcquireAudioBuffer(audiobuffer, type);
@@ -480,7 +480,7 @@ int32_t ScreenCaptureImpl::AcquireAudioBuffer(std::shared_ptr<AudioBuffer> &audi
 sptr<OHOS::SurfaceBuffer> ScreenCaptureImpl::AcquireVideoBuffer(int32_t &fence, int64_t &timestamp, OHOS::Rect &damage)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " AcquireVideoBuffer in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " AcquireVideoBuffer in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, nullptr, "screen capture service does not exist.");
 
     sptr<OHOS::SurfaceBuffer> surfacebuffer = new SurfaceBufferImpl(0);
@@ -489,14 +489,14 @@ sptr<OHOS::SurfaceBuffer> ScreenCaptureImpl::AcquireVideoBuffer(int32_t &fence, 
         MEDIA_LOGE("AcquireVideoBuffer get failed");
         return nullptr;
     }
-    MEDIA_LOGD("ScreenCaptureImpl: 0x%{public}06" PRIXPTR "AcquireVideoBuffer end.", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl: %{public}" PRIu64 "AcquireVideoBuffer end.", uniqueId_);
     return surfacebuffer;
 }
 
 int32_t ScreenCaptureImpl::ReleaseAudioBuffer(AudioCaptureSourceType type)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " ReleaseAudioBuffer in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " ReleaseAudioBuffer in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->ReleaseAudioBuffer(type);
@@ -505,7 +505,7 @@ int32_t ScreenCaptureImpl::ReleaseAudioBuffer(AudioCaptureSourceType type)
 int32_t ScreenCaptureImpl::ReleaseVideoBuffer()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " ReleaseVideoBuffer in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " ReleaseVideoBuffer in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->ReleaseVideoBuffer();
@@ -514,7 +514,7 @@ int32_t ScreenCaptureImpl::ReleaseVideoBuffer()
 int32_t ScreenCaptureImpl::SetCaptureAreaHighlight(AVScreenCaptureHighlightConfig config)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " SetCaptureAreaHighlight in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " SetCaptureAreaHighlight in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->SetCaptureAreaHighlight(config);
@@ -523,7 +523,7 @@ int32_t ScreenCaptureImpl::SetCaptureAreaHighlight(AVScreenCaptureHighlightConfi
 int32_t ScreenCaptureImpl::SetScreenCaptureStrategy(const ScreenCaptureStrategy &strategy)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " SetScreenCaptureStrategy in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " SetScreenCaptureStrategy in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->SetScreenCaptureStrategy(strategy);
@@ -532,7 +532,7 @@ int32_t ScreenCaptureImpl::SetScreenCaptureStrategy(const ScreenCaptureStrategy 
 int32_t ScreenCaptureImpl::SetCaptureArea(uint64_t displayId, OHOS::Rect area)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " SetCaptureArea in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " SetCaptureArea in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->SetCaptureArea(displayId, area);
@@ -542,7 +542,7 @@ int32_t ScreenCaptureImpl::GetMultiDisplayCaptureCapability(const std::vector<ui
     MultiDisplayCapability &capability)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " GetMultiDisplayCaptureCapability in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " GetMultiDisplayCaptureCapability in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->GetMultiDisplayCaptureCapability(displayIds, capability);
@@ -551,7 +551,7 @@ int32_t ScreenCaptureImpl::GetMultiDisplayCaptureCapability(const std::vector<ui
 int32_t ScreenCaptureImpl::PauseScreenCapture()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " PauseScreenCapture in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " PauseScreenCapture in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->PauseScreenCapture();
@@ -560,7 +560,7 @@ int32_t ScreenCaptureImpl::PauseScreenCapture()
 int32_t ScreenCaptureImpl::ResumeScreenCapture()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " ResumeScreenCapture in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " ResumeScreenCapture in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
         "screen capture service does not exist.");
     return screenCaptureService_->ResumeScreenCapture();
@@ -570,7 +570,7 @@ int32_t ScreenCaptureImpl::AddWatermark(std::shared_ptr<AVBuffer> &watermarkBuff
     int32_t &watermarkCount)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    MEDIA_LOGD("ScreenCaptureImpl:0x%{public}06" PRIXPTR " AddWatermark in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " AddWatermark in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_SERVICE_DIED,
         "screen capture service does not exist.");
     return screenCaptureService_->AddWatermark(watermarkBuffer, width, height, watermarkCount);

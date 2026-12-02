@@ -17,6 +17,7 @@
 #define MONITOR_SERVICE_PROXY_H
 
 #include "i_standard_monitor_service.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -30,6 +31,7 @@ public:
     int32_t DisableMonitor() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t SendIpc(uint32_t code);
     static inline BrokerDelegator<MonitorServiceProxy> delegator_;
 };

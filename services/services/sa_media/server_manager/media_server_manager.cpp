@@ -230,7 +230,7 @@ int32_t MediaServerManager::DumpLocked(int32_t fd, const std::vector<std::u16str
 
 MediaServerManager::MediaServerManager()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
     executor_.SetClearCallBack([this]() {
         std::lock_guard<std::mutex> lock(mutex_);
         CHECK_AND_RETURN_NOLOG(GetStubMapCountIsEmpty());
@@ -267,7 +267,7 @@ MediaServerManager::~MediaServerManager()
     screenCaptureStubMap_.clear();
     screenCaptureMonitorStubMap_.clear();
     screenCaptureControllerStubMap_.clear();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t MediaServerManager::FreezeStubForPids(const std::set<int32_t> &pidList, bool isProxy)
@@ -396,7 +396,7 @@ sptr<IRemoteObject> MediaServerManager::CreatePlayerStubObject()
     std::time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
     const uint8_t MAX_INSTANCE_LENGTH = 255;
     char text[MAX_INSTANCE_LENGTH];
-    auto ret = sprintf_s(text, MAX_INSTANCE_LENGTH, "0x%06" PRIXPTR, FAKE_POINTER(playerStub.GetRefPtr()));
+    auto ret = sprintf_s(text, MAX_INSTANCE_LENGTH, "%" PRIu64, playerStub->uniqueId_);
     std::string InsPointerStr = "";
     if (ret > 0) {
         InsPointerStr.assign(text, ret);

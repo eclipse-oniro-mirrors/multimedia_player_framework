@@ -75,12 +75,12 @@ thread_local napi_ref AVAdsControllerNapi::constructor_ = nullptr;
 
 AVAdsControllerNapi::AVAdsControllerNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " ctor", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " ctor", uniqueId_);
 }
 
 AVAdsControllerNapi::~AVAdsControllerNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " dtor", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " dtor", uniqueId_);
 }
 
 void AVAdsControllerNapi::SetPlayer(napi_env env, napi_value playerObj)

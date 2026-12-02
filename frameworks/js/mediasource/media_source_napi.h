@@ -20,6 +20,7 @@
 #include "napi/native_node_api.h"
 #include "media_source_loader_callback.h"
 #include "common_napi.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -102,6 +103,7 @@ private:
     napi_env env_ = nullptr;
     std::shared_ptr<AVMediaSourceTmp> mediaSource_ {nullptr};
     std::shared_ptr<MediaSourceLoaderCallback> mediaSourceLoaderCb_ {nullptr};
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 } // Media
 } // OHOS

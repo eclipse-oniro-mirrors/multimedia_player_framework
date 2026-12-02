@@ -19,6 +19,7 @@
 #include "i_standard_dolby_passthrough.h"
 #include "nocopyable.h"
 #include "player.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -32,6 +33,7 @@ public:
     std::vector<std::string> GetList() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     IsAudioPassthrough callback_ = nullptr;
     GetDolbyList getDolbyList_ = nullptr;
 };

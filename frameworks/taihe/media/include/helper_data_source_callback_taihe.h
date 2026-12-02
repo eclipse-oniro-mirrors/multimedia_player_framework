@@ -20,6 +20,7 @@
 #include "media_data_source.h"
 #include "nocopyable.h"
 #include "event_handler.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -62,6 +63,7 @@ public:
     int32_t ReadAt(uint32_t length, const std::shared_ptr<AVSharedMemory> &mem) override;
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 private:
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     void UvWork(HelperDataSourceTHCallbackWraper *cbWrap,
         std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler);
     std::mutex mutex_;

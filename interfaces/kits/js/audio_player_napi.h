@@ -22,6 +22,7 @@
 #include "napi/native_node_api.h"
 #include "common_napi.h"
 #include "audio_info.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -70,6 +71,7 @@ private:
     AVFileDescriptor rawFd_;
     OHOS::AudioStandard::InterruptMode interruptMode_ = AudioStandard::InterruptMode::SHARE_MODE;
     std::map<std::string, std::shared_ptr<AutoRef>> refMap_;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 } // namespace Media
 } // namespace OHOS

@@ -17,6 +17,7 @@
 #define SCREEN_CAPTURE_SERVICE_PROXY_H
 
 #include "i_standard_screen_capture_service.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -68,6 +69,7 @@ public:
         int32_t &watermarkCount) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<ScreenCaptureServiceProxy> delegator_;
 };
 } // namespace Media

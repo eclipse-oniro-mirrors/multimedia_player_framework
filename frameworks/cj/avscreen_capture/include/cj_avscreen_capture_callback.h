@@ -18,7 +18,7 @@
 
 #include "screen_capture.h"
 #include "screen_capture_controller.h"
-#include "media_log.h"
+#include "media_unique_id.h"
 #include "cj_avscreen_capture.h"
 #include <shared_mutex>
 #include <mutex>
@@ -48,6 +48,7 @@ protected:
         (void)isReady;
     }
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::mutex mutex_;
     std::function<void(AVScreenCaptureStateCode)> onstatechangefunc;
     std::function<void(int32_t, const char *)> onerrorfunc;

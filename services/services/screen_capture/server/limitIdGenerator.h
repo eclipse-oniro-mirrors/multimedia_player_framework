@@ -19,6 +19,7 @@
 #include <iostream>
 #include <queue>
 #include <mutex>
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -31,6 +32,7 @@ public:
     bool IsIDExists(int32_t id);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::queue<int32_t> availableIDs_;
     int32_t limit_ = 0;
     std::mutex queueMtx_;

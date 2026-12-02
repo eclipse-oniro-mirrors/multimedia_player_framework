@@ -21,6 +21,7 @@
 #include <map>
 #include "audio_system_manager.h"
 #include "i_player_service.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -35,6 +36,7 @@ public:
     ~AudioBackgroundAdapter();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     __attribute__((visibility("hidden")))
     void Init();
     __attribute__((visibility("hidden")))

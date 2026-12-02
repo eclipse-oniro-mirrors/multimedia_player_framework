@@ -55,20 +55,20 @@ AudioRecorderNapi::AudioRecorderProperties::~AudioRecorderProperties() = default
 
 AudioRecorderNapi::AudioRecorderNapi()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 AudioRecorderNapi::~AudioRecorderNapi()
 {
     CancelCallback();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy in ", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy in ", uniqueId_);
     if (taskQue_ != nullptr) {
         (void)taskQue_->Stop();
     }
     callbackNapi_ = nullptr;
     recorderImpl_ = nullptr;
 
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy out ", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy out ", uniqueId_);
 }
 
 napi_value AudioRecorderNapi::Init(napi_env env, napi_value exports)

@@ -21,6 +21,7 @@
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
 #include "common_napi.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -60,6 +61,7 @@ protected:
     std::map<std::string, std::weak_ptr<AutoRef>> refMap_;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     void OnSeekDoneCb(int32_t currentPositon) const;
     void OnEosCb(int32_t isLooping) const;
     void OnPositionUpdateCb(int32_t position) const;

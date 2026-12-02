@@ -26,12 +26,12 @@ namespace Media {
 MonitorServiceProxy::MonitorServiceProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardMonitorService>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 MonitorServiceProxy::~MonitorServiceProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t MonitorServiceProxy::Click()

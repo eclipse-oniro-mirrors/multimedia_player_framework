@@ -24,6 +24,7 @@
 #include <vector>
 #include "i_screen_capture_controller.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -35,6 +36,7 @@ public:
 
     int32_t ReportAVScreenCaptureUserChoice(int32_t sessionId, std::string choice) override;
     int32_t GetAVScreenCaptureConfigurableParameters(int32_t sessionId, std::string &resultStr) override;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 } // namespace Media

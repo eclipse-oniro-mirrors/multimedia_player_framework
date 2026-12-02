@@ -66,13 +66,13 @@ DownloadedCacheManager::DownloadedCacheManager(const std::string& cacheDir, cons
     }
     cacheDir_ = normalizedCacheDir;
     LoadCacheMapping();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create, cacheDir: %{public}s",
-        FAKE_POINTER(this), cacheDir_.c_str());
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create, cacheDir: %{public}s",
+        uniqueId_, cacheDir_.c_str());
 }
 
 DownloadedCacheManager::~DownloadedCacheManager()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void DownloadedCacheManager::LoadCacheMapping()
@@ -110,7 +110,7 @@ void DownloadedCacheManager::LoadCacheMapping()
     }
     filter_ = filter;
     hasFilter_ = !IsTrackSelectionFilterEmpty(filter);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " load root url: %{public}s", FAKE_POINTER(this), rootUrl_.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " load root url: %{public}s", uniqueId_, rootUrl_.c_str());
 
     for (uint32_t i = 0; i < header.entryCount; ++i) {
         CacheMappingEntry entry;
@@ -128,7 +128,7 @@ void DownloadedCacheManager::LoadCacheMapping()
 
         std::string hashIndex = SHA256Hasher::HashToString(hashArr);
         index_[hashIndex] = entry;
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " load entry: %{public}s", FAKE_POINTER(this), hashIndex.c_str());
+        MEDIA_LOGI("%{public}" PRIu64 " load entry: %{public}s", uniqueId_, hashIndex.c_str());
     }
 }
 
@@ -147,7 +147,7 @@ std::string DownloadedCacheManager::GetMediaCache(const std::string& url)
     auto it = index_.find(hashIndex);
     CHECK_AND_RETURN_RET_LOG(it != index_.end(), "", "Cache not found for url: %{public}s", url.c_str());
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " search entry: %{public}s", FAKE_POINTER(this), hashIndex.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " search entry: %{public}s", uniqueId_, hashIndex.c_str());
     const CacheMappingEntry& entry = it->second;
     std::string relativePath = entry.filePath;
 
@@ -170,7 +170,7 @@ bool DownloadedCacheManager::GetCacheMetaData(const std::string& url, CacheMetaD
     auto it = index_.find(hashIndex);
     CHECK_AND_RETURN_RET_LOG(it != index_.end(), false, "Cache meta not found for url: %{public}s", url.c_str());
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " search meta entry: %{public}s", FAKE_POINTER(this), hashIndex.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " search meta entry: %{public}s", uniqueId_, hashIndex.c_str());
     const CacheMappingEntry& entry = it->second;
 
     if (!PathValidator::Validate(cacheDir_, entry.filePath)) {

@@ -50,12 +50,12 @@ bool AVMetadataExtractorNapi::releaseFlag = false;
 
 AVMetadataExtractorNapi::AVMetadataExtractorNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 AVMetadataExtractorNapi::~AVMetadataExtractorNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 napi_value AVMetadataExtractorNapi::Init(napi_env env, napi_value exports)
@@ -139,16 +139,16 @@ napi_value AVMetadataExtractorNapi::Constructor(napi_env env, napi_callback_info
         return result;
     }
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Constructor", FAKE_POINTER(extractor));
+    MEDIA_LOGI("%{public}" PRIu64 " Constructor", extractor->uniqueId_);
     return jsThis;
 }
 
 void AVMetadataExtractorNapi::Destructor(napi_env env, void *nativeObject, void *finalize)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Destructor", FAKE_POINTER(nativeObject));
     (void)finalize;
     CHECK_AND_RETURN(nativeObject != nullptr);
     AVMetadataExtractorNapi *napi = reinterpret_cast<AVMetadataExtractorNapi *>(nativeObject);
+    MEDIA_LOGI("%{public}" PRIu64 " Destructor", napi != nullptr ? napi->uniqueId_ : 0);
     if (releaseFlag == true) {
         MEDIA_LOGD("Destructor Release enter");
         if (napi != nullptr && napi->helper_ != nullptr) {
@@ -903,7 +903,7 @@ napi_value AVMetadataExtractorNapi::JsSetUrlSource(napi_env env, napi_callback_i
         extractor->state_ = HelperState::HELPER_ERROR;
     }
     extractor->helper_->SetAVMetadataCaller(AVMetadataCaller::AV_METADATA_EXTRACTOR);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsSetUrlSource Out", FAKE_POINTER(extractor));
+    MEDIA_LOGI("%{public}" PRIu64 " JsSetUrlSource Out", extractor->uniqueId_);
     return result;
 }
 

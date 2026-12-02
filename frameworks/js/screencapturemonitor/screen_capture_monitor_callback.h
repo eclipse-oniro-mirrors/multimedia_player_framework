@@ -20,6 +20,7 @@
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
 #include "common_napi.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -34,6 +35,7 @@ public:
     void SaveCallbackReference(const std::string &name, std::weak_ptr<AutoRef> ref);
     void CancelCallbackReference(const std::string &name);
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     struct ScreenCaptureMonitorJsCallback {
         std::weak_ptr<AutoRef> autoRef;
         std::string callbackName = "unknown";

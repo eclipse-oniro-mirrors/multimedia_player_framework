@@ -23,6 +23,7 @@
 #include "uri_helper.h"
 #include "task_queue.h"
 #include <future>
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -59,6 +60,7 @@ public:
     int32_t GetFrameIndexByTime(uint64_t time, uint32_t &index) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     const std::string &GetStatusDescription(int32_t status);
     void ChangeState(const HelperStates state);
     void NotifyErrorCallback(int32_t code, const std::string msg);

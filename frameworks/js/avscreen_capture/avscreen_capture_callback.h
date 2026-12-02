@@ -19,6 +19,7 @@
 #include <uv.h>
 #include "screen_capture.h"
 #include "avscreen_capture_napi.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -50,6 +51,7 @@ protected:
         (void)isReady;
     }
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     struct AVScreenCaptureJsCallback {
         std::weak_ptr<AutoRef> autoRef;
         std::string callbackName = "unknown";

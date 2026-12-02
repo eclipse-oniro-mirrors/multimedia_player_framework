@@ -25,6 +25,7 @@
 #include "media_errors.h"
 #include "media_ani_common.h"
 #include "pixel_map.h"
+#include "media_unique_id.h"
 
 namespace ANI::Media {
 using namespace taihe;
@@ -333,6 +334,7 @@ public:
         ::ohos::multimedia::audio::AudioCapturerChangeInfo const&)>> callback);
     void OffPhotoAssetAvailable(optional_view<callback<void(uintptr_t)>> callback);
 private:
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     OHOS::sptr<OHOS::Surface> surface_ = nullptr;
     bool getVideoInputSurface_ = false;
     bool withVideo_ = false;

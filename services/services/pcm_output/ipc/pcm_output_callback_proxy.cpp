@@ -25,12 +25,12 @@ namespace Media {
 PCMCallback::PCMCallback(const sptr<IStandardPCMOutputCallback> &ipcProxy)
     : callbackProxy_(ipcProxy)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 PCMCallback::~PCMCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void PCMCallback::OnPCMOutput(const std::shared_ptr<AVBuffer> &buffer)

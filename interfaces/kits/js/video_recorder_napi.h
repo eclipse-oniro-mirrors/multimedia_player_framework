@@ -25,6 +25,7 @@
 #include "napi/native_node_api.h"
 #include "common_napi.h"
 #include "recorder_napi_utils.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -116,6 +117,7 @@ private:
     bool isPureVideo = false;
     int32_t videoSourceID = 0;
     int32_t audioSourceID = 0;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 struct VideoRecorderAsyncContext : public MediaAsyncContext {

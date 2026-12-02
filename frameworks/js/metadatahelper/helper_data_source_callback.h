@@ -23,6 +23,7 @@
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -65,6 +66,7 @@ public:
     // This interface has been deprecated
     int32_t ReadAt(uint32_t length, const std::shared_ptr<AVSharedMemory> &mem) override;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     napi_status UvWork(HelperDataSourceJsCallbackWraper *cbWrap);
     std::mutex mutex_;
     napi_env env_ = nullptr;

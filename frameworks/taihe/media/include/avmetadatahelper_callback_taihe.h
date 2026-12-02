@@ -22,6 +22,7 @@
 #include "event_handler.h"
 #include "pixel_map.h"
 #include "avmetadatahelper.h"
+#include "media_unique_id.h"
 
 namespace ANI {
 namespace Media {
@@ -47,6 +48,7 @@ public:
         const std::shared_ptr<OHOS::Media::PixelMap> &pixelMap);
 
 private:
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     enum FetchResult {
         FETCH_FAILED = 0,
         FETCH_SUCCEEDED = 1,

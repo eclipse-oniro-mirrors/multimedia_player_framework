@@ -110,12 +110,12 @@ static const std::vector<std::pair<int32_t, std::string>> oggOverrideKeys = {
 
 AVMetaDataCollector::AVMetaDataCollector(std::shared_ptr<MediaDemuxer> &mediaDemuxer) : mediaDemuxer_(mediaDemuxer)
 {
-    MEDIA_LOGD("enter ctor, instance: 0x%{public}06" PRIXPTR "", FAKE_POINTER(this));
+    MEDIA_LOGD("enter ctor, instance: %{public}" PRIu64 "", uniqueId_);
 }
 
 AVMetaDataCollector::~AVMetaDataCollector()
 {
-    MEDIA_LOGD("enter dtor, instance: 0x%{public}06" PRIXPTR "", FAKE_POINTER(this));
+    MEDIA_LOGD("enter dtor, instance: %{public}" PRIu64 "", uniqueId_);
 }
 
 std::unordered_map<int32_t, std::string> AVMetaDataCollector::ExtractMetadata()
@@ -491,7 +491,7 @@ void AVMetaDataCollector::InitTracksInfoVector(const std::shared_ptr<Meta> &meta
 
 std::shared_ptr<AVSharedMemory> AVMetaDataCollector::GetArtPicture()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " GetArtPicture In", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " GetArtPicture In", uniqueId_);
 
     if (collectedArtPicture_ != nullptr) {
         return collectedArtPicture_;
@@ -576,7 +576,7 @@ void AVMetaDataCollector::ConvertToAVMeta(const std::shared_ptr<Meta> &innerMeta
 void AVMetaDataCollector::ExtractMetadataFromImageTrack(Metadata &metadata,
     const std::vector<std::shared_ptr<Meta>> &trackInfos, size_t index)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Only extract track data from image track", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Only extract track data from image track", uniqueId_);
     std::string existingVideoWidth = metadata.GetMeta(AV_KEY_VIDEO_WIDTH);
     std::string existingVideoHeight = metadata.GetMeta(AV_KEY_VIDEO_HEIGHT);
     int32_t videoWidth = 0;
@@ -756,7 +756,7 @@ void AVMetaDataCollector::DfxReport(std::string calledApi)
     OHOS::Media::MediaEvent event;
     if (mediaDemuxer_ == nullptr) {
         std::string events = metaInfoJson.dump();
-        event.MediaKitStatistics("AVMetaDataCollector", appName_, std::to_string(FAKE_POINTER(this)), calledApi,
+        event.MediaKitStatistics("AVMetaDataCollector", appName_, std::to_string(uniqueId_), calledApi,
             events);
         return;
     }
@@ -785,7 +785,7 @@ void AVMetaDataCollector::DfxReport(std::string calledApi)
         }
     }
     std::string events = metaInfoJson.dump();
-    event.MediaKitStatistics("AVMetaDataCollector", appName_, std::to_string(FAKE_POINTER(this)), calledApi, events);
+    event.MediaKitStatistics("AVMetaDataCollector", appName_, std::to_string(uniqueId_), calledApi, events);
 }
 }  // namespace Media
 }  // namespace OHOS

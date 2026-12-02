@@ -20,6 +20,7 @@
 #include "common_event_support.h"
 #include <vector>
 #include <mutex>
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -27,6 +28,7 @@ class __attribute__((visibility("hidden"))) CommonEventReceiver {
 public:
     virtual void OnCommonEventReceived(const std::string &event) {};
     virtual ~CommonEventReceiver() = default;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class AccountSubscriber : public EventFwk::CommonEventSubscriber,

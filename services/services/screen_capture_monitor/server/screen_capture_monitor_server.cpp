@@ -34,18 +34,18 @@ ScreenCaptureMonitorServer &ScreenCaptureMonitorServer::GetInstance()
 
 ScreenCaptureMonitorServer::ScreenCaptureMonitorServer()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 ScreenCaptureMonitorServer::~ScreenCaptureMonitorServer()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
     Release();
 }
 
 int32_t ScreenCaptureMonitorServer::Release()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Release S", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Release S", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     screenCaptureMonitorCbSet_.clear();
     return MSERR_OK;
@@ -53,7 +53,7 @@ int32_t ScreenCaptureMonitorServer::Release()
 
 std::list<int32_t> ScreenCaptureMonitorServer::IsScreenCaptureWorking()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " IsScreenCaptureWorking S", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " IsScreenCaptureWorking S", uniqueId_);
     std::list<int32_t> pidList;
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -105,7 +105,7 @@ void ScreenCaptureMonitorServer::SetScreenCaptureMonitorCallback(
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_LOG(callback != nullptr, "SetScreenCaptureCallback failed, callback is nullptr");
     screenCaptureMonitorCbSet_.insert(callback);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "SetScreenCaptureCallback OK.", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "SetScreenCaptureCallback OK.", uniqueId_);
 }
 
 void ScreenCaptureMonitorServer::RemoveScreenCaptureMonitorCallback(
@@ -115,19 +115,19 @@ void ScreenCaptureMonitorServer::RemoveScreenCaptureMonitorCallback(
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_LOG(callback != nullptr, "RemoveScreenCaptureMonitorCallback failed, callback is nullptr");
     screenCaptureMonitorCbSet_.erase(callback);
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "RemoveScreenCaptureMonitorCallback OK.", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "RemoveScreenCaptureMonitorCallback OK.", uniqueId_);
 }
 
 void ScreenCaptureMonitorServer::RegisterScreenCaptureMonitorListener(
     sptr<ScreenCaptureMonitor::ScreenCaptureMonitorListener> callback)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " RegisterScreenCaptureMonitorListener", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " RegisterScreenCaptureMonitorListener", uniqueId_);
 }
 
 void ScreenCaptureMonitorServer::UnregisterScreenCaptureMonitorListener(
     sptr<ScreenCaptureMonitor::ScreenCaptureMonitorListener> listener)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " UnregisterScreenCaptureMonitorListener", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " UnregisterScreenCaptureMonitorListener", uniqueId_);
 }
 
 int32_t ScreenCaptureMonitorServer::CallOnScreenCaptureStarted(int32_t pid)

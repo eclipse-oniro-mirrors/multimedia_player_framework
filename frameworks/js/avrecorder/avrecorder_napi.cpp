@@ -110,12 +110,12 @@ const std::set<MediaServiceErrCode> MSERRCODE_AVRECORDER_INFOS = {
 
 AVRecorderNapi::AVRecorderNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances create", uniqueId_);
 }
 
 AVRecorderNapi::~AVRecorderNapi()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances destroy", uniqueId_);
 }
 
 napi_value AVRecorderNapi::Init(napi_env env, napi_value exports)

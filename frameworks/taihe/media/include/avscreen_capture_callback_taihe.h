@@ -18,6 +18,7 @@
 #include "screen_capture.h"
 #include "avscreen_capture_taihe.h"
 #include "event_handler.h"
+#include "media_unique_id.h"
 namespace ANI {
 namespace Media {
 using namespace OHOS::Media;
@@ -46,6 +47,7 @@ protected:
         (void)isReady;
     }
 private:
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     struct AVScreenCaptureTaiheCallback {
         std::weak_ptr<AutoRef> autoRef;
         std::string callbackName = "unknown";

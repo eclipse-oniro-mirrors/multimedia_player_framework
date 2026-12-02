@@ -17,6 +17,7 @@
 #include "media_core.h"
 #include "scope_guard.h"
 #include "cj_lambda.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
@@ -29,12 +30,12 @@ std::unordered_map<CJAVTranscoderEvent, const char *, EnumClassHash> EVENT2CSTR 
 
 CJAVTranscoderCallback::CJAVTranscoderCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances create", uniqueId_);
 }
 
 CJAVTranscoderCallback::~CJAVTranscoderCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances destroy", uniqueId_);
 }
 
 void CJAVTranscoderCallback::SaveCallbackReference(CJAVTranscoderEvent event, int64_t callbackId)

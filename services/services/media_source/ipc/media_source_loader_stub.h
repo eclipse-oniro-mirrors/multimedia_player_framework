@@ -20,6 +20,7 @@
 #include "loading_request_impl.h"
 #include "media_death_recipient.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -35,6 +36,7 @@ public:
     int32_t Close(int64_t uuid) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<LoaderCallback> mediaSourceLoader_ = nullptr;
     std::shared_ptr<IMediaSourceLoadingRequest> requestCallback_ = nullptr;
 };

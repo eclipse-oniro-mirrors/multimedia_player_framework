@@ -18,6 +18,7 @@
 
 #include <memory>
 #include <mutex>
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -26,6 +27,7 @@ public:
     virtual ~MonitorClientObject() = default;
     int32_t EnableMonitor();
     int32_t DisableMonitor();
+    uint64_t uniqueId_ = AllocateUniqueId();
 
 protected:
     bool monitorEnable_ = false;

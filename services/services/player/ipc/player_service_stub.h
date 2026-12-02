@@ -23,6 +23,7 @@
 #include "player_server.h"
 #include "monitor_server_object.h"
 #include "media_source.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -35,6 +36,7 @@ class PlayerServiceStub
 public:
     static sptr<PlayerServiceStub> Create();
     virtual ~PlayerServiceStub();
+    uint64_t uniqueId_ = AllocateUniqueId();
 
     int OnRemoteRequest(uint32_t code, MessageParcel &data,
         MessageParcel &reply, MessageOption &option) override;

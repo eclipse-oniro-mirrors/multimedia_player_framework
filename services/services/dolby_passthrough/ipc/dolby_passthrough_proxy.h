@@ -18,6 +18,7 @@
 
 #include "i_standard_dolby_passthrough.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -31,6 +32,7 @@ public:
     
 private:
     sptr<IStandardDolbyPassthrough> callbackProxy_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class DolbyPassthroughProxy : public IRemoteProxy<IStandardDolbyPassthrough>, public NoCopyable {
@@ -42,6 +44,7 @@ public:
     std::vector<std::string> GetList() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<DolbyPassthroughProxy> delegator_;
 };
 } // namespace Media

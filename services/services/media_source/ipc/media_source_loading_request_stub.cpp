@@ -34,7 +34,7 @@ MediaSourceLoadingRequestStub::MediaSourceLoadingRequestStub(
 {
     (void)taskQue_.Start();
     SetDumpBySysParam();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
     loadingRequestFuncs_[LoadingRequestMsg::RESPOND_DATA] = { "LoadingRequestStub::RespondData",
         [this](MessageParcel &data, MessageParcel &reply) { return RespondData(data, reply); } };
     loadingRequestFuncs_[LoadingRequestMsg::RESPOND_HEADER] = { "LoadingRequestStub::RespondHeader",
@@ -48,7 +48,7 @@ MediaSourceLoadingRequestStub::~MediaSourceLoadingRequestStub()
     if (entireDumpFile_) {
         fclose(entireDumpFile_);
     }
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int MediaSourceLoadingRequestStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,

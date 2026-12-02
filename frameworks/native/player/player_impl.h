@@ -22,6 +22,7 @@
 #include "i_player_service.h"
 #include "hitrace/tracechain.h"
 #include "common/fdsan_fd.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -192,6 +193,7 @@ private:
     bool isSwitchUpdate_ = false; // whether switch item update state, protected by listMutex_
     bool isListPaused_ = false; // whether list is paused when switching item, protected by listMutex_
     bool isListStopped_ = false; // whether list is stopped when switching item, protected by listMutex_
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class PlayerImplCallback : public PlayerCallback {
@@ -202,6 +204,7 @@ public:
     void OnInfo(PlayerOnInfoType type, int32_t extra, const Format &infoBody);
     void OnError(int32_t errorCode, const std::string &errorMsg);
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<PlayerCallback> playerCb_;
     std::weak_ptr<PlayerImpl> player_;
     std::mutex playerImplCbMutex_;

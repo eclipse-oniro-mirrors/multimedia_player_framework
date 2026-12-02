@@ -40,7 +40,7 @@ void AVMetadataHelperImpl::OnError(MediaAVCodec::AVCodecErrorType errorType, int
 AVMetadataHelperImpl::AVMetadataHelperImpl(int32_t appUid, int32_t appPid, uint32_t appTokenId,
     std::string appName) : appUid_(appUid), appPid_(appPid), appTokenId_(appTokenId), appName_(appName)
 {
-    MEDIA_LOGD("Constructor, instance: 0x%{public}06" PRIXPTR "", FAKE_POINTER(this));
+    MEDIA_LOGD("Constructor, instance: %{public}" PRIu64 "", uniqueId_);
     groupId_ = std::string("AVMeta_") + std::to_string(Pipeline::Pipeline::GetNextPipelineId());
     interruptMonitor_ = std::make_shared<InterruptMonitor>();
     if (interruptMonitor_ == nullptr) {
@@ -50,7 +50,7 @@ AVMetadataHelperImpl::AVMetadataHelperImpl(int32_t appUid, int32_t appPid, uint3
 
 AVMetadataHelperImpl::~AVMetadataHelperImpl()
 {
-    MEDIA_LOGD("Destructor, instance: 0x%{public}06" PRIXPTR "", FAKE_POINTER(this));
+    MEDIA_LOGD("Destructor, instance: %{public}" PRIu64 "", uniqueId_);
     Destroy();
 }
 
@@ -62,7 +62,7 @@ int32_t AVMetadataHelperImpl::SetSource(const std::string &uri, int32_t usage)
         return MSERR_UNSUPPORT;
     }
 
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " SetSource uri: %{private}s, type:%{public}d", FAKE_POINTER(this), uri.c_str(),
+    MEDIA_LOGD("%{public}" PRIu64 " SetSource uri: %{private}s, type:%{public}d", uniqueId_, uri.c_str(),
         uriHelper.UriType());
     sourceUri_ = uri;
     sourceType_ = (usage == AVMetadataUsage::AV_META_USAGE_FRAME_INDEX_CONVERT ? SourceType::FRAME_CONVERT :
@@ -73,14 +73,14 @@ int32_t AVMetadataHelperImpl::SetSource(const std::string &uri, int32_t usage)
 int32_t AVMetadataHelperImpl::SetAVMetadataCaller(AVMetadataCaller caller)
 {
     metadataCaller_ = caller;
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " SetAVMetadataCaller caller: %{public}d", FAKE_POINTER(this),
+    MEDIA_LOGI("%{public}" PRIu64 " SetAVMetadataCaller caller: %{public}d", uniqueId_,
         static_cast<int32_t>(metadataCaller_));
     return MSERR_OK;
 }
 
 int32_t AVMetadataHelperImpl::SetUrlSource(const std::string &uri, const std::map<std::string, std::string> &header)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " SetUrlSource uri: %{private}s", FAKE_POINTER(this), uri.c_str());
+    MEDIA_LOGD("%{public}" PRIu64 " SetUrlSource uri: %{private}s", uniqueId_, uri.c_str());
     CHECK_AND_RETURN_RET_LOG(!uri.empty(), MSERR_INVALID_VAL, "url is empty.");
     CHECK_AND_RETURN_RET_LOG((uri.find("http://") == 0 || uri.find("https://") == 0), MSERR_INVALID_VAL,
         "url is error.");
@@ -103,7 +103,7 @@ int64_t AVMetadataHelperImpl::GetDurationMs()
 
 int32_t AVMetadataHelperImpl::SetSource(const std::shared_ptr<IMediaDataSource> &dataSrc)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "SetSource dataSrc", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "SetSource dataSrc", uniqueId_);
     dataSource_ = dataSrc;
     sourceType_ = SourceType::DATA_SOURCE;
     return MSERR_OK;
@@ -124,7 +124,7 @@ Status AVMetadataHelperImpl::SetSourceInternel(const std::string &uri, bool isFo
     }
     Status ret = mediaDemuxer_->SetDataSource(std::make_shared<MediaSource>(uri));
     CHECK_AND_RETURN_RET_LOG(ret == Status::OK, ret,
-        "0x%{public}06" PRIXPTR " SetSourceInternel demuxer failed to call SetDataSource", FAKE_POINTER(this));
+        "%{public}" PRIu64 " SetSourceInternel demuxer failed to call SetDataSource", uniqueId_);
     return Status::OK;
 }
 
@@ -138,7 +138,7 @@ Status AVMetadataHelperImpl::SetSourceForFrameConvert(const std::string &uri)
         conversion_ != nullptr, Status::ERROR_NO_MEMORY, "SetSourceInternel conversion_ is nullptr");
     Status ret = conversion_->SetDataSource(std::make_shared<MediaSource>(uri));
     CHECK_AND_RETURN_RET_LOG(ret == Status::OK, ret,
-        "0x%{public}06" PRIXPTR " SetSourceInternel conversion_ failed", FAKE_POINTER(this));
+        "%{public}" PRIu64 " SetSourceInternel conversion_ failed", uniqueId_);
     return Status::OK;
 }
 
@@ -181,7 +181,7 @@ Status AVMetadataHelperImpl::SetSourceInternel(const std::string &uri,
         ret = mediaDemuxer_->SetDataSource(std::make_shared<MediaSource>(uri));
     }
     CHECK_AND_RETURN_RET_LOG(ret == Status::OK, ret,
-        "0x%{public}06" PRIXPTR " SetSourceInternel demuxer failed to call SetDataSource", FAKE_POINTER(this));
+        "%{public}" PRIu64 " SetSourceInternel demuxer failed to call SetDataSource", uniqueId_);
     return Status::OK;
 }
 
@@ -203,7 +203,7 @@ std::unordered_map<int32_t, std::string> AVMetadataHelperImpl::ResolveMetadata()
 
 std::shared_ptr<AVSharedMemory> AVMetadataHelperImpl::FetchArtPicture()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " enter FetchArtPicture", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " enter FetchArtPicture", uniqueId_);
     auto res = InitMetadataCollector();
     CHECK_AND_RETURN_RET(res == Status::OK, nullptr);
     return metadataCollector_->GetArtPicture();
@@ -408,7 +408,7 @@ void AVMetadataHelperImpl::Destroy()
     if (interruptMonitor_) {
         interruptMonitor_->DeregisterListener(mediaDemuxer_);
     }
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Finish Destroy.", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Finish Destroy.", uniqueId_);
 }
 
 Status AVMetadataHelperImpl::InitMetadataCollector()
@@ -472,31 +472,31 @@ int32_t AVMetadataHelperImpl::InitDemuxer()
             case SourceType::URI:
                 ret = SetSourceInternel(sourceUri_, false);
                 CHECK_AND_RETURN_RET_LOG(ret == Status::OK, MSERR_INVALID_VAL,
-                    "0x%{public}06" PRIXPTR " Failed to call SetSourceInternel", FAKE_POINTER(this));
+                    "%{public}" PRIu64 " Failed to call SetSourceInternel", uniqueId_);
                 CHECK_AND_RETURN_RET_LOG(MetaUtils::CheckFileType(mediaDemuxer_->GetGlobalMetaInfo()),
-                    MSERR_UNSUPPORT, "0x%{public}06" PRIXPTR "SetSource unsupport", FAKE_POINTER(this));
+                    MSERR_UNSUPPORT, "%{public}" PRIu64 "SetSource unsupport", uniqueId_);
                 break;
             case SourceType::URL_SOURCE:
                 ret = SetSourceInternel(sourceUri_, sourceHeader_);
                 CHECK_AND_RETURN_RET_LOG(ret == Status::OK, MSERR_INVALID_VAL,
-                    "0x%{public}06" PRIXPTR " Failed to call SetSourceInternel", FAKE_POINTER(this));
+                    "%{public}" PRIu64 " Failed to call SetSourceInternel", uniqueId_);
                 CHECK_AND_RETURN_RET_LOG(MetaUtils::CheckFileType(mediaDemuxer_->GetGlobalMetaInfo()),
-                    MSERR_UNSUPPORT, "0x%{public}06" PRIXPTR "SetSource unsupport", FAKE_POINTER(this));
+                    MSERR_UNSUPPORT, "%{public}" PRIu64 "SetSource unsupport", uniqueId_);
                 CHECK_AND_RETURN_RET_LOG(!mediaDemuxer_->IsSeekToTimeSupported(),
-                    MSERR_UNSUPPORT, "0x%{public}06" PRIXPTR " hls/dash unsupport", FAKE_POINTER(this));
+                    MSERR_UNSUPPORT, "%{public}" PRIu64 " hls/dash unsupport", uniqueId_);
                 CHECK_AND_RETURN_RET_LOG(GetDurationMs() > 0,
-                    MSERR_UNSUPPORT, "0x%{public}06" PRIXPTR " live stream unsupport", FAKE_POINTER(this));
+                    MSERR_UNSUPPORT, "%{public}" PRIu64 " live stream unsupport", uniqueId_);
                 break;
             case SourceType::DATA_SOURCE:
                 ret = SetSourceInternel(dataSource_);
                 CHECK_AND_RETURN_RET_LOG(ret == Status::OK, MSERR_INVALID_VAL, "Failed to call SetSourceInternel");
                 CHECK_AND_RETURN_RET_LOG(MetaUtils::CheckFileType(mediaDemuxer_->GetGlobalMetaInfo()),
-                    MSERR_UNSUPPORT, "0x%{public}06" PRIXPTR "SetSource unsupport", FAKE_POINTER(this));
+                    MSERR_UNSUPPORT, "%{public}" PRIu64 "SetSource unsupport", uniqueId_);
                 break;
             default:
                 return MSERR_INVALID_OPERATION;
         }
-        MEDIA_LOGI("0x%{public}06" PRIXPTR "set source success", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 "set source success", uniqueId_);
     }
     isDemuxerInitialized_ = true;
     return MSERR_OK;

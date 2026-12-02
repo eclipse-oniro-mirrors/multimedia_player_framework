@@ -32,12 +32,12 @@ namespace OHOS {
 namespace Media {
 MediaTelephonyListener::MediaTelephonyListener()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 MediaTelephonyListener::~MediaTelephonyListener()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 bool MediaTelephonyListener::HasCallFromTel()

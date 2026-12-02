@@ -30,12 +30,12 @@ using namespace Plugins;
 MediaSourceLoaderStub::MediaSourceLoaderStub(const std::shared_ptr<LoaderCallback> &mediaSourceLoader)
     : mediaSourceLoader_(mediaSourceLoader)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 MediaSourceLoaderStub::~MediaSourceLoaderStub()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
     if (requestCallback_) {
         requestCallback_->Release();
     }

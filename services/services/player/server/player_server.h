@@ -27,6 +27,7 @@
 #include "hitrace/tracechain.h"
 #include "plugin/plugin_time.h"
 #include "meta/media_types.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -38,6 +39,8 @@ public:
     std::string GetStateName() const;
 
     DISALLOW_COPY_AND_MOVE(PlayerServerState);
+
+    uint64_t uniqueId_ = AllocateUniqueId();
 
 protected:
     virtual void StateEnter() {}
@@ -69,6 +72,7 @@ private:
     std::recursive_mutex recMutex_;
     __attribute__((visibility("hidden")))
     std::shared_ptr<PlayerServerState> currState_ = nullptr;
+    uint64_t instanceId_ = AllocateUniqueId();
 };
 
 class PlayerServer
@@ -328,7 +332,7 @@ private:
     std::atomic<bool> isBootCompleted_ = false;
     std::shared_ptr<AVMediaSource> mediaSource_ = nullptr;
     AVPlayStrategy strategy_;
-    uint64_t instanceId_ = 0;
+    uint64_t instanceId_ = AllocateUniqueId();
     std::atomic<bool> isInterruptNeeded_{false};
     bool isAudioMuted_ = false;
     std::mutex seekContinousMutex_;

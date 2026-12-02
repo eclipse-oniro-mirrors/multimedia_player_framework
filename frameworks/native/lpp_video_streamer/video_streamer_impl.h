@@ -19,6 +19,7 @@
 #include "lpp_video_streamer.h"
 #include "nocopyable.h"
 #include "i_lpp_video_streamer_service.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -81,6 +82,7 @@ public:
     int32_t GetLatestPts(int64_t &pts) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<VideoStreamerCallback> callback_;
     std::shared_ptr<ILppVideoStreamerService> streamerService_ = nullptr;
     bool enableLppSink_ {false};

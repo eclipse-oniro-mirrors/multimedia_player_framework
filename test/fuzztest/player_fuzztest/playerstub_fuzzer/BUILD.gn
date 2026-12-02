@@ -31,6 +31,7 @@ ohos_fuzztest("PlayerStubFuzzTest") {
     "../../../../test/fuzztest/player_fuzztest",
     "../../../../interfaces/inner_api/native",
     "../../../../test/fuzztest/common",
+    "../../../../services/utils/include",
   ]
   cflags = [
     "-std=c++17",

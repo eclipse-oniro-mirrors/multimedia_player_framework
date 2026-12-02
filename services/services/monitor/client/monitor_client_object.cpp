@@ -27,7 +27,7 @@ namespace Media {
 int32_t MonitorClientObject::EnableMonitor()
 {
 #ifdef USE_MONITOR
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " EnableMonitor", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " EnableMonitor", uniqueId_);
     std::lock_guard<std::mutex> lock(monitorMutex_);
     if (monitorEnable_) {
         return MSERR_OK;
@@ -46,7 +46,7 @@ int32_t MonitorClientObject::EnableMonitor()
 
 int32_t MonitorClientObject::DisableMonitor()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " DisableMonitor", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " DisableMonitor", uniqueId_);
     std::lock_guard<std::mutex> lock(monitorMutex_);
     if (!monitorEnable_) {
         return MSERR_OK;

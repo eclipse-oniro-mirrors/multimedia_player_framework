@@ -141,7 +141,7 @@ napi_value MediaSourceNapi::Constructor(napi_env env, napi_callback_info info)
         return result;
     }
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Constructor success", FAKE_POINTER(jsMediaSource));
+    MEDIA_LOGI("%{public}" PRIu64 " Constructor success", jsMediaSource->uniqueId_);
     return jsThis;
 }
 

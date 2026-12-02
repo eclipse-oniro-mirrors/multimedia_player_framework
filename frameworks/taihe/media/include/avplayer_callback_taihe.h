@@ -25,6 +25,7 @@
 #include "audio_effect.h"
 #include "audio_device_descriptor.h"
 #include "common_taihe.h"
+#include "media_unique_id.h"
 
 namespace ANI {
 namespace Media {
@@ -111,6 +112,7 @@ public:
     std::atomic<bool> isSetVolume_ = false;
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 private:
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     std::mutex mutex_;
     std::atomic<bool> isLoaded_ = false;
     AVPlayerNotify *listener_ = nullptr;

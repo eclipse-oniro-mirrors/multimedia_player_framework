@@ -21,6 +21,7 @@
 #include <memory>
 #include <mutex>
 #include <surface.h>
+#include "media_unique_id.h"
 #include <thread>
 
 namespace OHOS::Media {
@@ -39,6 +40,7 @@ public:
     void SetCallback(const std::shared_ptr<ScreenCaptureCallBack> &screenCaptureCb);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     sptr<OHOS::SurfaceBuffer> TakeCurrentBuffer();
     void ReleaseBufferQuietly(sptr<OHOS::SurfaceBuffer> buffer);
     void ReleaseCurrentBufferQuietly();

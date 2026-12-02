@@ -18,6 +18,7 @@
 
 #include <string>
 #include <memory>
+#include "media_unique_id.h"
 #ifdef SUPPORT_PLAYER
 #include "i_player_engine.h"
 #endif
@@ -40,6 +41,8 @@ namespace OHOS {
 namespace Media {
 class IEngineFactory {
 public:
+    uint64_t uniqueId_ = AllocateUniqueId();
+
     enum class Scene {
         SCENE_PLAYBACK,
         SCENE_AVMETADATA,

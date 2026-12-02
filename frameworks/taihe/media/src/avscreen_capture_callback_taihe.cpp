@@ -26,12 +26,12 @@ namespace ANI {
 namespace Media {
 AVScreenCaptureCallback::AVScreenCaptureCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances create", uniqueId_);
 }
 
 AVScreenCaptureCallback::~AVScreenCaptureCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances destroy", uniqueId_);
 }
 
 void AVScreenCaptureCallback::OnError(ScreenCaptureErrorType errorType, int32_t errorCode)

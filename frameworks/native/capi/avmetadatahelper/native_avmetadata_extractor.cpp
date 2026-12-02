@@ -14,6 +14,7 @@
  */
 
 #include "media_log.h"
+#include "media_unique_id.h"
 #include "media_errors.h"
 #include "native_mfmagic.h"
 #include "image_source.h"
@@ -50,6 +51,7 @@ struct AVMetadataExtractorObject : public OH_AVMetadataExtractor {
     const std::shared_ptr<AVMetadataHelper> aVMetadataHelper_ = nullptr;
     std::atomic<HelperState> state_ = HelperState::HELPER_STATE_IDLE;
     const std::shared_ptr<NativeAVMetadataHelperCallback> helperCb_ = nullptr;
+    uint64_t uniqueId_ = OHOS::AllocateUniqueId();
 };
 
 class OnFrameFetchedCallback : public BaseCallback {
@@ -224,7 +226,7 @@ OH_AVMetadataExtractor* OH_AVMetadataExtractor_Create(void)
     CHECK_AND_RETURN_RET_LOG(res == MSERR_OK, nullptr, "failed to SetHelperCallback");
     struct AVMetadataExtractorObject *object = new(std::nothrow) AVMetadataExtractorObject(aVMetadataHelper, callback);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "failed to new AVMetadataExtractorObject");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " OH_AVMetadataExtractor", FAKE_POINTER(object));
+    MEDIA_LOGI("%{public}" PRIu64 " OH_AVMetadataExtractor", object->uniqueId_);
 
     return object;
 }

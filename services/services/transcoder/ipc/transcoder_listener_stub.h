@@ -19,6 +19,7 @@
 #include "i_standard_transcoder_listener.h"
 #include "transcoder.h"
 #include "monitor_client_object.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -33,6 +34,7 @@ public:
     void SetMonitor(const std::weak_ptr<MonitorClientObject> &monitor);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<TransCoderCallback> callback_ = nullptr;
     std::weak_ptr<MonitorClientObject> monitor_;
     std::mutex callbackMutex_;

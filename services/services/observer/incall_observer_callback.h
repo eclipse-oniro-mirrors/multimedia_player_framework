@@ -17,6 +17,7 @@
 #define INCALL_OBSERVER_CALLBACK_H
 
 #include "screen_capture.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -25,6 +26,7 @@ class InCallObserverCallBack {
 public:
     virtual ~InCallObserverCallBack() = default;
     virtual bool OnTelCallStateUpdated(bool isInCall) = 0;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 } // namespace Media

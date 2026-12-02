@@ -22,6 +22,7 @@
 #include "multimedia_audio_common.h"
 #include "multimedia_audio_ffi.h"
 #include "player.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -132,6 +133,7 @@ public:
     std::function<void(std::vector<float> MaxAmplitudeVec)> amplitudeUpdateCallback = nullptr;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::mutex mutex_;
     CJAVPlayerNotify *listener_ = nullptr;
     std::atomic<bool> isloaded_ = false;

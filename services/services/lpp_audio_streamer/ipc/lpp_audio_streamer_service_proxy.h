@@ -18,6 +18,7 @@
 
 #include "i_standard_lpp_audio_streamer_service.h"
 #include "media_parcel.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -69,6 +70,7 @@ public:
     std::string GetStreamerId() override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<LppAudioStreamerServiceProxy> delegator_;
 };
 } // namespace Media

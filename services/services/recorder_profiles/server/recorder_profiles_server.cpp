@@ -33,12 +33,12 @@ std::shared_ptr<IRecorderProfilesService> RecorderProfilesServer::Create()
 
 RecorderProfilesServer::RecorderProfilesServer()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 RecorderProfilesServer::~RecorderProfilesServer()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 bool RecorderProfilesServer::IsAudioRecorderConfigSupported(const RecorderProfilesData &profile)

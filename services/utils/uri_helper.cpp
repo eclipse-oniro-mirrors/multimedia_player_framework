@@ -164,12 +164,12 @@ void UriHelper::FormatMeForUri(const std::string_view &uri) noexcept
             formattedUri_ += body;
             break;
     }
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " formatted uri: %{private}s", FAKE_POINTER(this), formattedUri_.c_str());
+    MEDIA_LOGD("%{public}" PRIu64 " formatted uri: %{private}s", uniqueId_, formattedUri_.c_str());
 }
 
 void UriHelper::FormatMeForFd() noexcept
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " UriHelper FormatMeForFd fd is %{public}d", FAKE_POINTER(this), fd_);
+    MEDIA_LOGI("%{public}" PRIu64 " UriHelper FormatMeForFd fd is %{public}d", uniqueId_, fd_);
     CHECK_AND_RETURN_LOG(formattedUri_.empty(),
         "formattedUri is valid:%{public}s", formattedUri_.c_str());
     type_ = URI_TYPE_FD;

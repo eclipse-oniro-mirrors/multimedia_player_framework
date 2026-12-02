@@ -35,7 +35,7 @@ MediaServiceStub::MediaServiceStub()
     deathRecipientMap_.clear();
     mediaListenerMap_.clear();
     Init();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 MediaServiceStub::~MediaServiceStub()
@@ -131,8 +131,8 @@ int32_t MediaServiceStub::DestroyStubForPid(pid_t pid)
 int MediaServiceStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
     MessageOption &option)
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Stub: OnRemoteRequest of code: %{public}u is received",
-        FAKE_POINTER(this), code);
+    MEDIA_LOGI("%{public}" PRIu64 " Stub: OnRemoteRequest of code: %{public}u is received",
+        uniqueId_, code);
 
     auto remoteDescriptor = data.ReadInterfaceToken();
     if (remoteDescriptor.empty()) {

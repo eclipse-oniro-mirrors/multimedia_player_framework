@@ -42,6 +42,7 @@ ohos_fuzztest("LowPowerAudioSinkconcurrentFuzzTest") {
     "$MEDIA_ROOT_DIR/test/fuzztest/common",
     "$MEDIA_ROOT_DIR/interfaces/inner_api",
     "$MEDIA_ROOT_DIR/services/services/monitor/client",
+    "$MEDIA_ROOT_DIR/services/utils/include",
   ]
   cflags = [
     "-std=c++17",

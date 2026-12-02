@@ -20,6 +20,7 @@
 #include "media_death_recipient.h"
 #include "lpp_video_streamer.h"
 #include "nocopyable.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -33,6 +34,7 @@ public:
 
 private:
     sptr<IStandardLppVideoStreamerListener> listener_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class LppVideoStreamerListenerProxy : public IRemoteProxy<IStandardLppVideoStreamerListener>, public NoCopyable {
@@ -44,6 +46,7 @@ public:
     void OnInfo(VideoStreamerOnInfoType type, int32_t extra, const Format &infoBody = {}) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     static inline BrokerDelegator<LppVideoStreamerListenerProxy> delegator_;
 };
 }

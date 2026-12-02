@@ -20,6 +20,7 @@
 #include "nocopyable.h"
 #include "i_recorder_service.h"
 #include "hitrace/tracechain.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -85,6 +86,7 @@ public:
     int32_t SetUserMeta(const std::shared_ptr<Meta> &userMeta) override;
     int32_t SetWillMuteWhenInterrupted(bool muteWhenInterrupted) override;
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<IRecorderService> recorderService_ = nullptr;
     sptr<Surface> surface_ = nullptr;
     sptr<Surface> metaSurface_ = nullptr;

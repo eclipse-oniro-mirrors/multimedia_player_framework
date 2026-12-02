@@ -946,7 +946,7 @@ napi_value SoundPoolNapi::JsClearOnCallback(napi_env env, napi_callback_info inf
 
     soundPoolNapi->CancelCallbackReference(callbackName);
 
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " JsClearOnCallback success", FAKE_POINTER(soundPoolNapi));
+    MEDIA_LOGI("%{public}" PRIu64 " JsClearOnCallback success", soundPoolNapi->uniqueId_);
     DFX_API_CALL_SUCC(off);
     return result;
 }
@@ -957,12 +957,12 @@ SoundPoolNapi* SoundPoolNapi::GetJsInstanceAndArgs(napi_env env, napi_callback_i
     napi_value jsThis = nullptr;
     napi_status status = napi_get_cb_info(env, info, &argCount, args, &jsThis, nullptr);
     CHECK_AND_RETURN_RET_LOG(status == napi_ok && jsThis != nullptr, nullptr, "failed to napi_get_cb_info");
-    MEDIA_LOGI("0x:%{public}06" PRIXPTR " instance argCount:%{public}zu", FAKE_POINTER(jsThis), argCount);
 
     SoundPoolNapi *soundPoolNapi = nullptr;
 
     status = napi_unwrap(env, jsThis, reinterpret_cast<void **>(&soundPoolNapi));
     CHECK_AND_RETURN_RET_LOG(status == napi_ok && soundPoolNapi != nullptr, nullptr, "failed to retrieve instance");
+    MEDIA_LOGI("%{public}" PRIu64 " instance argCount:%{public}zu", soundPoolNapi->uniqueId_, argCount);
 
     return soundPoolNapi;
 }

@@ -17,17 +17,18 @@
 #include "media_core.h"
 #include "scope_guard.h"
 #include "cj_lambda.h"
+#include "media_log.h"
 
 namespace OHOS {
 namespace Media {
 CJAVScreenCaptureCallback::CJAVScreenCaptureCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances create", uniqueId_);
 }
 
 CJAVScreenCaptureCallback::~CJAVScreenCaptureCallback()
 {
-    MEDIA_LOGI("0x%{public}06" PRIXPTR "Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 "Instances destroy", uniqueId_);
 }
 
 void CJAVScreenCaptureCallback::SendErrorCallback(int32_t errCode, const std::string &msg)

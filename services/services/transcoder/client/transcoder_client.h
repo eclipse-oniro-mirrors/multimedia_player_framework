@@ -21,6 +21,7 @@
 #include "i_standard_transcoder_service.h"
 #include "transcoder_listener_stub.h"
 #include "monitor_client_object.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -56,6 +57,7 @@ public:
     void MediaServerDied();
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     int32_t CreateListenerObject();
     int32_t ExecuteWhen(int32_t ret, bool ok);
 

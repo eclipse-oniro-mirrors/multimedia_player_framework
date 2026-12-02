@@ -86,7 +86,7 @@ std::shared_ptr<PlayerClient> PlayerClient::Create(const sptr<IStandardPlayerSer
 PlayerClient::PlayerClient(const sptr<IStandardPlayerService> &ipcProxy)
     : playerProxy_(ipcProxy)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 PlayerClient::~PlayerClient()
@@ -99,7 +99,7 @@ PlayerClient::~PlayerClient()
         (void)playerProxy_->DestroyStub();
         playerProxy_ = nullptr;
     }
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t PlayerClient::CreateListenerObject()
@@ -135,7 +135,7 @@ void PlayerClient::MediaServerDied()
 
 int32_t PlayerClient::SetPlayerProducer(const PlayerProducer producer)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " SetPlayerProducer %{public}d", FAKE_POINTER(this), producer);
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " SetPlayerProducer %{public}d", uniqueId_, producer);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->SetPlayerProducer(producer);
@@ -143,7 +143,7 @@ int32_t PlayerClient::SetPlayerProducer(const PlayerProducer producer)
 
 int32_t PlayerClient::SetSource(const std::string &url)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " SetSource url in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " SetSource url in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->SetSource(url);
@@ -151,7 +151,7 @@ int32_t PlayerClient::SetSource(const std::string &url)
 
 int32_t PlayerClient::SetSource(const std::shared_ptr<IMediaDataSource> &dataSrc)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " SetSource dataSrc in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " SetSource dataSrc in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     CHECK_AND_RETURN_RET_LOG(dataSrc != nullptr, MSERR_NO_MEMORY, "data source is nullptr");
@@ -166,7 +166,7 @@ int32_t PlayerClient::SetSource(const std::shared_ptr<IMediaDataSource> &dataSrc
 
 int32_t PlayerClient::SetSource(int32_t fd, int64_t offset, int64_t size)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " SetSource in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " SetSource in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->SetSource(fd, offset, size);
@@ -196,7 +196,7 @@ int32_t PlayerClient::AddSubSource(int32_t fd, int64_t offset, int64_t size)
 
 int32_t PlayerClient::Play()
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " Play in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " Play in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     (void)EnableMonitor();
@@ -240,7 +240,7 @@ int32_t PlayerClient::SetRenderFirstFrame(bool display)
 
 int32_t PlayerClient::PrepareAsync()
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " PrepareAsync in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " PrepareAsync in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->PrepareAsync();
@@ -248,7 +248,7 @@ int32_t PlayerClient::PrepareAsync()
 
 int32_t PlayerClient::Pause()
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " Pause in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " Pause in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return DisableWhenOK(playerProxy_->Pause());
@@ -313,7 +313,7 @@ int32_t PlayerClient::SetVolumeMode(int32_t mode)
 
 int32_t PlayerClient::Seek(int64_t mSeconds, PlayerSeekMode mode)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " Seek in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " Seek in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->Seek(mSeconds, mode);
@@ -321,7 +321,7 @@ int32_t PlayerClient::Seek(int64_t mSeconds, PlayerSeekMode mode)
 
 int32_t PlayerClient::SeekToDefaultPosition()
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " SeekToDefaultPosition in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " SeekToDefaultPosition in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->SeekToDefaultPosition();
@@ -420,7 +420,7 @@ int32_t PlayerClient::SetPlaybackRate(float rate)
 
 int32_t PlayerClient::SetMediaSource(const std::shared_ptr<AVMediaSource> &mediaSource, AVPlayStrategy strategy)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " SetMediaSource in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " SetMediaSource in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(mediaSource != nullptr, MSERR_INVALID_VAL, "mediaSource is nullptr!");
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
@@ -435,7 +435,7 @@ int32_t PlayerClient::SetMediaSource(const std::shared_ptr<AVMediaSource> &media
     std::shared_ptr<DownloadedCache::DownloadedCacheManager> cacheManager;
     std::string cacheDir = mediaSource->GetDirectoryPath();
     if (!cacheDir.empty()) {
-        MEDIA_LOGI("PlayerClient:0x%{public}06" PRIXPTR " directoryPath in", FAKE_POINTER(this));
+        MEDIA_LOGI("PlayerClient:%{public}" PRIu64 " directoryPath in", uniqueId_);
         cacheManager = std::make_shared<DownloadedCache::DownloadedCacheManager>(cacheDir);
         auto downloadedCacheLoader = std::make_shared<DownloadedCache::DownloadedCacheLoader>(cacheManager);
         mediaSource->mediaSourceLoaderCb_ = downloadedCacheLoader;
@@ -680,7 +680,7 @@ int32_t PlayerClient::EnableCameraPostprocessing()
 
 int32_t PlayerClient::SetCameraPostprocessing(bool isOpen)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " SetCameraPostprocessing in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " SetCameraPostprocessing in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->SetCameraPostprocessing(isOpen);
@@ -688,7 +688,7 @@ int32_t PlayerClient::SetCameraPostprocessing(bool isOpen)
 
 int32_t PlayerClient::EnableReportMediaProgress(bool enable)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " EnableReportMediaProgress in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " EnableReportMediaProgress in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->EnableReportMediaProgress(enable);
@@ -696,7 +696,7 @@ int32_t PlayerClient::EnableReportMediaProgress(bool enable)
 
 int32_t PlayerClient::EnableReportAudioInterrupt(bool enable)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " EnableReportAudioInterrupt in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " EnableReportAudioInterrupt in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->EnableReportAudioInterrupt(enable);
@@ -718,7 +718,7 @@ int32_t PlayerClient::SetLoudnessGain(float loudnessGain)
 
 int32_t PlayerClient::GetGlobalInfo(std::shared_ptr<Meta> &globalInfo)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " GetGlobalInfo in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " GetGlobalInfo in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->GetGlobalInfo(globalInfo);
@@ -738,7 +738,7 @@ int32_t PlayerClient::GetTrackDescription(Format &format, uint32_t trackIndex)
 
 int32_t PlayerClient::RegisterDeviceCapability(IsAudioPassthrough callback, GetDolbyList getDolbyList)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " RegisterDeviceCapability", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " RegisterDeviceCapability", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, MSERR_NO_MEMORY, "isAudioPassthrough is nullptr");
     CHECK_AND_RETURN_RET_LOG(getDolbyList != nullptr, MSERR_NO_MEMORY, "getDolbyList is nullptr");
@@ -775,7 +775,7 @@ int32_t PlayerClient::GetVideoSample(int32_t &outputResult)
 
 int32_t PlayerClient::CreatePCMCallbackObject()
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " CreatePCMCallbackObject", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " CreatePCMCallbackObject", uniqueId_);
     CHECK_AND_RETURN_RET_NOLOG(pcmCallbackStub_ == nullptr, MSERR_OK);
 
     pcmCallbackStub_ = new(std::nothrow) PCMOutputCallbackStub();
@@ -791,7 +791,7 @@ int32_t PlayerClient::CreatePCMCallbackObject()
 
 int32_t PlayerClient::SetPCMOutputCallback(const std::shared_ptr<PlayerCallback> &callback)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " SetPCMOutputCallback", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " SetPCMOutputCallback", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     auto ret = CreatePCMCallbackObject();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "failed to create pcm callback stub.");
@@ -806,7 +806,7 @@ int32_t PlayerClient::SetPCMOutputCallback(const std::shared_ptr<PlayerCallback>
 
 int32_t PlayerClient::SetPCMProcessorCallback(const std::shared_ptr<PlayerCallback> &callback)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " SetPCMProcessorCallback", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " SetPCMProcessorCallback", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     auto ret = CreatePCMCallbackObject();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "failed to create pcm callback stub.");
@@ -821,7 +821,7 @@ int32_t PlayerClient::SetPCMProcessorCallback(const std::shared_ptr<PlayerCallba
 
 int32_t PlayerClient::SetPCMProcessorMaxLen(int32_t maxProcessedPcmLen)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " SetPCMProcessorMaxLen", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " SetPCMProcessorMaxLen", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist.");
 
     return playerProxy_->SetPCMProcessorMaxLen(maxProcessedPcmLen);
@@ -830,7 +830,7 @@ int32_t PlayerClient::SetPCMProcessorMaxLen(int32_t maxProcessedPcmLen)
 int32_t PlayerClient::AddAdsMediaSource(const std::shared_ptr<AVMediaSource> &mediaSource,
     int64_t startMs, std::string &outId)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " AddAdsMediaSource in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " AddAdsMediaSource in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->AddAdsMediaSource(mediaSource, startMs, outId);
@@ -838,7 +838,7 @@ int32_t PlayerClient::AddAdsMediaSource(const std::shared_ptr<AVMediaSource> &me
 
 int32_t PlayerClient::RemoveAdsMediaSource(const std::string &id)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " RemoveAdsMediaSource in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " RemoveAdsMediaSource in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->RemoveAdsMediaSource(id);
@@ -846,7 +846,7 @@ int32_t PlayerClient::RemoveAdsMediaSource(const std::string &id)
 
 int32_t PlayerClient::SkipCurrentAdsMediaSource()
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " SkipCurrentAdsMediaSource in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " SkipCurrentAdsMediaSource in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->SkipCurrentAdsMediaSource();
@@ -854,7 +854,7 @@ int32_t PlayerClient::SkipCurrentAdsMediaSource()
 
 int32_t PlayerClient::DisableAllAdsMediaSource()
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " DisableAllAdsMediaSource in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " DisableAllAdsMediaSource in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->DisableAllAdsMediaSource();
@@ -862,7 +862,7 @@ int32_t PlayerClient::DisableAllAdsMediaSource()
 
 int32_t PlayerClient::CheckSupportPlaybackCommand(PlaybackCommand command, bool &support)
 {
-    MEDIA_LOGD("PlayerClient:0x%{public}06" PRIXPTR " CheckSupportPlaybackCommand in", FAKE_POINTER(this));
+    MEDIA_LOGD("PlayerClient:%{public}" PRIu64 " CheckSupportPlaybackCommand in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(playerProxy_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     return playerProxy_->CheckSupportPlaybackCommand(command, support);

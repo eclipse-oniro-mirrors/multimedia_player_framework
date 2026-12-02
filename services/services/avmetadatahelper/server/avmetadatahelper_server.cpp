@@ -54,12 +54,12 @@ AVMetadataHelperServer::AVMetadataHelperServer()
     appTokenId_ = IPCSkeleton::GetCallingTokenID();
     MEDIA_LOGI("appUid: %{public}d, appPid: %{public}d, appName: %{public}s", appUid_, appPid_, appName_.c_str());
     (void)taskQue_.Start();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 AVMetadataHelperServer::~AVMetadataHelperServer()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     auto task = std::make_shared<TaskHandler<void>>([&, this] {
         avMetadataHelperEngine_ = nullptr;
@@ -101,7 +101,7 @@ int32_t AVMetadataHelperServer::SetSource(const std::string &uri, int32_t usage)
             "Failed to create avmetadatahelper engine");
         int32_t ret = avMetadataHelperEngine_->SetSource(uriHelper_->FormattedUri(), usage);
         currState_ = ret == MSERR_OK ? HELPER_PREPARED : HELPER_STATE_ERROR;
-        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "0x%{public}06" PRIXPTR " SetSource failed", FAKE_POINTER(this));
+        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "%{public}" PRIu64 " SetSource failed", uniqueId_);
         return ret;
     });
     CHECK_AND_RETURN_RET_LOG(task != nullptr, MSERR_NO_MEMORY, "Failed to create task");
@@ -155,8 +155,8 @@ int32_t AVMetadataHelperServer::SetUrlSource(const std::string &uri, const std::
             "Failed to create avmetadatahelper engine");
         int32_t ret = avMetadataHelperEngine_->SetUrlSource(uri, header);
         currState_ = ret == MSERR_OK ? HELPER_PREPARED : HELPER_STATE_ERROR;
-        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "0x%{public}06" PRIXPTR " SetUrlSource failed",
-            FAKE_POINTER(this));
+        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "%{public}" PRIu64 " SetUrlSource failed",
+            uniqueId_);
         return ret;
     });
     CHECK_AND_RETURN_RET_LOG(task != nullptr, MSERR_NO_MEMORY, "Failed to create task");
@@ -213,7 +213,7 @@ int32_t AVMetadataHelperServer::SetSource(int32_t fd, int64_t offset, int64_t si
 
         int32_t ret = avMetadataHelperEngine_->SetSource(uriHelper_->FormattedUri(), usage);
         currState_ = ret == MSERR_OK ? HELPER_PREPARED : HELPER_STATE_ERROR;
-        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "0x%{public}06" PRIXPTR " SetSource failed", FAKE_POINTER(this));
+        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "%{public}" PRIu64 " SetSource failed", uniqueId_);
         return ret;
     });
     CHECK_AND_RETURN_RET_LOG(task != nullptr, MSERR_NO_MEMORY, "Failed to create task");

@@ -41,6 +41,7 @@
 #include "system_sound_manager_utils.h"
 #include "string_ex.h"
 #include "parameters.h"
+#include "media_log.h"
 
 using namespace std;
 using namespace nlohmann;
@@ -1521,12 +1522,12 @@ std::string SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset(
     const std::shared_ptr<AbilityRuntime::Context> &context, const std::shared_ptr<ToneAttrs> &toneAttrs,
     ParamsForAddCustomizedTone &paramsForAddCustomizedTone)
 {
-    MediaTrace::TraceBegin("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", FAKE_POINTER(this));
+    MediaTrace::TraceBegin("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", uniqueId_);
     off_t fileSize = 0;
     std::string checkResult = AddCustomizedToneCheck(toneAttrs, paramsForAddCustomizedTone.length);
     if (!checkResult.empty()) {
         SendCustomizedToneEvent(true, toneAttrs, fileSize, originalMimeType_, ERROR);
-        MediaTrace::TraceEnd("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", FAKE_POINTER(this));
+        MediaTrace::TraceEnd("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", uniqueId_);
         return checkResult;
     }
     std::lock_guard<std::mutex> lock(uriMutex_);
@@ -1535,7 +1536,7 @@ std::string SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset(
     if (srcFd < 0 || lseekResult == -1) {
         MEDIA_LOGE("AddCustomizedToneByFdAndOffset: fd is error");
         SendCustomizedToneEvent(true, toneAttrs, paramsForAddCustomizedTone.length, originalMimeType_, ERROR);
-        MediaTrace::TraceEnd("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", FAKE_POINTER(this));
+        MediaTrace::TraceEnd("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", uniqueId_);
         return "";
     }
     std::shared_ptr<DataShare::DataShareHelper> dataShareHelper =
@@ -1543,13 +1544,13 @@ std::string SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset(
     if (dataShareHelper == nullptr) {
         MEDIA_LOGE("AddCustomizedToneByFdAndOffset: Create dataShare failed, datashare or ringtone library error.");
         SendCustomizedToneEvent(true, toneAttrs, paramsForAddCustomizedTone.length, originalMimeType_, ERROR);
-        MediaTrace::TraceEnd("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", FAKE_POINTER(this));
+        MediaTrace::TraceEnd("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", uniqueId_);
         return "";
     }
     int32_t sert = AddCustomizedTone(dataShareHelper, toneAttrs, paramsForAddCustomizedTone.length);
     if (sert < 0) {
         SendCustomizedToneEvent(true, toneAttrs, paramsForAddCustomizedTone.length, originalMimeType_, ERROR);
-        MediaTrace::TraceEnd("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", FAKE_POINTER(this));
+        MediaTrace::TraceEnd("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", uniqueId_);
         std::string result = DealAddCustomizedToneError(sert, paramsForAddCustomizedTone, toneAttrs, dataShareHelper);
         dataShareHelper->Release();
         return result;
@@ -1607,7 +1608,7 @@ std::string SystemSoundManagerImpl::CustomizedToneWriteFile(
         DeleteCustomizedTone(dataShareHelper, toneAttrs, paramsForAddCustomizedTone.length);
         dataShareHelper->Release();
         SendCustomizedToneEvent(true, toneAttrs, paramsForAddCustomizedTone.length, originalMimeType_, ERROR);
-        MediaTrace::TraceEnd("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", FAKE_POINTER(this));
+        MediaTrace::TraceEnd("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", uniqueId_);
         return "";
     }
     MEDIA_LOGI("CustomizedToneWriteFile: OpenFile success, begin write file.");
@@ -1628,7 +1629,7 @@ std::string SystemSoundManagerImpl::CustomizedToneWriteFile(
     fdsan_close_with_tag(dstFd, FD_SYSTEM_SOUND_CUSTOMIZED_TONE_WRITE_TAG);
     dataShareHelper->Release();
     SendCustomizedToneEvent(true, toneAttrs, paramsForAddCustomizedTone.length, originalMimeType_, SUCCESS);
-    MediaTrace::TraceEnd("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", FAKE_POINTER(this));
+    MediaTrace::TraceEnd("SystemSoundManagerImpl::AddCustomizedToneByFdAndOffset", uniqueId_);
     return toneAttrs->GetUri();
 }
 

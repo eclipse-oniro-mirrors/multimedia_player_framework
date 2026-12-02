@@ -63,7 +63,7 @@ bool ScreenCaptureMonitor::IsSystemScreenRecorderWorking()
 
 int32_t ScreenCaptureMonitorImpl::InitInner()
 {
-    MEDIA_LOGD("ScreenCaptureMonitorImpl:0x%{public}06" PRIXPTR " Init in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureMonitorImpl:%{public}" PRIu64 " Init in", uniqueId_);
     if (screenCaptureMonitorService_ != nullptr) {
         CHECK_AND_RETURN_RET(!screenCaptureMonitorService_->IsServiceAlive(), MSERR_OK);
         (void)MediaServiceFactory::GetInstance().DestroyScreenCaptureMonitorService(screenCaptureMonitorService_);
@@ -85,7 +85,7 @@ int32_t ScreenCaptureMonitorImpl::Init()
 void ScreenCaptureMonitorImpl::RegisterScreenCaptureMonitorListener(
     sptr<ScreenCaptureMonitor::ScreenCaptureMonitorListener> listener)
 {
-    MEDIA_LOGD("ScreenCaptureMonitorImpl:0x%{public}06" PRIXPTR " RegisterMonitorListener in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureMonitorImpl:%{public}" PRIu64 " RegisterMonitorListener in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_LOG(listener != nullptr, "input listener is nullptr.");
     CHECK_AND_RETURN_LOG(InitInner() == MSERR_OK, "screen capture monitor service does not exist..");
@@ -95,7 +95,7 @@ void ScreenCaptureMonitorImpl::RegisterScreenCaptureMonitorListener(
 void ScreenCaptureMonitorImpl::UnregisterScreenCaptureMonitorListener(
     sptr<ScreenCaptureMonitor::ScreenCaptureMonitorListener> listener)
 {
-    MEDIA_LOGD("ScreenCaptureMonitorImpl:0x%{public}06" PRIXPTR " UnregisterMonitorListener in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureMonitorImpl:%{public}" PRIu64 " UnregisterMonitorListener in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_LOG(listener != nullptr, "input listener is nullptr.");
     CHECK_AND_RETURN_LOG(screenCaptureMonitorService_ != nullptr, "screen capture monitor service does not exist..");
@@ -104,7 +104,7 @@ void ScreenCaptureMonitorImpl::UnregisterScreenCaptureMonitorListener(
 
 std::list<int32_t> ScreenCaptureMonitorImpl::IsScreenCaptureWorking()
 {
-    MEDIA_LOGD("ScreenCaptureMonitorImpl:0x%{public}06" PRIXPTR " IsScreenCaptureWorking in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureMonitorImpl:%{public}" PRIu64 " IsScreenCaptureWorking in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(InitInner() == MSERR_OK, {},
         "screen capture monitor service does not exist.");
@@ -113,7 +113,7 @@ std::list<int32_t> ScreenCaptureMonitorImpl::IsScreenCaptureWorking()
 
 bool ScreenCaptureMonitorImpl::IsSystemScreenRecorder(int32_t pid)
 {
-    MEDIA_LOGD("ScreenCaptureMonitorImpl:0x%{public}06" PRIXPTR " IsSystemScreenRecorder in", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureMonitorImpl:%{public}" PRIu64 " IsSystemScreenRecorder in", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(InitInner() == MSERR_OK, false,
         "screen capture monitor service does not exist.");
@@ -122,8 +122,8 @@ bool ScreenCaptureMonitorImpl::IsSystemScreenRecorder(int32_t pid)
 
 bool ScreenCaptureMonitorImpl::IsSystemScreenRecorderWorking()
 {
-    MEDIA_LOGD("ScreenCaptureMonitorImpl:0x%{public}06" PRIXPTR " IsSystemScreenRecorderWorking in",
-        FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureMonitorImpl:%{public}" PRIu64 " IsSystemScreenRecorderWorking in",
+        uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(InitInner() == MSERR_OK, false,
         "screen capture monitor service does not exist.");
@@ -132,16 +132,16 @@ bool ScreenCaptureMonitorImpl::IsSystemScreenRecorderWorking()
 
 ScreenCaptureMonitorImpl::ScreenCaptureMonitorImpl()
 {
-    MEDIA_LOGD("ScreenCaptureMonitorImpl:0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureMonitorImpl:%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 ScreenCaptureMonitorImpl::~ScreenCaptureMonitorImpl()
 {
-    MEDIA_LOGD("ScreenCaptureMonitorImpl:0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureMonitorImpl:%{public}" PRIu64 " Instances destroy", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN(screenCaptureMonitorService_ == nullptr);
-    MEDIA_LOGD("ScreenCaptureMonitorImpl:0x%{public}06" PRIXPTR " DestroyScreenCaptureMonitorService",
-        FAKE_POINTER(this));
+    MEDIA_LOGD("ScreenCaptureMonitorImpl:%{public}" PRIu64 " DestroyScreenCaptureMonitorService",
+        uniqueId_);
     (void)MediaServiceFactory::GetInstance().DestroyScreenCaptureMonitorService(screenCaptureMonitorService_);
     screenCaptureMonitorService_ = nullptr;
 }

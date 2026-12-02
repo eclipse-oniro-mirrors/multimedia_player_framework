@@ -23,6 +23,7 @@
 #include "napi/native_node_api.h"
 #include "task_queue.h"
 #include "common_napi.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -84,6 +85,7 @@ private:
     std::shared_ptr<RecorderCallback> callbackNapi_ = nullptr;
     std::unique_ptr<TaskQueue> taskQue_;
     std::map<std::string, std::shared_ptr<AutoRef>> refMap_;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 } // namespace Media
 } // namespace OHOS

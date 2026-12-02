@@ -21,6 +21,7 @@
 #include <chrono>
 #include <atomic>
 #include "incall_observer_callback.h"
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -35,6 +36,7 @@ public:
     bool OnCallStateUpdated(bool inCall);
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     bool RegisterObserver();
     void UnRegisterObserver();
     InCallObserver();

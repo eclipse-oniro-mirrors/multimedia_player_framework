@@ -39,7 +39,7 @@ std::shared_ptr<Recorder> RecorderFactory::CreateRecorder()
 
 int32_t RecorderImpl::Init()
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " Init in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " Init in", uniqueId_);
     HiTraceChain::SetId(traceId_);
     recorderService_ = MediaServiceFactory::GetInstance().CreateRecorderService();
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NO_MEMORY, "failed to create recorder service");
@@ -60,7 +60,7 @@ int32_t RecorderImpl::GetLocation(Location &location)
 
 RecorderImpl::RecorderImpl()
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " Instances create", uniqueId_);
     traceId_ = HiTraceChain::Begin("AVRecorder", HITRACE_FLAG_DEFAULT);
 }
 
@@ -71,109 +71,109 @@ RecorderImpl::~RecorderImpl()
         recorderService_ = nullptr;
     }
     HiTraceChain::End(traceId_);
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t RecorderImpl::SetVideoSource(VideoSourceType source, int32_t &sourceId)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetVideoSource in, source is %{public}d, sourceId is %{public}d",
-        FAKE_POINTER(this), source, sourceId);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetVideoSource in, source is %{public}d, sourceId is %{public}d",
+        uniqueId_, source, sourceId);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetVideoSource(source, sourceId);
 }
 
 int32_t RecorderImpl::SetVideoEncoder(int32_t sourceId, VideoCodecFormat encoder)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetVideoEncoder in, sourceId is %{public}d, "
-        "encoder is %{public}d", FAKE_POINTER(this), sourceId, encoder);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetVideoEncoder in, sourceId is %{public}d, "
+        "encoder is %{public}d", uniqueId_, sourceId, encoder);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetVideoEncoder(sourceId, encoder);
 }
 
 int32_t RecorderImpl::SetVideoSize(int32_t sourceId, int32_t width, int32_t height)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetVideoSize in, sourceId is %{public}d, width is %{public}d, "
-        "height is %{public}d", FAKE_POINTER(this), sourceId, width, height);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetVideoSize in, sourceId is %{public}d, width is %{public}d, "
+        "height is %{public}d", uniqueId_, sourceId, width, height);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetVideoSize(sourceId, width, height);
 }
 
 int32_t RecorderImpl::SetVideoFrameRate(int32_t sourceId, int32_t frameRate)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetVideoFrameRate in, sourceId is %{public}d, "
-        "frameRate is %{public}d", FAKE_POINTER(this), sourceId, frameRate);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetVideoFrameRate in, sourceId is %{public}d, "
+        "frameRate is %{public}d", uniqueId_, sourceId, frameRate);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetVideoFrameRate(sourceId, frameRate);
 }
 
 int32_t RecorderImpl::RecorderImpl::SetVideoEncodingBitRate(int32_t sourceId, int32_t rate)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetVideoEncodingBitRate in, sourceId is %{public}d, "
-        "rate is %{public}d", FAKE_POINTER(this), sourceId, rate);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetVideoEncodingBitRate in, sourceId is %{public}d, "
+        "rate is %{public}d", uniqueId_, sourceId, rate);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetVideoEncodingBitRate(sourceId, rate);
 }
 
 int32_t RecorderImpl::RecorderImpl::SetVideoIsHdr(int32_t sourceId, bool isHdr)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetVideoIsHdr in, sourceId is %{public}d, isHdr is %{public}d",
-        FAKE_POINTER(this), sourceId, isHdr);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetVideoIsHdr in, sourceId is %{public}d, isHdr is %{public}d",
+        uniqueId_, sourceId, isHdr);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetVideoIsHdr(sourceId, isHdr);
 }
 
 int32_t RecorderImpl::RecorderImpl::SetVideoEnableTemporalScale(int32_t sourceId, bool enableTemporalScale)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetVideoEnableTemporalScale in, sourceId is %{public}d, "
-        "enableTemporalScale is %{public}d", FAKE_POINTER(this), sourceId, enableTemporalScale);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetVideoEnableTemporalScale in, sourceId is %{public}d, "
+        "enableTemporalScale is %{public}d", uniqueId_, sourceId, enableTemporalScale);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetVideoEnableTemporalScale(sourceId, enableTemporalScale);
 }
 
 int32_t RecorderImpl::RecorderImpl::SetVideoEnableStableQualityMode(int32_t sourceId, bool enableStableQualityMode)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetVideoEnableStableQualityMode in, sourceId is %{public}d, "
-        "enableStableQualityMode is %{public}d", FAKE_POINTER(this), sourceId, enableStableQualityMode);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetVideoEnableStableQualityMode in, sourceId is %{public}d, "
+        "enableStableQualityMode is %{public}d", uniqueId_, sourceId, enableStableQualityMode);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetVideoEnableStableQualityMode(sourceId, enableStableQualityMode);
 }
 
 int32_t RecorderImpl::RecorderImpl::SetVideoEnableBFrame(int32_t sourceId, bool enableBFrame)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetVideoEnableBFrame in, sourceId is %{public}d, "
-        "enableBFrame is %{public}d", FAKE_POINTER(this), sourceId, enableBFrame);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetVideoEnableBFrame in, sourceId is %{public}d, "
+        "enableBFrame is %{public}d", uniqueId_, sourceId, enableBFrame);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetVideoEnableBFrame(sourceId, enableBFrame);
 }
 
 int32_t RecorderImpl::SetVideoSqrFactor(int32_t sourceId, int32_t sqrFactor)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetVideoSqrFactor in, sourceId is %{public}d, "
-        "sqrFactor is %{public}d", FAKE_POINTER(this), sourceId, sqrFactor);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetVideoSqrFactor in, sourceId is %{public}d, "
+        "sqrFactor is %{public}d", uniqueId_, sourceId, sqrFactor);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetVideoSqrFactor(sourceId, sqrFactor);
 }
 
 int32_t RecorderImpl::SetVideoEnableRoi(int32_t sourceId, bool enableRoi)
 {
-    MEDIA_LOGI("RecorderImpl:%{public}" PRIXPTR " SetVideoEnableRoi in, sourceId is %{public}d, "
-        "enableRoi is %{public}d", FAKE_POINTER(this), sourceId, enableRoi);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetVideoEnableRoi in, sourceId is %{public}d, "
+        "enableRoi is %{public}d", uniqueId_, sourceId, enableRoi);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetVideoEnableRoi(sourceId, enableRoi);
 }
 
 int32_t RecorderImpl::SetCaptureRate(int32_t sourceId, double fps)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetCaptureRate in, sourceId is %{public}d, "
-        "fps is %{public}lf", FAKE_POINTER(this), sourceId, fps);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetCaptureRate in, sourceId is %{public}d, "
+        "fps is %{public}lf", uniqueId_, sourceId, fps);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetCaptureRate(sourceId, fps);
 }
 
 sptr<OHOS::Surface> RecorderImpl::GetSurface(int32_t sourceId)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " GetSurface in, sourceId is %{public}d",
-        FAKE_POINTER(this), sourceId);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " GetSurface in, sourceId is %{public}d",
+        uniqueId_, sourceId);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, nullptr, "recorderService_ is nullptr.");
     surface_ = recorderService_->GetSurface(sourceId);
     return surface_;
@@ -181,8 +181,8 @@ sptr<OHOS::Surface> RecorderImpl::GetSurface(int32_t sourceId)
 
 sptr<OHOS::Surface> RecorderImpl::GetMetaSurface(int32_t sourceId)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " GetMetaSurface in, sourceId is %{public}d",
-        FAKE_POINTER(this), sourceId);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " GetMetaSurface in, sourceId is %{public}d",
+        uniqueId_, sourceId);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, nullptr, "recorderService_ is nullptr.");
     metaSurface_ = recorderService_->GetMetaSurface(sourceId);
     return metaSurface_;
@@ -190,64 +190,64 @@ sptr<OHOS::Surface> RecorderImpl::GetMetaSurface(int32_t sourceId)
 
 int32_t RecorderImpl::SetAudioSource(AudioSourceType source, int32_t &sourceId)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetAudioSource in, source is %{public}d, sourceId is %{public}d",
-        FAKE_POINTER(this), source, sourceId);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetAudioSource in, source is %{public}d, sourceId is %{public}d",
+        uniqueId_, source, sourceId);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetAudioSource(source, sourceId);
 }
 
 int32_t RecorderImpl::SetAudioEncoder(int32_t sourceId, AudioCodecFormat encoder)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetAudioEncoder in, sourceId is %{public}d, "
-        "encoder is %{public}d", FAKE_POINTER(this), sourceId, encoder);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetAudioEncoder in, sourceId is %{public}d, "
+        "encoder is %{public}d", uniqueId_, sourceId, encoder);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetAudioEncoder(sourceId, encoder);
 }
 
 int32_t RecorderImpl::SetAudioSampleRate(int32_t sourceId, int32_t rate)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetAudioSampleRate in, sourceId is %{public}d, "
-        "rate is %{public}d", FAKE_POINTER(this), sourceId, rate);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetAudioSampleRate in, sourceId is %{public}d, "
+        "rate is %{public}d", uniqueId_, sourceId, rate);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetAudioSampleRate(sourceId, rate);
 }
 
 int32_t RecorderImpl::SetAudioChannels(int32_t sourceId, int32_t num)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetAudioChannels in, sourceId is %{public}d, num is %{public}d",
-        FAKE_POINTER(this), sourceId, num);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetAudioChannels in, sourceId is %{public}d, num is %{public}d",
+        uniqueId_, sourceId, num);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetAudioChannels(sourceId, num);
 }
 
 int32_t RecorderImpl::SetAudioEncodingBitRate(int32_t sourceId, int32_t bitRate)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetAudioEncodingBitRate in, sourceId is %{public}d, "
-        "bitRate is %{public}d", FAKE_POINTER(this), sourceId, bitRate);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetAudioEncodingBitRate in, sourceId is %{public}d, "
+        "bitRate is %{public}d", uniqueId_, sourceId, bitRate);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetAudioEncodingBitRate(sourceId, bitRate);
 }
 
 int32_t RecorderImpl::SetAudioAacProfile(int32_t sourceId, AacProfile aacProfile)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetAudioAacProfile in, sourceId is %{public}d, "
-        "aacProfile is %{public}d", FAKE_POINTER(this), sourceId, aacProfile);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetAudioAacProfile in, sourceId is %{public}d, "
+        "aacProfile is %{public}d", uniqueId_, sourceId, aacProfile);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetAudioAacProfile(sourceId, aacProfile);
 }
 
 int32_t RecorderImpl::SetMetaSource(MetaSourceType source, int32_t &sourceId)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetMetaSource in, source is %{public}d, sourceId is %{public}d",
-        FAKE_POINTER(this), source, sourceId);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetMetaSource in, source is %{public}d, sourceId is %{public}d",
+        uniqueId_, source, sourceId);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetMetaSource(source, sourceId);
 }
 
 int32_t RecorderImpl::SetMetaConfigs(int32_t sourceId)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetMetaConfigs in, sourceId is %{public}d",
-        FAKE_POINTER(this), sourceId);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetMetaConfigs in, sourceId is %{public}d",
+        uniqueId_, sourceId);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetMetaConfigs(sourceId);
 }
@@ -272,30 +272,30 @@ int32_t RecorderImpl::SetGenre(std::string &genre)
 
 int32_t RecorderImpl::SetMaxDuration(int32_t duration)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetMaxDuration in, duration is %{public}d",
-        FAKE_POINTER(this), duration);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetMaxDuration in, duration is %{public}d",
+        uniqueId_, duration);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetMaxDuration(duration);
 }
 
 int32_t RecorderImpl::SetOutputFormat(OutputFormatType format)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetOutputFormat in, format is %{public}d",
-        FAKE_POINTER(this), format);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetOutputFormat in, format is %{public}d",
+        uniqueId_, format);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetOutputFormat(format);
 }
 
 int32_t RecorderImpl::SetOutputFile(int32_t fd)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetOutputFile in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetOutputFile in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetOutputFile(fd);
 }
 
 int32_t RecorderImpl::SetFileGenerationMode(FileGenerationMode mode)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetFileGenerationMode in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetFileGenerationMode in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetFileGenerationMode(mode);
 }
@@ -303,22 +303,22 @@ int32_t RecorderImpl::SetFileGenerationMode(FileGenerationMode mode)
 
 int32_t RecorderImpl::SetNextOutputFile(int32_t fd)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetNextOutputFile in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetNextOutputFile in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetNextOutputFile(fd);
 }
 
 int32_t RecorderImpl::SetMaxFileSize(int64_t size)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetMaxFileSize in, size is %{public}" PRIi64 "",
-        FAKE_POINTER(this), size);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetMaxFileSize in, size is %{public}" PRIi64 "",
+        uniqueId_, size);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetMaxFileSize(size);
 }
 
 void RecorderImpl::SetLocation(float latitude, float longitude)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetLocation in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetLocation in", uniqueId_);
     CHECK_AND_RETURN_LOG(recorderService_ != nullptr, "recorderService_ is nullptr.");
     recorderService_->SetLocation(latitude, longitude);
     return;
@@ -326,8 +326,8 @@ void RecorderImpl::SetLocation(float latitude, float longitude)
 
 void RecorderImpl::SetOrientationHint(int32_t rotation)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetOrientationHint in, rotation is %{public}d",
-        FAKE_POINTER(this), rotation);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetOrientationHint in, rotation is %{public}d",
+        uniqueId_, rotation);
     CHECK_AND_RETURN_LOG(recorderService_ != nullptr, "recorderService_ is nullptr.");
     recorderService_->SetOrientationHint(rotation);
     return;
@@ -335,7 +335,7 @@ void RecorderImpl::SetOrientationHint(int32_t rotation)
 
 int32_t RecorderImpl::SetRecorderCallback(const std::shared_ptr<RecorderCallback> &callback)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " SetRecorderCallback in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetRecorderCallback in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, MSERR_INVALID_VAL, "input callback is nullptr.");
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetRecorderCallback(callback);
@@ -343,14 +343,14 @@ int32_t RecorderImpl::SetRecorderCallback(const std::shared_ptr<RecorderCallback
 
 int32_t RecorderImpl::Prepare()
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " Prepare in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " Prepare in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->Prepare();
 }
 
 int32_t RecorderImpl::Start()
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " Start in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " Start in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     if (surface_) {
         std::string surfaceAppFwkType = surface_->GetSurfaceAppFrameworkType();
@@ -368,36 +368,36 @@ int32_t RecorderImpl::Start()
 
 int32_t RecorderImpl::Pause()
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " Pause in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " Pause in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->Pause();
 }
 
 int32_t RecorderImpl::Resume()
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " Resume in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " Resume in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->Resume();
 }
 
 int32_t RecorderImpl::Stop(bool block)
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " Stop in, block is %{public}d",
-        FAKE_POINTER(this), block);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " Stop in, block is %{public}d",
+        uniqueId_, block);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->Stop(block);
 }
 
 int32_t RecorderImpl::Reset()
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " Reset in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " Reset in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->Reset();
 }
 
 int32_t RecorderImpl::Release()
 {
-    MEDIA_LOGI("RecorderImpl:0x%{public}06" PRIXPTR " Release in", FAKE_POINTER(this));
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " Release in", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     (void)recorderService_->Release();
     (void)MediaServiceFactory::GetInstance().DestroyRecorderService(recorderService_);

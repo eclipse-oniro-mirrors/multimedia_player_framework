@@ -63,7 +63,7 @@ PlayerServiceStub::PlayerServiceStub()
     : taskQue_("PlayerRequest")
 {
     (void)taskQue_.Start();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 PlayerServiceStub::~PlayerServiceStub()
@@ -78,16 +78,16 @@ PlayerServiceStub::~PlayerServiceStub()
         (void)task->GetResult();
     }
     (void)taskQue_.Stop();
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t PlayerServiceStub::Freeze()
 {
     MediaTrace trace("PlayerServiceStub::Freeze");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Stub received Freeze", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Stub received Freeze", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
     auto task = std::make_shared<TaskHandler<int32_t>>([this] {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Stub freeze in", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Stub freeze in", uniqueId_);
         int32_t ret = MSERR_OK;
         CHECK_AND_RETURN_RET_LOG(!isFrozen_, ret, "can not freeze");
         (void)DisableMonitor(appPid_);
@@ -106,10 +106,10 @@ int32_t PlayerServiceStub::Freeze()
 int32_t PlayerServiceStub::UnFreeze()
 {
     MediaTrace trace("PlayerServiceStub::UnFreeze");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Stub received Unfreeze", FAKE_POINTER(this));
+    MEDIA_LOGI("%{public}" PRIu64 " Stub received Unfreeze", uniqueId_);
     CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "player server is nullptr");
     auto task = std::make_shared<TaskHandler<int32_t>>([this] {
-        MEDIA_LOGI("0x%{public}06" PRIXPTR " Stub Unfreeze in", FAKE_POINTER(this));
+        MEDIA_LOGI("%{public}" PRIu64 " Stub Unfreeze in", uniqueId_);
         int32_t ret = MSERR_OK;
         CHECK_AND_RETURN_RET_LOG(isFrozen_, ret, "can not UnFreeze");
         ret = playerServer_->UnFreeze();
@@ -332,8 +332,7 @@ int32_t PlayerServiceStub::Init()
         playerServer_ = PlayerServer::Create();
     }
     CHECK_AND_RETURN_RET_LOG(playerServer_ != nullptr, MSERR_NO_MEMORY, "failed to create PlayerServer");
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " Instances create 0x%{public}06" PRIXPTR,
-        FAKE_POINTER(this), FAKE_POINTER(playerServer_.get()));
+    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
     appUid_ = IPCSkeleton::GetCallingUid();
     appPid_ = IPCSkeleton::GetCallingPid();
     SetPlayerFuncs();
@@ -366,11 +365,11 @@ int PlayerServiceStub::OnRemoteRequest(uint32_t code, MessageParcel &data, Messa
         auto memberFunc = itFunc->second.second;
         auto funcName = itFunc->second.first;
         if (funcName.compare("Player::SetVolume") == 0 || funcName.compare("Player::GetCurrentTime") == 0) {
-            MEDIA_LOGD("0x%{public}06" PRIXPTR " Stub: OnRemoteRequest task: %{public}s is received",
-                FAKE_POINTER(this), funcName.c_str());
+            MEDIA_LOGD("%{public}" PRIu64 " Stub: OnRemoteRequest task: %{public}s is received",
+                uniqueId_, funcName.c_str());
         } else {
-            MEDIA_LOGI("0x%{public}06" PRIXPTR " Stub: OnRemoteRequest task: %{public}s is received",
-                FAKE_POINTER(this), funcName.c_str());
+            MEDIA_LOGI("%{public}" PRIu64 " Stub: OnRemoteRequest task: %{public}s is received",
+                uniqueId_, funcName.c_str());
         }
         if (memberFunc != nullptr) {
             auto task = std::make_shared<TaskHandler<int>>([&, this] {
@@ -1595,7 +1594,7 @@ int32_t PlayerServiceStub::SetVideoSurface(MessageParcel &data, MessageParcel &r
     CHECK_AND_RETURN_RET_LOG(surface != nullptr, MSERR_NO_MEMORY, "failed to create surface");
 
     std::string format = data.ReadString();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " surfaceFormat is %{public}s!", FAKE_POINTER(this), format.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " surfaceFormat is %{public}s!", uniqueId_, format.c_str());
     (void)surface->SetUserData("SURFACE_FORMAT", format);
     reply.WriteInt32(SetVideoSurface(surface));
     return MSERR_OK;
@@ -2167,7 +2166,7 @@ int32_t PlayerServiceStub::SetVideoOutput(MessageParcel &data, MessageParcel &re
     CHECK_AND_RETURN_RET_LOG(surface != nullptr, MSERR_NO_MEMORY, "failed to create surface");
  
     std::string format = data.ReadString();
-    MEDIA_LOGI("0x%{public}06" PRIXPTR " surfaceFormat is %{public}s!", FAKE_POINTER(this), format.c_str());
+    MEDIA_LOGI("%{public}" PRIu64 " surfaceFormat is %{public}s!", uniqueId_, format.c_str());
     (void)surface->SetUserData("SURFACE_FORMAT", format);
     reply.WriteInt32(SetVideoOutput(surface));
     return MSERR_OK;

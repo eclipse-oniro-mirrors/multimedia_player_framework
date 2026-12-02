@@ -22,6 +22,7 @@
 #include "surface_buffer_impl.h"
 #include <media_dfx.h>
 #include <mutex>
+#include "media_unique_id.h"
 
 namespace OHOS {
 namespace Media {
@@ -71,6 +72,7 @@ public:
         int32_t &watermarkCount) override;
 
 private:
+    uint64_t uniqueId_ = AllocateUniqueId();
     bool IsAudioCapInfoIgnored(const AudioCaptureInfo &audioCapInfo);
     bool IsVideoCapInfoIgnored(const VideoCaptureInfo &videoCapInfo);
     int32_t InitOriginalStream(AVScreenCaptureConfig config);

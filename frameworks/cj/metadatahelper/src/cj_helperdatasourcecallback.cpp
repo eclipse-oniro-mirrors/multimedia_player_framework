@@ -56,12 +56,12 @@ void HelperDataSourceCJCallback::WaitResult()
 
 CJHelperDataSourceCallback::CJHelperDataSourceCallback(int64_t fileSize) : size_(fileSize)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 CJHelperDataSourceCallback::~CJHelperDataSourceCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 int32_t CJHelperDataSourceCallback::ReadAt(

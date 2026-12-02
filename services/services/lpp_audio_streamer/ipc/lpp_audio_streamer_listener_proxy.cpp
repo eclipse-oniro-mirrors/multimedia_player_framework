@@ -27,12 +27,12 @@ namespace Media {
 LppAudioStreamerListenerProxy::LppAudioStreamerListenerProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardLppAudioStreamerListener>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 LppAudioStreamerListenerProxy::~LppAudioStreamerListenerProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void LppAudioStreamerListenerProxy::OnError(int32_t errorCode, const std::string &errorMsg)
@@ -64,19 +64,19 @@ void LppAudioStreamerListenerProxy::OnInfo(AudioStreamerOnInfoType type, int32_t
     MediaParcel::Marshalling(data, infoBody);
     int error = Remote()->SendRequest(LppAudioStreamerListenerMsg::ON_INFO, data, reply, option);
     CHECK_AND_RETURN_LOG(
-        error == MSERR_OK, "0x%{public}06" PRIXPTR " on info failed, error: %{public}d", FAKE_POINTER(this), error);
+        error == MSERR_OK, "%{public}" PRIu64 " on info failed, error: %{public}d", uniqueId_, error);
 }
 
 LppAudioStreamerListenerCallback ::LppAudioStreamerListenerCallback(
     const sptr<IStandardLppAudioStreamerListener> &listener)
     : listener_(listener)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 LppAudioStreamerListenerCallback::~LppAudioStreamerListenerCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
 }
 
 void LppAudioStreamerListenerCallback::OnError(int32_t errorCode, const std::string &errorMsg)

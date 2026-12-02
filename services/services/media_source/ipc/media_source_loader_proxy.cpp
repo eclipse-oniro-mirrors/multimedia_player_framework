@@ -27,12 +27,12 @@ namespace Media {
 MediaSourceLoaderCallback::MediaSourceLoaderCallback(const sptr<IStandardMediaSourceLoader> &ipcProxy)
     : callbackProxy_(ipcProxy)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " cb Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " cb Instances create", uniqueId_);
 }
 
 MediaSourceLoaderCallback::~MediaSourceLoaderCallback()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " cb Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " cb Instances create", uniqueId_);
 }
 
 int32_t MediaSourceLoaderCallback::Init(std::shared_ptr<IMediaSourceLoadingRequest> &request)
@@ -62,12 +62,12 @@ int32_t MediaSourceLoaderCallback::Close(int64_t uuid)
 MediaSourceLoaderProxy::MediaSourceLoaderProxy(const sptr<IRemoteObject> &impl)
     : IRemoteProxy<IStandardMediaSourceLoader>(impl)
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances create", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
 }
 
 MediaSourceLoaderProxy::~MediaSourceLoaderProxy()
 {
-    MEDIA_LOGD("0x%{public}06" PRIXPTR " Instances destroy", FAKE_POINTER(this));
+    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
     if (loadingRequestStub_) {
         loadingRequestStub_ = nullptr;
     }
