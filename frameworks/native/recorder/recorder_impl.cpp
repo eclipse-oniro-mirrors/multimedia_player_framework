@@ -156,8 +156,8 @@ int32_t RecorderImpl::SetVideoSqrFactor(int32_t sourceId, int32_t sqrFactor)
 
 int32_t RecorderImpl::SetVideoEnableRoi(int32_t sourceId, bool enableRoi)
 {
-    MEDIA_LOGI("RecorderImpl:%{public}" PRIXPTR " SetVideoEnableRoi in, sourceId is %{public}d, "
-        "enableRoi is %{public}d", FAKE_POINTER(this), sourceId, enableRoi);
+    MEDIA_LOGI("RecorderImpl:%{public}" PRIu64 " SetVideoEnableRoi in, sourceId is %{public}d, "
+        "enableRoi is %{public}d", uniqueId_, sourceId, enableRoi);
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
     return recorderService_->SetVideoEnableRoi(sourceId, enableRoi);
 }
