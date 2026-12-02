@@ -44,6 +44,7 @@ copy_taihe_idl("copy_media_taihe") {
 
 ohos_taihe("run_media_taihe") {
   taihe_generated_file_path = "${taihe_generated_file_path_media}"
+  use_ats = true
   deps = [ ":copy_media_taihe" ]
   outputs = [
     "$taihe_generated_file_path/src/ohos.multimedia.media.ani.cpp",
@@ -62,6 +63,7 @@ copy_taihe_idl("copy_soundpool_taihe") {
 
 ohos_taihe("run_soundpool_taihe") {
   taihe_generated_file_path = "${taihe_generated_file_path_soundPool}"
+  use_ats = true
   deps = [ ":copy_media_taihe" ]
   outputs = [
     "$taihe_generated_file_path/src/soundPool.ani.cpp",
@@ -246,7 +248,7 @@ taihe_shared_library("media_taihe") {
 
 generate_static_abc("media_taihe_abc") {
   base_url = "${taihe_generated_file_path_media}"
-  files = [ "${taihe_generated_file_path_media}/@ohos.multimedia.media.ets" ]
+  files = [ "${taihe_generated_file_path_media}/@ohos.multimedia.media.ats" ]
   is_boot_abc = "True"
   device_dst_file = "/system/framework/media_taihe_abc.abc"
   dependencies = [ ":run_media_taihe" ]
@@ -262,7 +264,7 @@ ohos_prebuilt_etc("media_taihe_etc") {
 
 generate_static_abc("soundpool_taihe_abc") {
   base_url = "${taihe_generated_file_path_soundPool}"
-  files = [ "${taihe_generated_file_path_soundPool}/multimedia.soundPool.ets" ]
+  files = [ "${taihe_generated_file_path_soundPool}/multimedia.soundPool.ats" ]
   is_boot_abc = "True"
   device_dst_file = "/system/framework/soundpool_taihe_abc.abc"
   dependencies = [ ":run_soundpool_taihe" ]

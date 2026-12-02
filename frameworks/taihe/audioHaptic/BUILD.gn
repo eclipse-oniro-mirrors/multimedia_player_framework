@@ -29,6 +29,7 @@ copy_taihe_idl("copy_audioHaptic_taihe") {
 
 ohos_taihe("run_audioHaptic_taihe") {
   taihe_generated_file_path = "${taihe_generated_file_path_audioHaptic}"
+  use_ats = true
   deps = [ ":copy_audioHaptic_taihe" ]
   outputs = [
     "$taihe_generated_file_path/src/ohos.multimedia.audioHaptic.audioHaptic.ani.cpp",
@@ -90,7 +91,7 @@ taihe_shared_library("audioHaptic_taihe") {
 
 generate_static_abc("audioHaptic_taihe_abc") {
   base_url = "${taihe_generated_file_path_audioHaptic}"
-  files = [ "${taihe_generated_file_path_audioHaptic}/@ohos.multimedia.audioHaptic.ets" ]
+  files = [ "${taihe_generated_file_path_audioHaptic}/@ohos.multimedia.audioHaptic.ats" ]
   is_boot_abc = "True"
   device_dst_file = "/system/framework/audioHaptic_taihe_abc.abc"
   dependencies = [ ":run_audioHaptic_taihe" ]
