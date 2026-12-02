@@ -141,7 +141,8 @@ HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_SetObs_OnEventError_001, Test
 
 /**
  * @tc.name: hirecorder_SetObs_Expired_001
- * @tc.desc: OnEvent and OnAudioCaptureChange are ignored after the observer expires
+ * @tc.desc: OnEvent and OnAudioCaptureChange are ignored after the observer expires;
+             a newly registered observer still receives events and state changes normally
  * @tc.type: FUNC
  * @tc.require:
  */
@@ -162,6 +163,14 @@ HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_SetObs_Expired_001, TestSize.
 
     // The expired observer must be skipped: no callback, no state change, no crash
     EXPECT_EQ(StateId::RECORDING, impl_->curState_.load());
+    // Register a new valid observer and trigger the same event again:
+    // the engine must keep working normally after an event was ignored
+    // due to an expired observer (regression guard for the expired-observer path)
+    auto newObs = std::make_shared<MockRecorderEngineObs>();
+    EXPECT_EQ(0, impl_->SetObs(newObs));
+    impl_->OnEvent(event);
+    EXPECT_EQ(1, newObs->errorCount_);
+    EXPECT_EQ(StateId::ERROR, impl_->curState_.load());
 }
 
 /**
