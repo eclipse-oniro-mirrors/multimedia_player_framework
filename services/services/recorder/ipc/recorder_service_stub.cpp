@@ -182,6 +182,8 @@ void RecorderServiceStub::FillRecFuncPart3()
         [this](MessageParcel &data, MessageParcel &reply) { return SetVideoEnableBFrame(data, reply); };
     recFuncs_[SET_VIDEO_SQR_FACTOR] =
         [this](MessageParcel &data, MessageParcel &reply) { return SetVideoSqrFactor(data, reply); };
+    recFuncs_[SET_VIDEO_ENABLE_ROI] =
+        [this](MessageParcel &data, MessageParcel &reply) { return SetVideoEnableRoi(data, reply); };
     recFuncs_[TRANSMIT_QOS] =
         [this](MessageParcel &data, MessageParcel &reply) { return TransmitQos(data, reply); };
 }
@@ -344,6 +346,12 @@ int32_t RecorderServiceStub::SetVideoSqrFactor(int32_t sourceId, int32_t sqrFact
 {
     CHECK_AND_RETURN_RET_LOG(recorderServer_ != nullptr, MSERR_NULL_POINTER_5400101, "recorder server is nullptr");
     return recorderServer_->SetVideoSqrFactor(sourceId, sqrFactor);
+}
+
+int32_t RecorderServiceStub::SetVideoEnableRoi(int32_t sourceId, bool enableRoi)
+{
+    CHECK_AND_RETURN_RET_LOG(recorderServer_ != nullptr, MSERR_NULL_POINTER_5400101, "recorder server is nullptr");
+    return recorderServer_->SetVideoEnableRoi(sourceId, enableRoi);
 }
 
 int32_t RecorderServiceStub::SetMetaConfigs(int32_t sourceId)
@@ -751,6 +759,19 @@ int32_t RecorderServiceStub::SetVideoSqrFactor(MessageParcel &data, MessageParce
     }
 
     reply.WriteInt32(SetVideoSqrFactor(sourceId, sqrFactor));
+    return MSERR_OK;
+}
+
+int32_t RecorderServiceStub::SetVideoEnableRoi(MessageParcel &data, MessageParcel &reply)
+{
+    int32_t sourceId = 0;
+    bool enableRoi = true;
+
+    if (!(data.ReadInt32(sourceId) && data.ReadBool(enableRoi))) {
+        return MSERR_INVALID_VAL;
+    }
+
+    reply.WriteInt32(SetVideoEnableRoi(sourceId, enableRoi));
     return MSERR_OK;
 }
 

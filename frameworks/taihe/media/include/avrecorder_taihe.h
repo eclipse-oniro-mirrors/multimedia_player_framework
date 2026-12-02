@@ -394,6 +394,7 @@ struct AVRecorderProfile {
     bool enableBFrame = false;
     int32_t sqrFactor = SQR_FACTOR_INVALID;
     bool sqrFactorSet = false;
+    bool enableRoi = true;
     VideoCodecFormat videoCodecFormat = VideoCodecFormat::VIDEO_DEFAULT;
 
     OutputFormatType fileFormat = OutputFormatType::FORMAT_DEFAULT;

@@ -1285,6 +1285,7 @@ struct AVRecorderProfile {
     enableBFrame: Optional<bool>;
     enableStableQualityMode: Optional<bool>;
     sqrFactor: Optional<i32>;
+    enableRoi: Optional<bool>;
 }
 
 enum ScreenCaptureEvent: i32 {

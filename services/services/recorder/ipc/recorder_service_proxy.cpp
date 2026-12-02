@@ -261,6 +261,26 @@ int32_t RecorderServiceProxy::SetVideoSqrFactor(int32_t sourceId, int32_t sqrFac
     return reply.ReadInt32();
 }
 
+int32_t RecorderServiceProxy::SetVideoEnableRoi(int32_t sourceId, bool enableRoi)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+
+    bool token = data.WriteInterfaceToken(RecorderServiceProxy::GetDescriptor());
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_IPC_ERROR_5400102, "Failed to write descriptor!");
+
+    token = data.WriteInt32(sourceId) && data.WriteBool(enableRoi);
+    CHECK_AND_RETURN_RET_LOG(token, MSERR_IPC_ERROR_5400102, "write data failed");
+
+    int ret = Remote()->SendRequest(SET_VIDEO_ENABLE_ROI, data, reply, option);
+    int32_t error = TransformServiceStubErrCode(ret);
+    CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, error,
+        "SetVideoEnableRoi failed, error: %{public}d", error);
+
+    return reply.ReadInt32();
+}
+
 int32_t RecorderServiceProxy::SetMetaConfigs(int32_t sourceId)
 {
     MessageParcel data;

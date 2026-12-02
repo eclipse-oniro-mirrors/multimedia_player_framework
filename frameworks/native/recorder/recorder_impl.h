@@ -40,6 +40,7 @@ public:
     int32_t SetVideoEnableStableQualityMode(int32_t sourceId, bool enableStableQualityMode) override;
     int32_t SetVideoEnableBFrame(int32_t sourceId, bool enableBFrame) override;
     int32_t SetVideoSqrFactor(int32_t sourceId, int32_t sqrFactor) override;
+    int32_t SetVideoEnableRoi(int32_t sourceId, bool enableRoi) override;
     int32_t SetCaptureRate(int32_t sourceId, double fps) override;
     sptr<OHOS::Surface> GetSurface(int32_t sourceId) override;
     sptr<OHOS::Surface> GetMetaSurface(int32_t sourceId) override;

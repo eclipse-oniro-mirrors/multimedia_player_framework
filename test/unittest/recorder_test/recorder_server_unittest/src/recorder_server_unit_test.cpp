@@ -3087,6 +3087,112 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetVideoEnableTemporalScale_001, TestS
 }
 
 /**
+ * @tc.name: recorder_SetVideoEnableRoi_001
+ * @tc.desc: Call SetVideoEnableRoi with false (disable per-frame ROI encoding) in
+ *           REC_CONFIGURED state, verify success
+ *           Covers: SetVideoEnableRoi normal path with disable value
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderServerUnitTest, recorder_SetVideoEnableRoi_001, TestSize.Level2)
+{
+    g_videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
+    g_videoRecorderConfig.videoFormat = H264;
+    g_videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_SetVideoEnableRoi_001.mp4").c_str(),
+        O_RDWR | O_CREAT, 0666);
+    ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
+    EXPECT_EQ(MSERR_OK, recorderServer_->SetVideoSource(g_videoRecorderConfig.vSource,
+        g_videoRecorderConfig.videoSourceId));
+    EXPECT_EQ(MSERR_OK, recorderServer_->SetOutputFormat(g_videoRecorderConfig.outPutFormat));
+    EXPECT_EQ(MSERR_OK, recorderServer_->SetVideoEnableRoi(g_videoRecorderConfig.videoSourceId, false));
+    EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
+    close(g_videoRecorderConfig.outputFd);
+    EXPECT_EQ(MSERR_OK, recorderServer_->Release());
+}
+
+/**
+ * @tc.name: recorder_SetVideoEnableRoi_002
+ * @tc.desc: Call SetVideoEnableRoi with true (explicit enable, same as default) in
+ *           REC_CONFIGURED state, verify success
+ *           Covers: SetVideoEnableRoi normal path with explicit enable value
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderServerUnitTest, recorder_SetVideoEnableRoi_002, TestSize.Level2)
+{
+    g_videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
+    g_videoRecorderConfig.videoFormat = H264;
+    g_videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_SetVideoEnableRoi_002.mp4").c_str(),
+        O_RDWR | O_CREAT, 0666);
+    ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
+    EXPECT_EQ(MSERR_OK, recorderServer_->SetVideoSource(g_videoRecorderConfig.vSource,
+        g_videoRecorderConfig.videoSourceId));
+    EXPECT_EQ(MSERR_OK, recorderServer_->SetOutputFormat(g_videoRecorderConfig.outPutFormat));
+    EXPECT_EQ(MSERR_OK, recorderServer_->SetVideoEnableRoi(g_videoRecorderConfig.videoSourceId, true));
+    EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
+    close(g_videoRecorderConfig.outputFd);
+    EXPECT_EQ(MSERR_OK, recorderServer_->Release());
+}
+
+/**
+ * @tc.name: recorder_SetVideoEnableRoi_003
+ * @tc.desc: Call SetVideoEnableRoi in wrong state (before SetVideoSource), verify state check
+ *           Covers: SetVideoEnableRoi invalid-state branch
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderServerUnitTest, recorder_SetVideoEnableRoi_003, TestSize.Level2)
+{
+    int32_t videoSourceId = 0;
+    EXPECT_EQ(MSERR_INVALID_OPERATION, recorderServer_->SetVideoEnableRoi(videoSourceId, false));
+}
+
+/**
+ * @tc.name: recorder_SetVideoEnableRoi_ForceEnable_001
+ * @tc.desc: Non-system caller calls SetVideoEnableRoi with false, verify the service side
+ *           forces enableRoi back to true (system api protection, keep encoding enabled)
+ *           Covers: SetVideoEnableRoi non-system caller force-enable branch
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderServerUnitTest, recorder_SetVideoEnableRoi_ForceEnable_001, TestSize.Level2)
+{
+    // Prepare the output fd first: if the open fails and the case aborts here,
+    // the process token has not been touched yet and no dirty token is left behind.
+    g_videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
+    g_videoRecorderConfig.videoFormat = H264;
+    g_videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_SetVideoEnableRoi_Force.mp4").c_str(),
+        O_RDWR | O_CREAT, 0666);
+    ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
+
+    // Switch the current process token to a non-system hap token so that
+    // IsSystemApp() returns false for this caller (enableRoi is a system api).
+    HapInfoParams nonSystemHapInfo = {
+        .userID = 100, // 100 user ID
+        .bundleName = "com.ohos.test.recordertdd.nonsys",
+        .instIndex = 0, // 0 index
+        .appIDDesc = "com.ohos.test.recordertdd.nonsys",
+        .isSystemApp = false
+    };
+    AccessTokenIDEx nonSystemTokenIdEx = AccessTokenKit::AllocHapToken(nonSystemHapInfo, hapPolicy);
+    ASSERT_EQ(0, SetSelfTokenID(nonSystemTokenIdEx.tokenIDEx));
+    EXPECT_EQ(MSERR_OK, recorderServer_->SetVideoSource(g_videoRecorderConfig.vSource,
+        g_videoRecorderConfig.videoSourceId));
+    EXPECT_EQ(MSERR_OK, recorderServer_->SetOutputFormat(g_videoRecorderConfig.outPutFormat));
+    // Given: REC_CONFIGURED state and a non-system caller.
+    // When: the caller sets enableRoi to false.
+    // Then: the call still succeeds and the effective config value is forced back to true.
+    EXPECT_EQ(MSERR_OK, recorderServer_->SetVideoEnableRoi(g_videoRecorderConfig.videoSourceId, false));
+    EXPECT_TRUE(RS()->config_.enableRoi);
+    EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
+    close(g_videoRecorderConfig.outputFd);
+
+    // Restore the system token used by the other test cases.
+    AccessTokenIDEx systemTokenIdEx = AccessTokenKit::AllocHapToken(hapInfo, hapPolicy);
+    SetSelfTokenID(systemTokenIdEx.tokenIDEx);
+}
+
+/**
  * @tc.name: recorder_SetVideoEnableBFrame_001
  * @tc.desc: Call SetVideoEnableBFrame with true, verify success
  *           Covers: SetVideoEnableBFrame normal path

@@ -19,7 +19,6 @@
 #include "sync_fence.h"
 #include "media_dfx.h"
 #include "media_utils.h"
-#include "media_log.h"
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_RECORDER, "HiRecorder" };
@@ -318,6 +317,7 @@ void HiRecorderImpl::ConfigureParam(int32_t sourceId, const RecorderParam &recPa
         case RecorderPublicParamType::VID_ENABLE_STABLE_QUALITY_MODE:
         case RecorderPublicParamType::VID_ENABLE_B_FRAME:
         case RecorderPublicParamType::VID_SQR_FACTOR:
+        case RecorderPublicParamType::VID_ENABLE_ROI:
             ConfigureVideo(recParam);
             break;
         case RecorderPublicParamType::OUT_PATH:
@@ -952,7 +952,7 @@ void HiRecorderImpl::OnEvent(const Event &event)
 void HiRecorderImpl::CloseFd()
 {
     std::lock_guard<std::mutex> lock(fdMutex_);
-    MEDIA_LOG_I("HiRecorderImpl: %{public}" PRIu64 " CloseFd, fd is %{public}d", instanceId_, fd_.Get());
+    MEDIA_LOG_I("HiRecorderImpl: 0x%{public}06" PRIXPTR " CloseFd, fd is %{public}d", FAKE_POINTER(this), fd_.Get());
     fd_.Reset();
 }
 
@@ -1255,46 +1255,39 @@ void HiRecorderImpl::ConfigureVideo(const RecorderParam &recParam)
 {
     MEDIA_LOG_I("ConfigureVideo enter.");
     switch (recParam.type) {
-        case RecorderPublicParamType::VID_RECTANGLE: {
+        case RecorderPublicParamType::VID_RECTANGLE:
             ConfigureVidRectangle(recParam);
             break;
-        }
-        case RecorderPublicParamType::VID_CAPTURERATE: {
+        case RecorderPublicParamType::VID_CAPTURERATE:
             ConfigureVidCaptureRate(recParam);
             break;
-        }
-        case RecorderPublicParamType::VID_BITRATE: {
+        case RecorderPublicParamType::VID_BITRATE:
             ConfigureVidBitRate(recParam);
             break;
-        }
-        case RecorderPublicParamType::VID_FRAMERATE: {
+        case RecorderPublicParamType::VID_FRAMERATE:
             ConfigureVidFrameRate(recParam);
             break;
-        }
-        case RecorderPublicParamType::VID_ENC_FMT: {
+        case RecorderPublicParamType::VID_ENC_FMT:
             ConfigureVidEncFmt(recParam);
             break;
-        }
-        case RecorderPublicParamType::VID_IS_HDR: {
+        case RecorderPublicParamType::VID_IS_HDR:
             ConfigureVidIsHdr(recParam);
             break;
-        }
-        case RecorderPublicParamType::VID_ENABLE_TEMPORAL_SCALE: {
+        case RecorderPublicParamType::VID_ENABLE_TEMPORAL_SCALE:
             ConfigureVideoEnableTemporalScale(recParam);
             break;
-        }
-        case RecorderPublicParamType::VID_ENABLE_STABLE_QUALITY_MODE: {
+        case RecorderPublicParamType::VID_ENABLE_STABLE_QUALITY_MODE:
             ConfigureVidEnableStableQualityMode(recParam);
             break;
-        }
-        case RecorderPublicParamType::VID_ENABLE_B_FRAME: {
+        case RecorderPublicParamType::VID_ENABLE_B_FRAME:
             ConfigureVidEnableBFrame(recParam);
             break;
-        }
-        case RecorderPublicParamType::VID_SQR_FACTOR: {
+        case RecorderPublicParamType::VID_SQR_FACTOR:
             ConfigureVidSqrFactor(recParam);
             break;
-        }
+        case RecorderPublicParamType::VID_ENABLE_ROI:
+            ConfigureVidEnableRoi(recParam);
+            break;
         default:
             break;
     }
@@ -1417,6 +1410,14 @@ void HiRecorderImpl::ConfigureVidSqrFactor(const RecorderParam &recParam)
     VidSqrFactor vidSqrFactor = static_cast<const VidSqrFactor&>(recParam);
     sqrFactor_ = vidSqrFactor.sqrFactor;
     MEDIA_LOG_I("ConfigureVidSqrFactor sqrFactor(%{public}d)", sqrFactor_);
+}
+
+void HiRecorderImpl::ConfigureVidEnableRoi(const RecorderParam &recParam)
+{
+    VidEnableRoi vidEnableRoi = static_cast<const VidEnableRoi&>(recParam);
+    enableRoi_ = vidEnableRoi.enableRoi;
+    videoEncFormat_->Set<Tag::VIDEO_ENCODER_IGNORE_ROI_PARAMS>(!enableRoi_);
+    MEDIA_LOG_I("ConfigureVidEnableRoi enableRoi(%{public}d)", enableRoi_);
 }
 
 void HiRecorderImpl::ConfigureVidSqrFactorToEncFormat()
