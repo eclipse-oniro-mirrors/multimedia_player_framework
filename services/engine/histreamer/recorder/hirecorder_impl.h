@@ -116,6 +116,7 @@ private:
     void ConfigureVidEnableBFrame(const RecorderParam &recParam);
     void ConfigureVidSqrFactor(const RecorderParam &recParam);
     void ConfigureVidSqrFactorToEncFormat();
+    void ConfigureVidEnableRoi(const RecorderParam &recParam);
     bool CheckAudioSourceType(AudioSourceType sourceType);
     void ConfigureRotation(const RecorderParam &recParam);
     void ConfigureOutFd(const RecorderParam &recParam);
@@ -208,6 +209,7 @@ private:
     bool enableStableQualityMode_ = false;
     bool enableBFrame_ = false;
     int32_t sqrFactor_ = SQR_FACTOR_INVALID;
+    bool enableRoi_ = true;
     bool enableStabilization_ = true;
 
     std::mutex stateMutex_;

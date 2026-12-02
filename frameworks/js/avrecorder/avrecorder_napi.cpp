@@ -2278,6 +2278,10 @@ void AVRecorderNapi::ParseVideoOptionalBoolFields(napi_env env, napi_value item,
         MEDIA_LOGI("avRecorderProfile enableBFrame is not set.");
         profile.enableBFrame = false;
     }
+    if (!CommonNapi::GetPropertyBool(env, item, "enableRoi", profile.enableRoi)) {
+        MEDIA_LOGI("avRecorderProfile enableRoi is not set, default true.");
+        profile.enableRoi = true;
+    }
 }
 
 void AVRecorderNapi::ParseVideoSqrFactor(napi_env env, napi_value item, AVRecorderProfile &profile)
@@ -2387,10 +2391,12 @@ void AVRecorderNapi::MediaProfileLog(bool isVideo, AVRecorderProfile &profile)
     if (isVideo) {
         MEDIA_LOGI("videoBitrate %{public}d, videoCodecFormat %{public}d, videoFrameWidth %{public}d,"
             " videoFrameHeight %{public}d, videoFrameRate %{public}d, isHdr %{public}d, enableTemporalScale %{public}d,"
-            " enableStableQualityMode %{public}d, enableBFrame %{public}d, sqrFactor %{public}d, sqrSet %{public}d",
+            " enableStableQualityMode %{public}d, enableBFrame %{public}d, sqrFactor %{public}d, sqrSet %{public}d,"
+            " enableRoi %{public}d",
             profile.videoBitrate, profile.videoCodecFormat, profile.videoFrameWidth,
             profile.videoFrameHeight, profile.videoFrameRate, profile.isHdr, profile.enableTemporalScale,
-            profile.enableStableQualityMode, profile.enableBFrame, profile.sqrFactor, profile.sqrFactorSet);
+            profile.enableStableQualityMode, profile.enableBFrame, profile.sqrFactor, profile.sqrFactorSet,
+            profile.enableRoi);
         return;
     }
     MEDIA_LOGI("audioBitrate %{public}d, audioChannels %{public}d, audioCodecFormat %{public}d,"
@@ -2660,6 +2666,9 @@ RetInfo AVRecorderNapi::SetVideoProfileConfig(const std::string &operation,
 
     ret = recorder_->SetVideoSqrFactor(videoSourceID_, profile.sqrFactor);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetRetInfo(ret, operation, "config.profile.sqrFactor", state));
+
+    ret = recorder_->SetVideoEnableRoi(videoSourceID_, profile.enableRoi);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK, GetRetInfo(ret, operation, "config.profile.enableRoi", state));
 
     return RetInfo(MSERR_EXT_API9_OK, "");
 }

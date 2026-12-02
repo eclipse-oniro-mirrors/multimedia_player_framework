@@ -83,6 +83,7 @@ public:
     void SetParameter(int32_t sourceId, const Format &format, RecorderTestParam::VideoRecorderConfig_ &recorderConfig);
     void SetVideoIsHdr(int32_t sourceId, bool isHdr);
     void SetVideoEnableTemporalScale(int32_t sourceId, bool enableTemporalScale);
+    void SetVideoEnableRoi(int32_t sourceId, bool enableRoi);
     void SetVideoEnableStableQualityMode(int32_t sourceId, bool enableStableQualityMode);
     void SetVideoEnableBFrame(int32_t sourceId, bool enableBFrame);
     void SetVideoSqrFactor(int32_t sourceId, int32_t sqrFactor);

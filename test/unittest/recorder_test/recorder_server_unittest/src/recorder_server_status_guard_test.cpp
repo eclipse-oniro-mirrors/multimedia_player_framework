@@ -77,6 +77,17 @@ HWTEST_F(RecorderServerUnitTest, recorder_StatusGuard_SetVideoEnableTemporalScal
 }
 
 /**
+ * @tc.name: recorder_StatusGuard_SetVideoEnableRoi_001
+ * @tc.desc: recorder StatusGuard SetVideoEnableRoi in wrong state
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderServerUnitTest, recorder_StatusGuard_SetVideoEnableRoi_001, TestSize.Level2)
+{
+    EXPECT_EQ(MSERR_INVALID_OPERATION, recorderServer_->recorder_->SetVideoEnableRoi(0, true));
+}
+
+/**
  * @tc.name: recorder_StatusGuard_SetVideoEnableStableQualityMode_001
  * @tc.desc: recorder StatusGuard SetVideoEnableStableQualityMode 001
  * @tc.type: FUNC

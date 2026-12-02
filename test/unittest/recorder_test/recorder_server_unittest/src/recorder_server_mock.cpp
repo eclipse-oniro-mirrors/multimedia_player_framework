@@ -730,6 +730,12 @@ int32_t RecorderServerMock::SetVideoEnableTemporalScale(int32_t sourceId, bool e
     return recorder_->SetVideoEnableTemporalScale(sourceId, enableTemporalScale);
 }
 
+int32_t RecorderServerMock::SetVideoEnableRoi(int32_t sourceId, bool enableRoi)
+{
+    UNITTEST_CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ == nullptr");
+    return recorder_->SetVideoEnableRoi(sourceId, enableRoi);
+}
+
 int32_t RecorderServerMock::SetVideoEnableStableQualityMode(int32_t sourceId, bool enableStableQualityMode)
 {
     UNITTEST_CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ == nullptr");
