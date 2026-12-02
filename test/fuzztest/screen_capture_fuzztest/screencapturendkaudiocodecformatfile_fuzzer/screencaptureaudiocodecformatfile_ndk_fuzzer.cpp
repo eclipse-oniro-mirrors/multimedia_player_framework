@@ -35,6 +35,44 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SCREENCAPTUR
 
 namespace OHOS {
 namespace Media {
+constexpr int32_t MIN_AUDIO_CHANNELS = 1;
+constexpr int32_t MAX_AUDIO_CHANNELS = 4;
+constexpr int32_t MIN_AUDIO_SAMPLE_RATE = 8000;
+constexpr int32_t MAX_AUDIO_SAMPLE_RATE = 48000;
+
+void ApplyAudioCodecFormatConfig(OH_AVScreenCaptureConfig &config, FuzzedDataProvider &fdp)
+{
+    constexpr int32_t captureModeList = 4;
+    const OH_CaptureMode captureMode[captureModeList] {
+        OH_CAPTURE_HOME_SCREEN,
+        OH_CAPTURE_SPECIFIED_SCREEN,
+        OH_CAPTURE_SPECIFIED_WINDOW,
+        OH_CAPTURE_VIRTUAL_EXTENDED_SCREEN
+    };
+    constexpr int32_t dataTypeList = 3;
+    const OH_DataType dataType_[dataTypeList] {
+        OH_ORIGINAL_STREAM,
+        OH_ENCODED_STREAM,
+        OH_CAPTURE_FILE
+    };
+    constexpr int32_t audioCodecformatList = 2;
+    const OH_AudioCodecFormat audioCodecformat[audioCodecformatList] {
+        OH_AUDIO_DEFAULT,
+        OH_AAC_LC
+    };
+    uint32_t captureModeNum = fdp.ConsumeIntegralInRange<uint32_t>(0, captureModeList - 1);
+    uint32_t dataTypeNum = fdp.ConsumeIntegralInRange<uint32_t>(0, dataTypeList - 1);
+    uint32_t randomNum = fdp.ConsumeIntegralInRange<uint32_t>(0, audioCodecformatList - 1);
+    config.captureMode = captureMode[captureModeNum];
+    config.dataType = dataType_[dataTypeNum];
+    config.audioInfo.innerCapInfo.audioChannels = fdp.ConsumeIntegralInRange<int32_t>(MIN_AUDIO_CHANNELS,
+        MAX_AUDIO_CHANNELS);
+    config.audioInfo.innerCapInfo.audioSampleRate = fdp.ConsumeIntegralInRange<int32_t>(MIN_AUDIO_SAMPLE_RATE,
+        MAX_AUDIO_SAMPLE_RATE);
+    MEDIA_LOGI("FuzzTest ScreenCaptureAudioCodecFormatFileNdkFuzzer randomNum: %{public}d ", randomNum);
+    config.audioInfo.audioEncInfo.audioCodecformat = audioCodecformat[randomNum];
+}
+
 ScreenCaptureAudioCodecFormatFileNdkFuzzer::ScreenCaptureAudioCodecFormatFileNdkFuzzer()
 {
 }
@@ -96,16 +134,8 @@ bool ScreenCaptureAudioCodecFormatFileNdkFuzzer::FuzzScreenCaptureAudioCodecForm
 
     OH_AVScreenCaptureConfig config;
     SetConfig(config);
-    constexpr int32_t audioCodecformatList = 3;
-    const OH_AudioCodecFormat audioCodecformat[audioCodecformatList] {
-        OH_AUDIO_DEFAULT,
-        OH_AAC_LC,
-        OH_AUDIO_CODEC_FORMAT_BUTT
-    };
-    uint32_t randomNum = fdp.ConsumeIntegralInRange<uint32_t>(0, audioCodecformatList - 1);
-    MEDIA_LOGI("FuzzTest ScreenCaptureAudioCodecFormatFileNdkFuzzer randomNum: %{public}d ", randomNum);
+    ApplyAudioCodecFormatConfig(config, fdp);
 
-    config.audioInfo.audioEncInfo.audioCodecformat = audioCodecformat[randomNum];
     OH_RecorderInfo recorderInfo;
     const std::string screenCaptureRoot = "/data/test/media/";
     int32_t outputFd = open((screenCaptureRoot + "screen_capture_fuzz_ndk_audiocodecformat_file_01.mp4").c_str(),
@@ -143,7 +173,6 @@ bool FuzzTestScreenCaptureAudioCodecFormatFileNdk(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     MEDIA_LOGI("FuzzTest ScreenCaptureAudioCodecFormatFileNdkFuzzer start");
-    MEDIA_LOGI("FuzzTest ScreenCaptureAudioCodecFormatFileNdkFuzzer data: %{public}d ", *data);
     /* Run your code on data */
     OHOS::FuzzTestScreenCaptureAudioCodecFormatFileNdk(data, size);
     MEDIA_LOGI("FuzzTest ScreenCaptureAudioCodecFormatFileNdkFuzzer end");

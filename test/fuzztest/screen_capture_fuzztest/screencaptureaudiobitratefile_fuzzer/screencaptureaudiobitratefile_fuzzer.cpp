@@ -139,7 +139,6 @@ bool FuzzTestScreenCaptureAudioBitRateFile(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     MEDIA_LOGI("FuzzTest ScreenCaptureAudioBitRateFileFuzzer start");
-    MEDIA_LOGI("FuzzTest ScreenCaptureAudioBitRateFileFuzzer data: %{public}d ", *data);
     /* Run your code on data */
     OHOS::FuzzTestScreenCaptureAudioBitRateFile(data, size);
     MEDIA_LOGI("FuzzTest ScreenCaptureAudioBitRateFileFuzzer end");

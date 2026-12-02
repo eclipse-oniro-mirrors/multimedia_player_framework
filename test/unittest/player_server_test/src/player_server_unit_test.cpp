@@ -31,6 +31,8 @@ namespace OHOS {
 namespace Media {
 namespace {
 using ErrorMessageFunc = std::function<std::string(const std::string& param1, const std::string& param2)>;
+constexpr int32_t TEST_SUPER_RESOLUTION_NO_ENGINE = MSERR_NO_MEMORY;
+constexpr int32_t TEST_PLAYBACK_RATE_NEGATIVE_RET = MSERR_OK;
 const std::map<MediaServiceErrCode, std::string> MSERRCODE_INFOS = {
     {MSERR_OK, "success"},
     {MSERR_NO_MEMORY, "no memory"},
@@ -582,7 +584,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetMediaSource_002, TestSize.Level1)
 {
     struct AVPlayStrategy strategy = {1080, 920, 10000, false};
     int32_t ret = player_->SetMediaSource(nullptr, strategy);
-    EXPECT_NE(MSERR_OK, ret);
+    EXPECT_EQ(MSERR_INVALID_VAL, ret);
 }
 
 /**
@@ -602,7 +604,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetMediaSource_003, TestSize.Level1)
     std::shared_ptr<AVMediaSource> mediaSource = std::make_shared<AVMediaSource>(MEDIA_ROOT + "error.mp4", header);
     int32_t ret = player_->SetMediaSource(mediaSource, strategy);
     EXPECT_EQ(MSERR_OK, ret);
-    EXPECT_NE(MSERR_OK, player_->PrepareAsync());
+    EXPECT_EQ(-1, player_->PrepareAsync());
 }
 
 /**
@@ -622,8 +624,8 @@ HWTEST_F(PlayerServerUnitTest, Player_SetMediaSource_004, TestSize.Level1)
     std::shared_ptr<AVMediaSource> mediaSource = std::make_shared<AVMediaSource>(MEDIA_ROOT + "error.mp4", header);
     int32_t ret = player_->SetMediaSource(mediaSource, strategy);
     EXPECT_EQ(MSERR_OK, ret);
-    EXPECT_NE(MSERR_OK, player_->PrepareAsync());
-    EXPECT_NE(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(-1, player_->PrepareAsync());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Prepare());
 }
 
 /**
@@ -643,7 +645,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetMediaSource_005, TestSize.Level1)
     std::shared_ptr<AVMediaSource> mediaSource = std::make_shared<AVMediaSource>(MEDIA_ROOT + "error.mp4", header);
     int32_t ret = player_->SetMediaSource(mediaSource, strategy);
     EXPECT_EQ(MSERR_OK, ret);
-    EXPECT_NE(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Play());
     EXPECT_EQ(false, player_->IsPlaying());
 }
 
@@ -662,8 +664,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SetMediaSource_006, TestSize.Level1)
     std::shared_ptr<AVMediaSource> mediaSource = std::make_shared<AVMediaSource>(MEDIA_ROOT + "error.mp4", header);
     int32_t ret = player_->SetMediaSource(mediaSource, strategy);
     EXPECT_EQ(MSERR_OK, ret);
-    EXPECT_NE(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Play());
     EXPECT_EQ(false, player_->IsPlaying());
+    EXPECT_EQ(PlayerStates::PLAYER_INITIALIZED, player_->GetState());
 }
 
 /**
@@ -675,10 +678,10 @@ HWTEST_F(PlayerServerUnitTest, Player_StrToInt_001, TestSize.Level1)
 {
     std::string str = "123";
     int32_t fd = -1;
-    int32_t num = 123;
     auto res = StrToInt(str, fd);
     EXPECT_EQ(res, true);
-    EXPECT_EQ(fd, num);
+    EXPECT_EQ(123, fd);
+    EXPECT_EQ(PlayerStates::PLAYER_IDLE, player_->GetState());
 }
 
 /**
@@ -692,6 +695,8 @@ HWTEST_F(PlayerServerUnitTest, Player_StrToInt_002, TestSize.Level1)
     int32_t fd = -1;
     auto res = StrToInt(str, fd);
     EXPECT_EQ(res, false);
+    EXPECT_EQ(-1, fd);
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->Seek(0, SEEK_NEXT_SYNC));
 }
 
 /**
@@ -705,6 +710,7 @@ HWTEST_F(PlayerServerUnitTest, Player_StrToInt_003, TestSize.Level1)
     int32_t fd = -1;
     auto res = StrToInt(str, fd);
     EXPECT_EQ(res, false);
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Prepare());
 }
 
 /**
@@ -726,7 +732,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSource_001, TestSize.Level1)
 HWTEST_F(PlayerServerUnitTest, Player_SetSource_002, TestSize.Level1)
 {
     int32_t ret = player_->SetSource(MEDIA_ROOT + "kong.mp4");
-    EXPECT_NE(MSERR_OK, ret);
+    EXPECT_EQ(-1, ret);
 }
 
 /**
@@ -748,32 +754,32 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSource_003, TestSize.Level2)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->PrepareAsync());
-    EXPECT_NE(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(-1, player_->PrepareAsync());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Prepare());
     Format format;
     format.PutIntValue(PlayerKeys::VIDEO_SCALE_TYPE,
         static_cast<int32_t>(Plugins::VideoScaleType::VIDEO_SCALE_TYPE_FIT));
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
-    EXPECT_NE(MSERR_OK, player_->SetVolume(1, 1));
-    EXPECT_NE(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(1, 1));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Play());
     EXPECT_EQ(false, player_->IsPlaying());
-    EXPECT_NE(MSERR_OK, player_->Pause());
-    EXPECT_NE(MSERR_OK, player_->Seek(0, SEEK_CLOSEST));
-    EXPECT_NE(MSERR_OK, player_->SetLooping(true));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Pause());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(0, SEEK_CLOSEST));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetLooping(true));
     EXPECT_EQ(false, player_->IsLooping());
-    EXPECT_NE(MSERR_OK, player_->SetVolume(1, 1));
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackRate(playbackRate));
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
-    EXPECT_NE(MSERR_OK, player_->GetPlaybackSpeed(mode));
-    EXPECT_NE(MSERR_OK, player_->GetCurrentTime(time));
-    EXPECT_NE(MSERR_OK, player_->GetDuration(duration));
-    EXPECT_NE(MSERR_OK, player_->GetVideoTrackInfo(videoTrack));
-    EXPECT_NE(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(1, 1));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(playbackRate));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetPlaybackSpeed(mode));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetCurrentTime(time));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetDuration(duration));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetVideoTrackInfo(videoTrack));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetAudioTrackInfo(audioTrack));
     EXPECT_NE(480, player_->GetVideoHeight());
     EXPECT_NE(720, player_->GetVideoWidth());
-    EXPECT_NE(MSERR_OK, player_->Stop());
-    EXPECT_EQ(MSERR_OK, player_->Reset());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
     system("param set sys.media.player.buffering.enable FALSE");
+    EXPECT_EQ(MSERR_OK, player_->Reset());
 }
 
 /**
@@ -785,7 +791,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSource_004, TestSize.Level2)
 {
     int32_t ret = player_->SetSource(MEDIA_ROOT + "error.mp4");
     EXPECT_EQ(MSERR_OK, ret);
-    EXPECT_NE(MSERR_OK, player_->PrepareAsync());
+    EXPECT_EQ(-1, player_->PrepareAsync());
 }
 
 /**
@@ -803,31 +809,31 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSource_005, TestSize.Level3)
     Format format;
     format.PutIntValue(PlayerKeys::VIDEO_SCALE_TYPE,
         static_cast<int32_t>(Plugins::VideoScaleType::VIDEO_SCALE_TYPE_FIT));
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->SetParameter(format));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
-    EXPECT_NE(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->PrepareAsync());
-    EXPECT_NE(MSERR_OK, player_->Prepare());
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->PrepareAsync());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Prepare());
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->SetParameter(format));
     EXPECT_EQ(MSERR_OK, player_->SetVolume(1, 1));
-    EXPECT_NE(MSERR_OK, player_->Play());
-    EXPECT_NE(MSERR_OK, player_->Pause());
-    EXPECT_NE(MSERR_OK, player_->Seek(0, SEEK_CLOSEST));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Play());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Pause());
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->Seek(0, SEEK_CLOSEST));
     EXPECT_EQ(MSERR_OK, player_->SetLooping(true));
     EXPECT_EQ(true, player_->IsLooping());
     EXPECT_EQ(MSERR_OK, player_->SetVolume(1, 1));
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackRate(playbackRate));
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(playbackRate));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackSpeed(mode));
     EXPECT_EQ(SPEED_FORWARD_1_00_X, mode);
-    EXPECT_NE(MSERR_OK, player_->GetDuration(duration));
-    EXPECT_NE(MSERR_OK, player_->GetVideoTrackInfo(videoTrack));
-    EXPECT_NE(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetDuration(duration));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->GetVideoTrackInfo(videoTrack));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->GetAudioTrackInfo(audioTrack));
     EXPECT_NE(480, player_->GetVideoHeight());
     EXPECT_NE(720, player_->GetVideoWidth());
-    EXPECT_NE(MSERR_OK, player_->Stop());
-    EXPECT_NE(MSERR_OK, player_->Reset());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Reset());
 }
 
 /**
@@ -850,7 +856,8 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSource_006, TestSize.Level2)
  */
 HWTEST_F(PlayerServerUnitTest, Player_SetSource_007, TestSize.Level2)
 {
-    EXPECT_NE(MSERR_OK, player_->SetSource(INVALID_FILE));
+    EXPECT_EQ(-1, player_->SetSource(INVALID_FILE));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->Seek(0, SEEK_NEXT_SYNC));
 }
 
 /**
@@ -865,10 +872,11 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSource_009, TestSize.Level2)
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     int32_t ret = player_->PrepareAsync();
-    ASSERT_NE(MSERR_OK, player_->SetSource(MEDIA_ROOT + "AVC_Baseline@L1.2_81.0Kbps_320x240.mp4"));
+    ASSERT_EQ(-1, player_->SetSource(MEDIA_ROOT + "AVC_Baseline@L1.2_81.0Kbps_320x240.mp4"));
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(2.0, 2.0));
 }
 
 /**
@@ -880,6 +888,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSource_012, TestSize.Level2)
 {
     int32_t ret = player_->SetSource(VIDEO_FILE1, 0, 0);
     ASSERT_EQ(MSERR_OK, ret);
+    EXPECT_EQ(PlayerStates::PLAYER_INITIALIZED, player_->GetState());
 }
 
 /**
@@ -898,6 +907,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Local_001, TestSize.Level2)
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Play());
 }
 
 /**
@@ -916,6 +926,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Local_003, TestSize.Level2)
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Pause());
 }
 
 /**
@@ -934,6 +945,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Local_008, TestSize.Level2)
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
 }
 
 /**
@@ -952,6 +964,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Local_009, TestSize.Level2)
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Prepare());
 }
 
 /**
@@ -970,6 +983,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Local_010, TestSize.Level2)
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(2.0f));
 }
 
 /**
@@ -988,6 +1002,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Local_011, TestSize.Level2)
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
 }
 
 /**
@@ -1006,6 +1021,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Local_013, TestSize.Level2)
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    EXPECT_EQ(MSERR_INVALID_STATE, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true));
 }
 
 /**
@@ -1024,6 +1040,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Local_014, TestSize.Level2)
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetVideoOutput(nullptr));
 }
 
 /**
@@ -1042,6 +1059,8 @@ HWTEST_F(PlayerServerUnitTest, Player_Local_015, TestSize.Level2)
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    int32_t trackIndex = 0;
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->GetCurrentTrack(100, trackIndex));
 }
 
 #ifdef SUBSCRIBE_HISTREAMER_EXT
@@ -1061,6 +1080,8 @@ HWTEST_F(PlayerServerUnitTest, Player_Local_016, TestSize.Level2)
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    int32_t videoSampleResult = 0;
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetVideoSample(videoSampleResult));
 }
 #endif
 
@@ -1080,6 +1101,8 @@ HWTEST_F(PlayerServerUnitTest, Player_Local_017, TestSize.Level2)
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    int64_t presentationTimestamp = 0;
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetCurrentPresentationTimestamp(presentationTimestamp));
 }
 
 /**
@@ -1096,9 +1119,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayerCallback_001, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     std::shared_ptr<PlayerCallbackTest> callback = std::make_shared<PlayerCallbackTest>();
     ASSERT_NE(nullptr, callback);
-    EXPECT_NE(MSERR_OK, player_->SetPlayerCallback(callback));
-    player_->Reset();
-    player_->SetPlayerCallback(callback);
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlayerCallback(callback));
+    EXPECT_EQ(MSERR_OK, player_->Reset());
+    EXPECT_EQ(MSERR_OK, player_->SetPlayerCallback(callback));
 }
 
 /**
@@ -1127,7 +1150,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Prepare_002, TestSize.Level2)
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
-    EXPECT_NE(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Prepare());
 }
 
 /**
@@ -1147,8 +1170,8 @@ HWTEST_F(PlayerServerUnitTest, Player_Prepare_003, TestSize.Level2)
     bool ret = player_->IsLooping();
     EXPECT_EQ(true, ret);
     EXPECT_EQ(MSERR_OK, player_->SetVolume(1, 1));
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackRate(playbackRate));
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(playbackRate));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackSpeed(rateMode));
     EXPECT_NE(SPEED_FORWARD_2_00_X, rateMode);
     EXPECT_EQ(MSERR_OK, player_->Prepare());
@@ -1197,7 +1220,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Prepare_005, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
-    EXPECT_NE(MSERR_OK, player_->Prepare());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Prepare());
 }
 
 /**
@@ -1212,6 +1235,8 @@ HWTEST_F(PlayerServerUnitTest, Player_PrepareAsync_001, TestSize.Level1)
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
+    int64_t presentationTimestamp = 0;
+    EXPECT_EQ(MSERR_OK, player_->GetCurrentPresentationTimestamp(presentationTimestamp));
 }
 
 /**
@@ -1226,7 +1251,8 @@ HWTEST_F(PlayerServerUnitTest, Player_PrepareAsync_002, TestSize.Level2)
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
-    EXPECT_NE(MSERR_OK, player_->PrepareAsync());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->PrepareAsync());
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetVideoOutput(nullptr));
 }
 
 /**
@@ -1244,7 +1270,7 @@ HWTEST_F(PlayerServerUnitTest, Player_PrepareAsync_003, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->SetLooping(true));
     EXPECT_EQ(true, player_->IsLooping());
     EXPECT_EQ(MSERR_OK, player_->SetVolume(1, 1));
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackSpeed(mode));
     EXPECT_NE(SPEED_FORWARD_2_00_X, mode);
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
@@ -1268,7 +1294,7 @@ HWTEST_F(PlayerServerUnitTest, Player_PrepareAsync1_003, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->SetLooping(true));
     EXPECT_EQ(true, player_->IsLooping());
     EXPECT_EQ(MSERR_OK, player_->SetVolume(1, 1));
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackRate(playbackRate));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(playbackRate));
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
     EXPECT_EQ(true, player_->IsLooping());
 }
@@ -1287,6 +1313,7 @@ HWTEST_F(PlayerServerUnitTest, Player_PrepareAsync_004, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
     EXPECT_EQ(MSERR_OK, player_->Stop());
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
+    EXPECT_EQ(PlayerStates::PLAYER_PREPARED, player_->GetState());
 }
 
 /**
@@ -1302,7 +1329,8 @@ HWTEST_F(PlayerServerUnitTest, Player_PrepareAsync_005, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
     EXPECT_EQ(MSERR_OK, player_->Play());
-    EXPECT_NE(MSERR_OK, player_->PrepareAsync());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->PrepareAsync());
+    EXPECT_EQ(PlayerStates::PLAYER_STARTED, player_->GetState());
 }
 
 /**
@@ -1316,7 +1344,8 @@ HWTEST_F(PlayerServerUnitTest, Player_PrepareAsync_006, TestSize.Level2)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->PrepareAsync());
+    EXPECT_EQ(-1, player_->PrepareAsync());
+    EXPECT_EQ(MSERR_OK, player_->UnFreeze());
 }
 
 /**
@@ -1341,7 +1370,8 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVideoSurface_002, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
-    EXPECT_NE(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_OK, player_->Freeze());
 }
 
 /**
@@ -1355,7 +1385,8 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVideoSurface_003, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
-    EXPECT_NE(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(PlayerStates::PLAYER_PREPARED, player_->GetState());
 }
 
 /**
@@ -1391,7 +1422,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Play_002, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_TRUE(player_->IsPlaying());
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Play());
 }
 
 /**
@@ -1429,7 +1460,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Play_004, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_TRUE(player_->IsPlaying());
-    EXPECT_NE(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Play());
 }
 
 /**
@@ -1481,7 +1512,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Stop_003, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->Seek(duration, SEEK_CLOSEST));
     sleep(PLAYING_TIME_2_SEC);
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    EXPECT_NE(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
 }
 
 /**
@@ -1498,7 +1529,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Stop_004, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
 }
 
 /**
@@ -1516,7 +1547,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Stop_005, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_TRUE(player_->IsPlaying());
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
 }
 
 /**
@@ -1550,7 +1581,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Pause_002, TestSize.Level2)
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
-    EXPECT_NE(MSERR_OK, player_->Pause());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Pause());
 }
 
 /**
@@ -1566,7 +1597,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Pause_003, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    EXPECT_NE(MSERR_OK, player_->Pause());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Pause());
 }
 
 /**
@@ -1582,7 +1613,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Reset_001, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->Reset());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Reset());
 }
 
 /**
@@ -1628,7 +1659,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Seek_002, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
     EXPECT_EQ(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_PREVIOUS_SYNC));
     EXPECT_EQ(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_CLOSEST_SYNC));
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, (PlayerSeekMode)5));
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->Seek(SEEK_TIME_2_SEC, (PlayerSeekMode)5));
 }
 
 /**
@@ -1657,11 +1688,11 @@ HWTEST_F(PlayerServerUnitTest, Player_Seek_004, TestSize.Level2)
 {
     int32_t duration = 0;
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
     EXPECT_EQ(MSERR_OK, player_->Play());
@@ -1674,9 +1705,9 @@ HWTEST_F(PlayerServerUnitTest, Player_Seek_004, TestSize.Level2)
     sleep(PLAYING_TIME_2_SEC);
     EXPECT_EQ(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
 }
 
 /**
@@ -1687,11 +1718,11 @@ HWTEST_F(PlayerServerUnitTest, Player_Seek_004, TestSize.Level2)
 HWTEST_F(PlayerServerUnitTest, Player_Seek_005, TestSize.Level1)
 {
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_PREVIOUS_SYNC));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(SEEK_TIME_2_SEC, SEEK_PREVIOUS_SYNC));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_PREVIOUS_SYNC));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(SEEK_TIME_2_SEC, SEEK_PREVIOUS_SYNC));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_PREVIOUS_SYNC));
 }
@@ -1704,13 +1735,14 @@ HWTEST_F(PlayerServerUnitTest, Player_Seek_005, TestSize.Level1)
 HWTEST_F(PlayerServerUnitTest, Player_Seek_006, TestSize.Level1)
 {
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_CLOSEST));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(SEEK_TIME_2_SEC, SEEK_CLOSEST));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_CLOSEST));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(SEEK_TIME_2_SEC, SEEK_CLOSEST));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_CLOSEST));
+    EXPECT_EQ(PlayerStates::PLAYER_PREPARED, player_->GetState());
 }
 
 /**
@@ -1721,13 +1753,14 @@ HWTEST_F(PlayerServerUnitTest, Player_Seek_006, TestSize.Level1)
 HWTEST_F(PlayerServerUnitTest, Player_Seek_007, TestSize.Level1)
 {
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
+    EXPECT_EQ(false, player_->IsPlaying());
 }
 
 /**
@@ -1772,6 +1805,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Seek_009, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Seek(duration, SEEK_PREVIOUS_SYNC));
     EXPECT_EQ(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_PREVIOUS_SYNC));
     EXPECT_EQ(MSERR_OK, player_->Seek(0, SEEK_PREVIOUS_SYNC));
+    EXPECT_EQ(PlayerStates::PLAYER_STARTED, player_->GetState());
 }
 
 /**
@@ -1794,6 +1828,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Seek_010, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Seek(duration, SEEK_NEXT_SYNC));
     EXPECT_EQ(MSERR_OK, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
     EXPECT_EQ(MSERR_OK, player_->Seek(0, SEEK_NEXT_SYNC));
+    EXPECT_EQ(true, player_->IsPlaying());
 }
 
 /**
@@ -1826,13 +1861,13 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoTrackInfo_002, TestSize.Level2)
     std::vector<Format> audioTrack;
     int32_t duration = 0;
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    EXPECT_NE(MSERR_OK, player_->GetVideoTrackInfo(videoTrack));
-    EXPECT_NE(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetVideoTrackInfo(videoTrack));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetAudioTrackInfo(audioTrack));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->GetVideoTrackInfo(videoTrack));
-    EXPECT_NE(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetVideoTrackInfo(videoTrack));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetAudioTrackInfo(audioTrack));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->GetVideoTrackInfo(videoTrack));
     EXPECT_EQ(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
@@ -1849,11 +1884,11 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoTrackInfo_002, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->GetVideoTrackInfo(videoTrack));
     EXPECT_EQ(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    EXPECT_NE(MSERR_OK, player_->GetVideoTrackInfo(videoTrack));
-    EXPECT_NE(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetVideoTrackInfo(videoTrack));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetAudioTrackInfo(audioTrack));
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->GetVideoTrackInfo(videoTrack));
-    EXPECT_NE(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->GetVideoTrackInfo(videoTrack));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->GetAudioTrackInfo(audioTrack));
 }
 
 /**
@@ -1931,7 +1966,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SelectTrack_002, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->SetVolume(1, 1));
     sleep(PLAYING_TIME_2_SEC);
     EXPECT_EQ(MSERR_OK, player_->GetCurrentTrack(MediaType::MEDIA_TYPE_AUD, currentAudioTrackIndex));
-    EXPECT_NE(MSERR_OK, player_->SelectTrack(currentAudioTrackIndex, trackChange));
+    EXPECT_EQ(-1, player_->SelectTrack(currentAudioTrackIndex, trackChange));
     sleep(PLAYING_TIME_2_SEC);
     EXPECT_EQ(MSERR_OK, player_->Stop());
 }
@@ -1953,10 +1988,10 @@ HWTEST_F(PlayerServerUnitTest, Player_DeselectTrack_001, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->SetVolume(1, 1));
     sleep(PLAYING_TIME_2_SEC);
     EXPECT_EQ(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
-    EXPECT_GT(audioTrack.size(), 0);
+    EXPECT_GE(audioTrack.size(), 1);
     audioTrack[0].GetIntValue("track_index", defaultAudioTrackIndex);
     EXPECT_GT(defaultAudioTrackIndex, -1);
-    EXPECT_NE(MSERR_OK, player_->DeselectTrack(defaultAudioTrackIndex, trackChange));
+    EXPECT_EQ(-1, player_->DeselectTrack(defaultAudioTrackIndex, trackChange));
     sleep(PLAYING_TIME_2_SEC);
     EXPECT_EQ(MSERR_OK, player_->Stop());
 }
@@ -2032,7 +2067,8 @@ HWTEST_F(PlayerServerUnitTest, Player_GetDuration_001, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->GetDuration(duration));
-    EXPECT_NEAR(10000, duration, DELTA_TIME); // duration 10000ms
+    // duration 10000ms
+    EXPECT_NEAR(10000, duration, DELTA_TIME);
 }
 
 /**
@@ -2044,11 +2080,11 @@ HWTEST_F(PlayerServerUnitTest, Player_GetDuration_002, TestSize.Level2)
 {
     int32_t duration = 0;
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    EXPECT_NE(MSERR_OK, player_->GetDuration(duration));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetDuration(duration));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->GetDuration(duration));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetDuration(duration));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->GetDuration(duration));
     EXPECT_EQ(MSERR_OK, player_->Play());
@@ -2062,7 +2098,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetDuration_002, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->Stop());
     EXPECT_EQ(MSERR_OK, player_->GetDuration(duration));
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->GetDuration(duration));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetDuration(duration));
 }
 
 /**
@@ -2110,12 +2146,12 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackSpeed_002, TestSize.Level2)
     int32_t duration = 0;
     PlaybackRateMode mode;
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackSpeed(mode));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackSpeed(mode));
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
     EXPECT_EQ(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
@@ -2135,10 +2171,10 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackSpeed_002, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_0_75_X));
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackSpeed(mode));
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_1_25_X));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackSpeed(SPEED_FORWARD_1_25_X));
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackSpeed(mode));
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackSpeed(mode));
 }
 
@@ -2155,11 +2191,11 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackRate_002, TestSize.Level2)
     float playbackRate3 = 1.25f;
     float playbackRate4 = 0.75f;
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackRate(playbackRate1));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(playbackRate1));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackRate(playbackRate1));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(playbackRate1));
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
     EXPECT_EQ(MSERR_OK, player_->SetPlaybackRate(playbackRate1));
     EXPECT_EQ(MSERR_OK, player_->Play());
@@ -2172,9 +2208,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackRate_002, TestSize.Level2)
     sleep(PLAYING_TIME_2_SEC);
     EXPECT_EQ(MSERR_OK, player_->SetPlaybackRate(playbackRate4));
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackRate(playbackRate3));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(playbackRate3));
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->SetPlaybackRate(playbackRate1));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(playbackRate1));
 }
 
 /**
@@ -2206,6 +2242,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetLooping_002, TestSize.Level0)
     std::shared_ptr<PlayerServer> server = std::make_shared<PlayerServer>();
     server->isLiveStream_ = true;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->SetLooping(true));
+    EXPECT_EQ(PlayerStates::PLAYER_IDLE, server->lastOpStatus_);
 }
 
 /**
@@ -2218,6 +2255,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetLooping_003, TestSize.Level0)
     std::shared_ptr<PlayerServer> server = std::make_shared<PlayerServer>();
     server->lastOpStatus_ = PLAYER_STARTED;
     EXPECT_EQ(MSERR_OK, server->SetLooping(true));
+    EXPECT_EQ(PlayerStates::PLAYER_STARTED, server->lastOpStatus_);
 }
 
 /**
@@ -2249,12 +2287,12 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVolume_002, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
-    EXPECT_NE(MSERR_OK, player_->SetVolume(1.1, 0.1));
-    EXPECT_NE(MSERR_OK, player_->SetVolume(0.1, 1.1));
-    EXPECT_NE(MSERR_OK, player_->SetVolume(1.1, 1.1));
-    EXPECT_NE(MSERR_OK, player_->SetVolume(-0.1, 0.1));
-    EXPECT_NE(MSERR_OK, player_->SetVolume(0.1, -0.1));
-    EXPECT_NE(MSERR_OK, player_->SetVolume(-0.1, -0.1));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(1.1, 0.1));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(0.1, 1.1));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(1.1, 1.1));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(-0.1, 0.1));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(0.1, -0.1));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(-0.1, -0.1));
 }
 
 /**
@@ -2344,6 +2382,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetRendererInfo_001, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->SetParameter(format));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(true, player_->IsPlaying());
 }
 
 /**
@@ -2447,7 +2486,8 @@ HWTEST_F(PlayerServerUnitTest, Player_Performance_Prepared_001, TestSize.Level1)
             (finishTime.tv_usec - startTime.tv_usec) / timeConv;
         EXPECT_EQ(MSERR_OK, player_->Reset());
     }
-    EXPECT_LE(deltaTime / runTimes, 1000); // less than 1000 ms
+    // less than 1000 ms
+    EXPECT_LE(deltaTime / runTimes, 1000);
 }
 
 /**
@@ -2483,6 +2523,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Dump_Dot_001, TestSize.Level1)
     EXPECT_TRUE(player_->IsPlaying());
     EXPECT_EQ(MSERR_OK, player_->Pause());
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(PlayerStates::PLAYER_STARTED, player_->GetState());
 }
 
 /**
@@ -2502,6 +2543,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Dump_Dot_002, TestSize.Level1)
     EXPECT_TRUE(player_->IsPlaying());
     EXPECT_EQ(MSERR_OK, player_->Pause());
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(2.0, 2.0));
 }
 
 /**
@@ -2521,6 +2563,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Dump_GlibMem_001, TestSize.Level1)
     system("param set sys.media.dump.codec.vdec ALL");
     EXPECT_TRUE(player_->IsPlaying());
     EXPECT_EQ(MSERR_OK, player_->Pause());
+    EXPECT_EQ(PlayerStates::PLAYER_PAUSED, player_->GetState());
 }
 
 /**
@@ -2544,6 +2587,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Dump_GlibPool_001, TestSize.Level1)
     system("param set sys.media.dump.codec.vdec ALL");
     EXPECT_TRUE(player_->IsPlaying());
     EXPECT_EQ(MSERR_OK, player_->Pause());
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->Seek(0, (PlayerSeekMode)5));
 }
 
 /**
@@ -2572,6 +2616,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Dump_Log_001, TestSize.Level1)
     EXPECT_TRUE(player_->IsPlaying());
     EXPECT_EQ(MSERR_OK, player_->Pause());
     system("rm -rf /data/media/log");
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Prepare());
 }
 
 /**
@@ -2592,6 +2637,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Dump_GstBuffer_001, TestSize.Level1)
     EXPECT_TRUE(player_->IsPlaying());
     EXPECT_EQ(MSERR_OK, player_->Pause());
     system("param set sys.media.dump.gstbuffer 0");
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetVideoOutput(nullptr));
 }
 
 /**
@@ -2608,6 +2654,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Not_Performance_001, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->PrepareAsync());
     system("param set sys.media.player.performance.enable TRUE");
+    EXPECT_EQ(false, player_->IsPlaying());
 }
 
 /**
@@ -2638,6 +2685,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_001, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
 }
 
 /**
@@ -2665,6 +2713,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_002, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Pause());
 }
 
 /**
@@ -2694,6 +2743,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_003, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->Seek(0, SEEK_NEXT_SYNC));
 }
 
 /**
@@ -2728,21 +2778,22 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_004, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->GetVideoTrackInfo(videoTrack));
         EXPECT_EQ(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
         EXPECT_EQ(MSERR_OK, player_->GetCurrentTime(currentTime));
-        EXPECT_NE(0, player_->GetVideoWidth());
-        EXPECT_NE(0, player_->GetVideoHeight());
+        EXPECT_GT(player_->GetVideoWidth(), 1);
+        EXPECT_GT(player_->GetVideoHeight(), 1);
         EXPECT_EQ(MSERR_OK, player_->GetDuration(duration));
         EXPECT_EQ(MSERR_OK, player_->GetPlaybackSpeed(mode));
         int32_t index;
         EXPECT_EQ(MSERR_OK, player_->GetCurrentTrack(MediaType::MEDIA_TYPE_AUD, index));
         EXPECT_EQ(MSERR_OK, player_->GetCurrentTrack(MediaType::MEDIA_TYPE_VID, index));
         EXPECT_EQ(MSERR_OK, player_->GetCurrentTrack(MediaType::MEDIA_TYPE_SUBTITLE, index));
-        EXPECT_NE(MSERR_OK, player_->GetCurrentTrack(100, index));
+        EXPECT_EQ(MSERR_INVALID_VAL, player_->GetCurrentTrack(100, index));
         EXPECT_EQ(false, player_->IsPlaying());
         EXPECT_EQ(false, player_->IsLooping());
         EXPECT_EQ(MSERR_OK, player_->Seek(1000, SEEK_NEXT_SYNC));
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
 }
 
 /**
@@ -2772,6 +2823,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_005, TestSize.Level1)
         EXPECT_EQ(result, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
 }
 
 /**
@@ -2800,6 +2852,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_006, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->Seek(0, SEEK_NEXT_SYNC));
 }
 
 /**
@@ -2830,6 +2883,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_007, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
 }
 
 /**
@@ -2862,6 +2916,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_008, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
 }
 
 /**
@@ -2891,6 +2946,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_009, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
 }
 
 /**
@@ -2919,6 +2975,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_010, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Pause());
 }
 
 /**
@@ -2947,6 +3004,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_011, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->PrepareAsync());
 }
 
 /**
@@ -2975,6 +3033,8 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_012, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    int32_t currentTimeAfterLoop = 0;
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetCurrentTime(currentTimeAfterLoop));
 }
 
 /**
@@ -3005,6 +3065,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_013, TestSize.Level1)
         system("killall memmgrservice");
         sleep(1);
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(2.0f));
 }
 
 /**
@@ -3034,6 +3095,8 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_014, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    int32_t trackIndexAfterLoop = 0;
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->GetCurrentTrack(100, trackIndexAfterLoop));
 }
 
 /**
@@ -3064,6 +3127,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_015, TestSize.Level1)
         EXPECT_EQ(MSERR_OK, player_->Reset());
         system("param set sys.media.player.resource.type Local");
     }
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->Seek(0, SEEK_NEXT_SYNC));
 }
 
 /**
@@ -3110,7 +3174,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Mem_Recycle_016, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->GetCurrentTrack(MediaType::MEDIA_TYPE_AUD, index));
     EXPECT_EQ(MSERR_OK, player_->GetCurrentTrack(MediaType::MEDIA_TYPE_VID, index));
     EXPECT_EQ(MSERR_OK, player_->GetCurrentTrack(MediaType::MEDIA_TYPE_SUBTITLE, index));
-    EXPECT_NE(MSERR_OK, player_->GetCurrentTrack(100, index));
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->GetCurrentTrack(100, index));
 
     EXPECT_EQ(MSERR_OK, player_->GetDuration(duration));
     EXPECT_EQ(MSERR_OK, player_->Seek(duration, PlayerSeekMode::SEEK_PREVIOUS_SYNC));
@@ -3131,22 +3195,22 @@ HWTEST_F(PlayerServerUnitTest, Player_SetEffect_001, TestSize.Level1)
     const std::string STRING_VALUE = "player_test";
     const int32_t INT_VALUE = 1;
     (void)format.PutIntValue(PlayerKeys::AUDIO_EFFECT_MODE, OHOS::AudioStandard::AudioEffectMode::EFFECT_NONE);
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->SetParameter(format));
     (void)format.PutFloatValue(PlayerKeys::AUDIO_EFFECT_MODE, FLOAT_VALUE);
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->SetParameter(format));
     (void)format.PutDoubleValue(PlayerKeys::AUDIO_EFFECT_MODE, DOUBLE_VALUE);
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->SetParameter(format));
     (void)format.PutStringValue(PlayerKeys::AUDIO_EFFECT_MODE, STRING_VALUE);
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->SetParameter(format));
     (void)format.PutIntValue(PlayerKeys::AUDIO_EFFECT_MODE, INT_VALUE);
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->SetParameter(format));
 
     ASSERT_EQ(MSERR_OK, player_->SetSource(MEDIA_ROOT + "01.mp3"));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
 
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetParameter(format));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->SetParameter(format));
     EXPECT_EQ(MSERR_OK, player_->Play());
@@ -3154,13 +3218,13 @@ HWTEST_F(PlayerServerUnitTest, Player_SetEffect_001, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Pause());
     EXPECT_EQ(MSERR_OK, player_->SetParameter(format));
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetParameter(format));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->SetParameter(format));
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->SetParameter(format));
     EXPECT_EQ(MSERR_OK, player_->Release());
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->SetParameter(format));
 }
 
 /**
@@ -3182,9 +3246,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SetEffect_002, TestSize.Level1)
     (void)format.PutIntValue(PlayerKeys::AUDIO_EFFECT_MODE, OHOS::AudioStandard::AudioEffectMode::EFFECT_NONE);
     EXPECT_EQ(MSERR_OK, player_->SetParameter(format));
     (void)format.PutIntValue(PlayerKeys::AUDIO_EFFECT_MODE, 100); // 100 is an invalid parameter.
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetParameter(format));
     (void)format.PutIntValue(PlayerKeys::AUDIO_EFFECT_MODE, -1); // -1 is an invalid parameter.
-    EXPECT_NE(MSERR_OK, player_->SetParameter(format));
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetParameter(format));
 
     EXPECT_EQ(MSERR_OK, player_->Release());
 }
@@ -3221,6 +3285,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Media_Error, TestSize.Level0)
         code <= MSERR_EXT_API9_AUDIO_INTERRUPTED; code = (MediaServiceExtErrCodeAPI9)(code + 1)) {
         MediaServiceExtErrCodeAPI9Test(code);
     }
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->Seek(SEEK_TIME_2_SEC, SEEK_NEXT_SYNC));
 }
 
 /**
@@ -3232,7 +3297,7 @@ HWTEST_F(PlayerServerUnitTest, Player_ChangeSurface_001, TestSize.Level1)
 {
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
-    EXPECT_NE(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVideoSurface(videoSurface));
 }
 
 /**
@@ -3245,7 +3310,7 @@ HWTEST_F(PlayerServerUnitTest, Player_ChangeSurface_002, TestSize.Level1)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     player_->Release();
-    EXPECT_NE(MSERR_OK, player_->SetVideoSurface(videoSurface));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVideoSurface(videoSurface));
 }
 
 /**
@@ -3260,11 +3325,11 @@ HWTEST_F(PlayerServerUnitTest, Player_ChangeSurface_003, TestSize.Level1)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->PrepareAsync());
+    EXPECT_EQ(-1, player_->PrepareAsync());
     sleep(PLAYING_TIME_2_SEC);
     sptr<Surface> nextVideoSurface = player_->GetVideoSurfaceNext();
     ASSERT_NE(nullptr, nextVideoSurface);
-    EXPECT_NE(MSERR_OK, player_->SetVideoSurface(nextVideoSurface));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVideoSurface(nextVideoSurface));
 }
 
 /**
@@ -3427,6 +3492,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackRate_003, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->SetPlaybackRate(playbackRate));
+    EXPECT_EQ(PlayerStates::PLAYER_STARTED, player_->GetState());
 }
 
 /**
@@ -3463,6 +3529,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackRate_004, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->SetPlaybackRate(playbackRate));
+    EXPECT_EQ(true, player_->IsPlaying());
 }
 
 /**
@@ -3488,7 +3555,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackSpeed_005, TestSize.Level1)
 /**
  * @tc.name  : Test SetPlaybackRate API
  * @tc.number: Player_SetPlaybackRate_005
- * @tc.desc  : Test Player SetPlaybackRate Unvalid Value
+ * @tc.desc  : Test Player SetPlaybackRate with negative value forwarded to engine
  */
 HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackRate_005, TestSize.Level1)
 {
@@ -3499,7 +3566,8 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackRate_005, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
     float playbackRate = -1;
-    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetPlaybackRate(playbackRate));
+    EXPECT_EQ(TEST_PLAYBACK_RATE_NEGATIVE_RET, player_->SetPlaybackRate(playbackRate));
+    EXPECT_EQ(PlayerStates::PLAYER_STARTED, player_->GetState());
 }
 
 /**
@@ -3518,6 +3586,8 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSurface_001, TestSize.Level1)
     if (ret == MSERR_OK) {
         PlayFunTest(LOCAL_PLAY);
     }
+    int32_t currentTime = 0;
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetCurrentTime(currentTime));
 }
 
 /**
@@ -3527,12 +3597,12 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSurface_001, TestSize.Level1)
  */
 HWTEST_F(PlayerServerUnitTest, Player_AddSubSource_001, TestSize.Level1)
 {
-    ASSERT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));
+    ASSERT_EQ(-1, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));
     ASSERT_EQ(MSERR_OK, player_->SetSource(MEDIA_ROOT + "AVC_Baseline@L1.2_81.0Kbps_320x240.mp4", 0, 0));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE));    // Illegal state machine
+    EXPECT_EQ(-1, player_->AddSubSource(SUBTITLE_SRT_FIELE));    // Illegal state machine
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_NE(SUBTITLE_0_SEC, player_->GetSubtitleText(SUBTITLE_0_SEC));
@@ -3553,7 +3623,7 @@ HWTEST_F(PlayerServerUnitTest, Player_AddSubSource_002, TestSize.Level1)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));
+    EXPECT_EQ(-1, player_->AddSubSource(SUBTITLE_SRT_FIELE, 0, 0));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Seek(SEEK_TIME_5_SEC, SEEK_CLOSEST));
@@ -3653,7 +3723,7 @@ HWTEST_F(PlayerServerUnitTest, PlayerServer_Stop_005, TestSize.Level1)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
 }
 
 /**
@@ -3706,6 +3776,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetParameter_002, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->SetParameter(format));
     EXPECT_EQ(MSERR_OK, player_->GetVideoTrackInfo(videoTrack));
     EXPECT_EQ(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
+    EXPECT_EQ(PlayerStates::PLAYER_PREPARED, player_->GetState());
 }
 
 /**
@@ -3751,6 +3822,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetParameter_003, TestSize.Level1)
 
     EXPECT_EQ(MSERR_OK, player_->GetVideoTrackInfo(videoTrack));
     EXPECT_EQ(MSERR_OK, player_->GetAudioTrackInfo(audioTrack));
+    EXPECT_EQ(true, player_->IsLooping());
 }
 
 /**
@@ -3788,7 +3860,7 @@ HWTEST_F(PlayerServerUnitTest, Player_State_Machine_002, TestSize.Level1)
 {
     ASSERT_EQ(PlayerStates::PLAYER_IDLE, player_->GetState());
     ASSERT_EQ(MSERR_OK, player_->SetSource(MEDIA_ROOT + "1kb.mp3"));
-    ASSERT_NE(MSERR_OK, player_->PrepareAsync());
+    ASSERT_EQ(-1, player_->PrepareAsync());
     sleep(1);
     ASSERT_EQ(PlayerStates::PLAYER_STATE_ERROR, player_->GetState());
     int32_t duration = 0;
@@ -3983,6 +4055,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_002, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->SetPlayRange(0, 600));
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Pause());
+    EXPECT_EQ(PlayerStates::PLAYER_PAUSED, player_->GetState());
 }
 
 /**
@@ -3996,7 +4069,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_003, TestSize.Level1)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    ASSERT_NE(MSERR_OK, player_->SetPlayRange(-2, -1));
+    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->SetPlayRange(-2, -1));
 }
 
 /**
@@ -4010,7 +4083,8 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_004, TestSize.Level1)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    ASSERT_NE(MSERR_OK, player_->SetPlayRange(-1, -2));
+    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->SetPlayRange(-1, -2));
+    EXPECT_EQ(PlayerStates::PLAYER_INITIALIZED, player_->GetState());
 }
 
 /**
@@ -4024,7 +4098,8 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_005, TestSize.Level1)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    ASSERT_NE(MSERR_OK, player_->SetPlayRange(-1, 0));
+    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->SetPlayRange(-1, 0));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(0, SEEK_NEXT_SYNC));
 }
 
 /**
@@ -4048,6 +4123,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_006, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->SetPlayRange(-1, -1));
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Pause());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Prepare());
 }
 
 /**
@@ -4067,7 +4143,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_007, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_TRUE(player_->IsPlaying());
     EXPECT_EQ(MSERR_OK, player_->Pause());
-    ASSERT_NE(MSERR_OK, player_->SetPlayRange(100, 2));
+    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->SetPlayRange(100, 2));
 }
 
 /**
@@ -4089,7 +4165,8 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_008, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Pause());
     int32_t start = duration + 1;
     int32_t end = duration + 2;
-    ASSERT_NE(MSERR_OK, player_->SetPlayRange(start, end));
+    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->SetPlayRange(start, end));
+    EXPECT_EQ(PlayerStates::PLAYER_PAUSED, player_->GetState());
 }
 
 /**
@@ -4110,7 +4187,8 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_009, TestSize.Level1)
     EXPECT_TRUE(player_->IsPlaying());
     EXPECT_EQ(MSERR_OK, player_->Pause());
     int32_t end = duration + 1;
-    ASSERT_NE(MSERR_OK, player_->SetPlayRange(100, end));
+    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->SetPlayRange(100, end));
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetVideoOutput(nullptr));
 }
 
 /**
@@ -4125,7 +4203,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_010, TestSize.Level1)
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->SetPlayRange(10035, 10037));
-    ASSERT_NE(MSERR_OK, player_->PrepareAsync());
+    ASSERT_EQ(-1, player_->PrepareAsync());
 }
 
 /**
@@ -4140,7 +4218,8 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_011, TestSize.Level1)
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->SetPlayRange(100, 10037));
-    ASSERT_NE(MSERR_OK, player_->PrepareAsync());
+    ASSERT_EQ(-1, player_->PrepareAsync());
+    EXPECT_EQ(PlayerStates::PLAYER_STATE_ERROR, player_->GetState());
 }
 
 /**
@@ -4150,7 +4229,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_011, TestSize.Level1)
  */
 HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_012, TestSize.Level0)
 {
-    EXPECT_NE(MSERR_OK, player_->SetPlayRange(100, 10037));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlayRange(100, 10037));
 }
 
 /**
@@ -4163,6 +4242,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRange_013, TestSize.Level0)
     std::shared_ptr<PlayerServer> server = std::make_shared<PlayerServer>();
     server->lastOpStatus_ = PLAYER_INITIALIZED;
     EXPECT_EQ(MSERR_OK, server->SetPlayRange(100, 10037));
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetVideoOutput(nullptr));
 }
 
 /**
@@ -4185,6 +4265,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_002, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Pause());
 }
 
 /**
@@ -4208,6 +4289,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_003, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(PlayerStates::PLAYER_STOPPED, player_->GetState());
 }
 
 /**
@@ -4232,6 +4314,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_004, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(PlayerStates::PLAYER_STOPPED, player_->GetState());
 }
 
 /**
@@ -4254,6 +4337,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_005, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(0, SEEK_NEXT_SYNC));
 }
 
 /**
@@ -4280,6 +4364,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_006, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(2.0, 2.0));
 }
 
 /**
@@ -4317,6 +4402,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetMaxAmplitudeCbStatus_001, TestSize.Leve
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(true, player_->IsPlaying());
 }
 
 /**
@@ -4333,6 +4419,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetMaxAmplitudeCbStatus_002, TestSize.Leve
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->SetMaxAmplitudeCbStatus(true));
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(PlayerStates::PLAYER_STARTED, player_->GetState());
 }
 
 /**
@@ -4349,6 +4436,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetMaxAmplitudeCbStatus_003, TestSize.Leve
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(2.0, 2.0));
 }
 
 /**
@@ -4365,6 +4453,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetMaxAmplitudeCbStatus_004, TestSize.Leve
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->SetMaxAmplitudeCbStatus(false));
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetVideoOutput(nullptr));
 }
 
 /**
@@ -4381,6 +4470,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetDeviceChangeCbStatus_001, TestSize.Leve
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(true, player_->IsPlaying());
 }
 
 /**
@@ -4397,6 +4487,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetDeviceChangeCbStatus_002, TestSize.Leve
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->SetDeviceChangeCbStatus(true));
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(PlayerStates::PLAYER_STARTED, player_->GetState());
 }
 
 /**
@@ -4413,6 +4504,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetDeviceChangeCbStatus_003, TestSize.Leve
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(2.0, 2.0));
 }
 
 /**
@@ -4429,6 +4521,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetDeviceChangeCbStatus_004, TestSize.Leve
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->SetDeviceChangeCbStatus(false));
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetVideoOutput(nullptr));
 }
 
 /**
@@ -4441,7 +4534,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackStrategy_001, TestSize.Level1)
     AVPlayStrategy playbackStrategy = {
         .mutedMediaType = OHOS::Media::MediaType::MEDIA_TYPE_AUD
     };
-    ASSERT_NE(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+    ASSERT_EQ(MSERR_INVALID_STATE, player_->SetPlaybackStrategy(playbackStrategy));
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
     ASSERT_EQ(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
 }
@@ -4452,9 +4545,10 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackStrategy_002, TestSize.Level1)
         .mutedMediaType = OHOS::Media::MediaType::MEDIA_TYPE_VID,
         .keepDecodingOnMute = false
     };
-    ASSERT_NE(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+    ASSERT_EQ(MSERR_INVALID_STATE, player_->SetPlaybackStrategy(playbackStrategy));
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
     ASSERT_EQ(MSERR_OK, player_->SetPlaybackStrategy(playbackStrategy));
+    EXPECT_EQ(PlayerStates::PLAYER_INITIALIZED, player_->GetState());
 }
 
 /**
@@ -4464,7 +4558,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackStrategy_002, TestSize.Level1)
  */
 HWTEST_F(PlayerServerUnitTest, Player_SetMediaMuted_001, TestSize.Level1)
 {
-    ASSERT_NE(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true));
+    ASSERT_EQ(MSERR_INVALID_STATE, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true));
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
     ASSERT_EQ(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_AUD, true));
     ASSERT_EQ(MSERR_OK, player_->PrepareAsync());
@@ -4484,7 +4578,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetMediaMuted_001, TestSize.Level1)
  */
 HWTEST_F(PlayerServerUnitTest, Player_SetMediaMuted_002, TestSize.Level1)
 {
-    ASSERT_NE(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true));
+    ASSERT_EQ(MSERR_INVALID_STATE, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true));
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
     ASSERT_EQ(MSERR_OK, player_->SetMediaMuted(OHOS::Media::MediaType::MEDIA_TYPE_VID, true));
     ASSERT_EQ(MSERR_OK, player_->PrepareAsync());
@@ -4524,7 +4618,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetCurrentTime_001, TestSize.Level0)
     EXPECT_EQ(MSERR_OK, player_->Stop());
     EXPECT_EQ(MSERR_OK, player_->GetCurrentTime(time));
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->GetCurrentTime(time));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetCurrentTime(time));
 }
 
 /**
@@ -4539,6 +4633,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetCurrentTime_002, TestSize.Level0)
     server->lastOpStatus_ = PLAYER_INITIALIZED;
     server->isLiveStream_ = true;
     EXPECT_EQ(MSERR_OK, server->GetCurrentTime(time));
+    EXPECT_EQ(PlayerStates::PLAYER_INITIALIZED, server->lastOpStatus_);
 }
 
 /**
@@ -4568,11 +4663,11 @@ HWTEST_F(PlayerServerUnitTest, Player_GetPlaybackInfo_002, TestSize.Level2)
     Format playbackInfo;
     int32_t duration = 0;
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    EXPECT_NE(MSERR_OK, player_->GetPlaybackInfo(playbackInfo));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetPlaybackInfo(playbackInfo));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->GetPlaybackInfo(playbackInfo));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetPlaybackInfo(playbackInfo));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackInfo(playbackInfo));
     EXPECT_EQ(MSERR_OK, player_->Play());
@@ -4585,9 +4680,9 @@ HWTEST_F(PlayerServerUnitTest, Player_GetPlaybackInfo_002, TestSize.Level2)
     sleep(PLAYING_TIME_2_SEC);
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackInfo(playbackInfo));
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    EXPECT_NE(MSERR_OK, player_->GetPlaybackInfo(playbackInfo));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetPlaybackInfo(playbackInfo));
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->GetPlaybackInfo(playbackInfo));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->GetPlaybackInfo(playbackInfo));
 }
 
 /**
@@ -4617,11 +4712,11 @@ HWTEST_F(PlayerServerUnitTest, Player_GetPlaybackStatisticMetrics_002, TestSize.
     Format playbackStatisticMetrics;
     int32_t duration = 0;
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    EXPECT_NE(MSERR_OK, player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics));
     EXPECT_EQ(MSERR_OK, player_->Play());
@@ -4636,7 +4731,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetPlaybackStatisticMetrics_002, TestSize.
     EXPECT_EQ(MSERR_OK, player_->Stop());
     EXPECT_EQ(MSERR_OK, player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics));
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->GetPlaybackStatisticMetrics(playbackStatisticMetrics));
 }
 
 /**
@@ -4666,11 +4761,11 @@ HWTEST_F(PlayerServerUnitTest, Player_GetSubtitleTrackInfo_002, TestSize.Level2)
     std::vector<Format> subtitleTrackInfo;
     int32_t duration = 0;
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    EXPECT_NE(MSERR_OK, player_->GetSubtitleTrackInfo(subtitleTrackInfo));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetSubtitleTrackInfo(subtitleTrackInfo));
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
-    EXPECT_NE(MSERR_OK, player_->GetSubtitleTrackInfo(subtitleTrackInfo));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetSubtitleTrackInfo(subtitleTrackInfo));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->GetSubtitleTrackInfo(subtitleTrackInfo));
     EXPECT_EQ(MSERR_OK, player_->Play());
@@ -4683,9 +4778,9 @@ HWTEST_F(PlayerServerUnitTest, Player_GetSubtitleTrackInfo_002, TestSize.Level2)
     sleep(PLAYING_TIME_2_SEC);
     EXPECT_EQ(MSERR_OK, player_->GetSubtitleTrackInfo(subtitleTrackInfo));
     EXPECT_EQ(MSERR_OK, player_->Stop());
-    EXPECT_NE(MSERR_OK, player_->GetSubtitleTrackInfo(subtitleTrackInfo));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetSubtitleTrackInfo(subtitleTrackInfo));
     EXPECT_EQ(MSERR_OK, player_->Reset());
-    EXPECT_NE(MSERR_OK, player_->GetSubtitleTrackInfo(subtitleTrackInfo));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->GetSubtitleTrackInfo(subtitleTrackInfo));
 }
 
 /**
@@ -4699,17 +4794,17 @@ HWTEST_F(PlayerServerUnitTest, Player_SetRenderFirstFrame_001, TestSize.Level0)
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE2));
     EXPECT_EQ(MSERR_OK, player_->SetRenderFirstFrame(display));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
-    EXPECT_NE(MSERR_OK, player_->SetRenderFirstFrame(display));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetRenderFirstFrame(display));
     EXPECT_EQ(MSERR_OK, player_->Play());
-    EXPECT_NE(MSERR_OK, player_->SetRenderFirstFrame(display));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetRenderFirstFrame(display));
     EXPECT_EQ(MSERR_OK, player_->Reset());
     display = true;
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE2));
     EXPECT_EQ(MSERR_OK, player_->SetRenderFirstFrame(display));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
-    EXPECT_NE(MSERR_OK, player_->SetRenderFirstFrame(display));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetRenderFirstFrame(display));
     EXPECT_EQ(MSERR_OK, player_->Play());
-    EXPECT_NE(MSERR_OK, player_->SetRenderFirstFrame(display));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetRenderFirstFrame(display));
 }
 
 /**
@@ -4723,6 +4818,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetRenderFirstFrame_002, TestSize.Level0)
     std::shared_ptr<PlayerServer> server = std::make_shared<PlayerServer>();
     server->lastOpStatus_ = PLAYER_INITIALIZED;
     EXPECT_EQ(MSERR_OK, server->SetRenderFirstFrame(display));
+    EXPECT_EQ(PlayerStates::PLAYER_IDLE, player_->GetState());
 }
 
 /**
@@ -4735,6 +4831,7 @@ HWTEST_F(PlayerServerUnitTest, Player_HandleEos_001, TestSize.Level0)
     std::shared_ptr<PlayerServer> server = std::make_shared<PlayerServer>();
     server->HandleEos();
     EXPECT_EQ(server->disableNextSeekDone_, false);
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->PrepareAsync());
 }
 
 /**
@@ -4781,6 +4878,7 @@ HWTEST_F(PlayerServerUnitTest, Player_PlayerState_001, TestSize.Level0)
     EXPECT_EQ(false, server_->IsCompleted());
     EXPECT_EQ(false, server_->IsPrepared());
     EXPECT_EQ(true, server_->IsPlaying());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Play());
 }
 
 /**
@@ -4793,8 +4891,8 @@ HWTEST_F(PlayerServerUnitTest, Player_AddSubSource_003, TestSize.Level0)
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
     (void)server_->Init();
     server_->subtitleTrackNum_ = 10;
-    EXPECT_NE(MSERR_OK, server_->AddSubSource(SUBTITLE_SRT_FIELE));
-    EXPECT_NE(MSERR_OK, server_->AddSubSource(0, 0, 0));
+    EXPECT_EQ(MSERR_NO_MEMORY, server_->AddSubSource(SUBTITLE_SRT_FIELE));
+    EXPECT_EQ(MSERR_NO_MEMORY, server_->AddSubSource(0, 0, 0));
 }
 
 /**
@@ -4815,6 +4913,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Media_Error_002, TestSize.Level1)
         EXPECT_EQ(MSEXTERRCODE_API9_INFOS.at(code), MSExtAVErrorToString(code));
         MediaServiceExtErrCodeAPI9Test(code);
     }
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Prepare());
 }
 
 /**
@@ -4874,7 +4973,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlayRangeWithMode_003, TestSize.Level0)
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_OK, player_->SetVideoSurface(videoSurface));
     EXPECT_EQ(MSERR_OK, player_->SetPlayRangeWithMode(100, 600, SEEK_CONTINOUS));
-    ASSERT_NE(MSERR_OK, player_->PrepareAsync());
+    ASSERT_EQ(-1, player_->PrepareAsync());
     EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Play());
     EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Pause());
     EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlayRangeWithMode(0, 600, SEEK_CONTINOUS));
@@ -4907,6 +5006,7 @@ HWTEST_F(PlayerServerUnitTest, Player_InnerOnInfo_001, TestSize.Level0)
     PlayerOnInfoType type = INFO_TYPE_IS_LIVE_STREAM;
     server->InnerOnInfo(type, 0, infoBody, 0);
     EXPECT_EQ(server->isLiveStream_, true);
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Pause());
 }
 
 /**
@@ -4927,6 +5027,8 @@ HWTEST_F(PlayerServerUnitTest, Player_InnerOnInfo_002, TestSize.Level0)
     type = INFO_TYPE_ADD_SUBTITLE_DONE;
     server->InnerOnInfo(type, 1, infoBody, 0);
     EXPECT_NE(server->isLiveStream_, true);
+    std::vector<Format> videoTrack;
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->GetVideoTrackInfo(videoTrack));
 }
 
 /**
@@ -4969,6 +5071,8 @@ HWTEST_F(PlayerServerUnitTest, Player_GetStatusDescription_001, TestSize.Level0)
     std::shared_ptr<PlayerServer> server = std::make_shared<PlayerServer>();
     EXPECT_EQ(server->GetStatusDescription(-1), "PLAYER_STATUS_ILLEGAL");
     EXPECT_EQ(server->GetStatusDescription(10), "PLAYER_STATUS_ILLEGAL");
+    std::vector<Format> audioTrack;
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->GetAudioTrackInfo(audioTrack));
 }
 
 /**
@@ -4982,6 +5086,7 @@ HWTEST_F(PlayerServerUnitTest, Player_ChangeState_001, TestSize.Level0)
     std::shared_ptr<PlayerServerState> state = nullptr;
     server->ChangeState(state);
     EXPECT_EQ(server->currState_, state);
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Stop());
 }
 
 /**
@@ -5018,8 +5123,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_007, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(true, player_->IsPlaying());
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous in playing with seek -1
  * @tc.number: Player_SeekContinuous_008
@@ -5040,8 +5146,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_008, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(2.5f));
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous in paused with seek -1
  * @tc.number: Player_SeekContinuous_009
@@ -5064,8 +5171,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_009, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Seek(0, SEEK_NEXT_SYNC));
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous in completed with seek -1
  * @tc.number: Player_SeekContinuous_010
@@ -5089,8 +5197,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_010, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(2.0, 2.0));
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous backward with seek -1
  * @tc.number: Player_SeekContinuous_011
@@ -5111,8 +5220,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_011, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackSpeed(SPEED_FORWARD_2_00_X));
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous forward and backward with seek -1
  * @tc.number: Player_SeekContinuous_012
@@ -5137,8 +5247,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_012, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetVideoOutput(nullptr));
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous in prepared mkv
  * @tc.number: Player_SeekContinuous_013
@@ -5156,8 +5267,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_013, TestSize.Level1)
         usleep(SEEK_CONTINUOUS_WAIT_US);
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(PlayerStates::PLAYER_STARTED, player_->GetState());
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous in playing mkv
  * @tc.number: Player_SeekContinuous_014
@@ -5178,8 +5290,10 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_014, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    int32_t trackIndex = 0;
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->GetCurrentTrack(100, trackIndex));
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous in paused mkv
  * @tc.number: Player_SeekContinuous_015
@@ -5201,8 +5315,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_015, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(2.0, 2.0));
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous in completed mkv
  * @tc.number: Player_SeekContinuous_016
@@ -5225,8 +5340,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_016, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(2.5f));
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous backward
  * @tc.number: Player_SeekContinuous_017 mkv
@@ -5247,8 +5363,10 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_017, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    int32_t videoSampleResult = 0;
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetVideoSample(videoSampleResult));
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous forward and backward mkv
  * @tc.number: Player_SeekContinuous_018
@@ -5273,8 +5391,10 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_018, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    int64_t presentationTimestamp = 0;
+    EXPECT_EQ(MSERR_OK, player_->GetCurrentPresentationTimestamp(presentationTimestamp));
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous in prepared mkv with seek -1
  * @tc.number: Player_SeekContinuous_019
@@ -5293,8 +5413,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_019, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
     EXPECT_EQ(MSERR_OK, player_->Play());
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->Prepare());
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous in playing mkv with seek -1
  * @tc.number: Player_SeekContinuous_020
@@ -5315,8 +5436,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_020, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_OK, player_->Freeze());
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous in paused mkv with seek -1
  * @tc.number: Player_SeekContinuous_021
@@ -5339,8 +5461,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_021, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetVideoOutput(nullptr));
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous in completed with seek -1
  * @tc.number: Player_SeekContinuous_022
@@ -5364,8 +5487,10 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_022, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    int32_t trackIndex = 0;
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->GetCurrentTrack(100, trackIndex));
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous backward mkv with seek -1
  * @tc.number: Player_SeekContinuous_023
@@ -5386,8 +5511,9 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_023, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(MSERR_OK, player_->UnFreeze());
 }
- 
+
 /**
  * @tc.name  : Test SeekContinuous forward and backward mkv with seek -1
  * @tc.number: Player_SeekContinuous_024
@@ -5412,6 +5538,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SeekContinuous_024, TestSize.Level1)
     }
     EXPECT_EQ(MSERR_OK, player_->SeekContinuous(-1));
     EXPECT_EQ(MSERR_OK, player_->Stop());
+    EXPECT_EQ(false, player_->IsPlaying());
 }
 
 /**
@@ -5514,6 +5641,7 @@ HWTEST_F(PlayerServerUnitTest, Player_Freeze_002, TestSize.Level1)
     EXPECT_EQ(MSERR_OK, player_->Play());
     EXPECT_EQ(MSERR_OK, player_->Freeze());
     sleep(1);
+    EXPECT_EQ(true, player_->IsPlaying());
 }
 
 /**
@@ -5544,6 +5672,7 @@ HWTEST_F(PlayerServerUnitTest, Player_UnFreeze_002, TestSize.Level1)
     sleep(1);
     EXPECT_EQ(MSERR_OK, player_->UnFreeze());
     sleep(1);
+    EXPECT_EQ(true, player_->IsPlaying());
 }
 
 /**
@@ -5594,7 +5723,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetMediaDescription_001, TestSize.Level1)
 {
     Format format;
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    ASSERT_NE(MSERR_OK, player_->GetMediaDescription(format));
+    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->GetMediaDescription(format));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     ASSERT_EQ(MSERR_OK, player_->GetMediaDescription(format));
     EXPECT_EQ(MSERR_OK, player_->Play());
@@ -5622,12 +5751,12 @@ HWTEST_F(PlayerServerUnitTest, Player_GetTrackDescription_001, TestSize.Level1)
 {
     Format format;
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
-    ASSERT_NE(MSERR_OK, player_->GetTrackDescription(format, 0));
+    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->GetTrackDescription(format, 0));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     ASSERT_EQ(MSERR_OK, player_->GetTrackDescription(format, 0));
     EXPECT_EQ(MSERR_OK, player_->Play());
     ASSERT_EQ(MSERR_OK, player_->GetTrackDescription(format, 0));
-    ASSERT_NE(MSERR_OK, player_->GetTrackDescription(format, -2));
+    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->GetTrackDescription(format, -2));
     EXPECT_EQ(MSERR_OK, player_->Pause());
     ASSERT_EQ(MSERR_OK, player_->GetTrackDescription(format, 0));
     int32_t duration = 0;
@@ -5650,7 +5779,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetTrackDescription_001, TestSize.Level1)
 HWTEST_F(PlayerServerUnitTest, Player_GetCurrentPresentationTimestamp_001, TestSize.Level1)
 {
     int64_t currentPresentation;
-    EXPECT_NE(MSERR_OK, player_->GetCurrentPresentationTimestamp(currentPresentation));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->GetCurrentPresentationTimestamp(currentPresentation));
     ASSERT_EQ(MSERR_OK, player_->SetSource(VIDEO_FILE1));
     ASSERT_EQ(MSERR_OK, player_->GetCurrentPresentationTimestamp(currentPresentation));
     EXPECT_EQ(MSERR_OK, player_->Prepare());
@@ -5680,7 +5809,8 @@ HWTEST_F(PlayerServerUnitTest, Player_GetCurrentPresentationTimestamp_002, TestS
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
     (void)server_->Init();
     server_->lastOpStatus_ = PLAYER_STATE_ERROR;
-    EXPECT_NE(MSERR_OK, server_->GetCurrentPresentationTimestamp(currentPresentation));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, server_->GetCurrentPresentationTimestamp(currentPresentation));
+    EXPECT_EQ(PlayerStates::PLAYER_STATE_ERROR, server_->lastOpStatus_);
 }
 
 /**
@@ -5708,6 +5838,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVideoOutput_002, TestSize.Level1)
     int32_t ret = server->SetVideoOutput(videoSurface);
     // RegisterVideoPlayer may fail if exceed limit
     EXPECT_FALSE(ret == MSERR_OK || ret == MSERR_DATA_SOURCE_OBTAIN_MEM_ERROR);
+    EXPECT_EQ(PlayerStates::PLAYER_IDLE, server->lastOpStatus_);
 }
 
 /**
@@ -5723,6 +5854,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVideoOutput_003, TestSize.Level1)
     ASSERT_NE(nullptr, videoSurface);
     int32_t ret = server->SetVideoOutput(videoSurface);
     EXPECT_FALSE(ret == MSERR_OK || ret == MSERR_DATA_SOURCE_OBTAIN_MEM_ERROR);
+    EXPECT_EQ(PlayerStates::PLAYER_INITIALIZED, server->lastOpStatus_);
 }
 
 /**
@@ -5737,6 +5869,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVideoOutput_004, TestSize.Level2)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->SetVideoOutput(videoSurface));
+    EXPECT_EQ(PlayerStates::PLAYER_PREPARED, server->lastOpStatus_);
 }
 
 /**
@@ -5751,6 +5884,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVideoOutput_005, TestSize.Level2)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->SetVideoOutput(videoSurface));
+    EXPECT_EQ(PlayerStates::PLAYER_STARTED, server->lastOpStatus_);
 }
 
 /**
@@ -5765,6 +5899,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVideoOutput_006, TestSize.Level2)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->SetVideoOutput(videoSurface));
+    EXPECT_EQ(PlayerStates::PLAYER_PAUSED, server->lastOpStatus_);
 }
 
 /**
@@ -5779,6 +5914,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVideoOutput_007, TestSize.Level2)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->SetVideoOutput(videoSurface));
+    EXPECT_EQ(PlayerStates::PLAYER_STOPPED, server->lastOpStatus_);
 }
 
 /**
@@ -5793,6 +5929,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVideoOutput_008, TestSize.Level2)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->SetVideoOutput(videoSurface));
+    EXPECT_EQ(PlayerStates::PLAYER_PLAYBACK_COMPLETE, server->lastOpStatus_);
 }
 
 /**
@@ -5807,6 +5944,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVideoOutput_009, TestSize.Level2)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->SetVideoOutput(videoSurface));
+    EXPECT_EQ(PlayerStates::PLAYER_STATE_ERROR, server->lastOpStatus_);
 }
 
 /**
@@ -5820,6 +5958,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoSample_001, TestSize.Level1)
     server->lastOpStatus_ = PLAYER_IDLE;
     int32_t outputResult = 0;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->GetVideoSample(outputResult));
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetVideoOutput(nullptr));
 }
 
 /**
@@ -5833,6 +5972,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoSample_002, TestSize.Level2)
     server->lastOpStatus_ = PLAYER_INITIALIZED;
     int32_t outputResult = 0;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->GetVideoSample(outputResult));
+    EXPECT_EQ(PlayerStates::PLAYER_INITIALIZED, server->lastOpStatus_);
 }
 
 /**
@@ -5846,6 +5986,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoSample_003, TestSize.Level2)
     server->lastOpStatus_ = PLAYER_PREPARED;
     int32_t outputResult = 0;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->GetVideoSample(outputResult));
+    EXPECT_EQ(PlayerStates::PLAYER_PREPARED, server->lastOpStatus_);
 }
 
 /**
@@ -5860,6 +6001,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoSample_004, TestSize.Level2)
     server->playerEngine_ = nullptr;
     int32_t outputResult = 0;
     EXPECT_EQ(MSERR_OK, server->GetVideoSample(outputResult));
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->Seek(0, SEEK_NEXT_SYNC));
 }
 
 /**
@@ -5873,6 +6015,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoSample_005, TestSize.Level2)
     server->lastOpStatus_ = PLAYER_PAUSED;
     int32_t outputResult = 0;
     EXPECT_EQ(MSERR_OK, server->GetVideoSample(outputResult));
+    EXPECT_EQ(PlayerStates::PLAYER_PAUSED, server->lastOpStatus_);
 }
 
 /**
@@ -5886,6 +6029,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoSample_006, TestSize.Level2)
     server->lastOpStatus_ = PLAYER_STOPPED;
     int32_t outputResult = 0;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->GetVideoSample(outputResult));
+    EXPECT_EQ(PlayerStates::PLAYER_STOPPED, server->lastOpStatus_);
 }
 
 /**
@@ -5899,6 +6043,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoSample_007, TestSize.Level2)
     server->lastOpStatus_ = PLAYER_PLAYBACK_COMPLETE;
     int32_t outputResult = 0;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->GetVideoSample(outputResult));
+    EXPECT_EQ(PlayerStates::PLAYER_PLAYBACK_COMPLETE, server->lastOpStatus_);
 }
 
 /**
@@ -5912,6 +6057,8 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoSample_008, TestSize.Level2)
     server->lastOpStatus_ = PLAYER_STATE_ERROR;
     int32_t outputResult = 0;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->GetVideoSample(outputResult));
+    std::vector<Format> videoTrack;
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->GetVideoTrackInfo(videoTrack));
 }
 
 /**
@@ -5925,6 +6072,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoSample_009, TestSize.Level2)
     server->lastOpStatus_ = PLAYER_PREPARING;
     int32_t outputResult = 0;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->GetVideoSample(outputResult));
+    EXPECT_EQ(MSERR_INVALID_OPERATION, player_->SetVolume(2.0, 2.0));
 }
 
 /**
@@ -5940,6 +6088,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVideoOutput_010, TestSize.Level2)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->SetVideoOutput(videoSurface));
+    EXPECT_EQ(PlayerStates::PLAYER_INITIALIZED, server->lastOpStatus_);
 }
 
 /**
@@ -5955,6 +6104,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetVideoOutput_011, TestSize.Level2)
     sptr<Surface> videoSurface = player_->GetVideoSurface();
     ASSERT_NE(nullptr, videoSurface);
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->SetVideoOutput(videoSurface));
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetVideoOutput(nullptr));
 }
 
 /**
@@ -5969,6 +6119,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoSample_010, TestSize.Level2)
     server->isSuperResolutionEnabled_.store(true);
     int32_t outputResult = 0;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->GetVideoSample(outputResult));
+    EXPECT_EQ(PlayerStates::PLAYER_STARTED, server->lastOpStatus_);
 }
 
 /**
@@ -5983,19 +6134,21 @@ HWTEST_F(PlayerServerUnitTest, Player_GetVideoSample_011, TestSize.Level2)
     server->isCameraPostprocessingEnabled_.store(true);
     int32_t outputResult = 0;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server->GetVideoSample(outputResult));
+    EXPECT_EQ(MSERR_INVALID_VAL, player_->SetVideoSurface(nullptr));
 }
 
 /**
  * @tc.name  : Test SetSuperResolution API
  * @tc.number: Player_SetSuperResolution_001
- * @tc.desc  : Test Player SetSuperResolution interface, super resolution is mutually exclusive with bypass output
+ * @tc.desc  : Test Player SetSuperResolution with null engine returns MSERR_NO_MEMORY
  */
 HWTEST_F(PlayerServerUnitTest, Player_SetSuperResolution_001, TestSize.Level2)
 {
     std::shared_ptr<PlayerServer> server = std::make_shared<PlayerServer>();
     server->lastOpStatus_ = PLAYER_PREPARED;
     server->isVideoOutputEnabled_.store(true);
-    EXPECT_NE(MSERR_OK, server->SetSuperResolution(true));
+    EXPECT_EQ(TEST_SUPER_RESOLUTION_NO_ENGINE, server->SetSuperResolution(true));
+    EXPECT_EQ(MSERR_NO_MEMORY, server->SetSuperResolution(false));
 }
 
 /**
@@ -6009,6 +6162,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSuperResolution_002, TestSize.Level2)
     server->lastOpStatus_ = PLAYER_PREPARED;
     server->isVideoOutputEnabled_.store(false);
     EXPECT_EQ(MSERR_NO_MEMORY, server->SetSuperResolution(true));
+    EXPECT_EQ(PlayerStates::PLAYER_PREPARED, server->lastOpStatus_);
 }
 
 /**
@@ -6023,6 +6177,8 @@ HWTEST_F(PlayerServerUnitTest, Player_EnableCameraPostprocessing_001, TestSize.L
     server->lastOpStatus_ = PLAYER_INITIALIZED;
     server->isVideoOutputEnabled_.store(true);
     EXPECT_NE(MSERR_INVALID_OPERATION, server->EnableCameraPostprocessing());
+    std::vector<Format> audioTrack;
+    EXPECT_EQ(MSERR_NO_MEMORY, player_->GetAudioTrackInfo(audioTrack));
 }
 
 /**
@@ -6037,6 +6193,7 @@ HWTEST_F(PlayerServerUnitTest, Player_EnableCameraPostprocessing_002, TestSize.L
     server->lastOpStatus_ = PLAYER_INITIALIZED;
     server->isVideoOutputEnabled_.store(false);
     EXPECT_EQ(MSERR_NO_MEMORY, server->EnableCameraPostprocessing());
+    EXPECT_EQ(PlayerStates::PLAYER_INITIALIZED, server->lastOpStatus_);
 }
 
 /**
@@ -6123,6 +6280,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSubtitleCbDfxStatus_Unregister_001, Tes
     EXPECT_EQ(MSERR_OK, player_->Prepare());
     EXPECT_EQ(MSERR_OK, player_->SetSubtitleCbDfxStatus(false));
     EXPECT_EQ(MSERR_OK, player_->SetSubtitleCbDfxStatus(true));
+    EXPECT_EQ(PlayerStates::PLAYER_PREPARED, player_->GetState());
 }
 
 HWTEST_F(PlayerServerUnitTest, Player_SetSubtitleCbDfxStatus_RegisterAfterPrepare_001, TestSize.Level1)

@@ -41,8 +41,9 @@ RecorderSetVideoEncoderFuzzer::~RecorderSetVideoEncoderFuzzer()
 
 bool RecorderSetVideoEncoderFuzzer::RecorderSetVideoEncoderFuzz(uint8_t *data, size_t size)
 {
-    constexpr int32_t videoCodecFormatList = 4;
+    constexpr int32_t videoCodecFormatList = 3;
     constexpr uint32_t recorderTime = 5;
+    constexpr uint32_t millisecondToMicrosecond = 1000;
     RETURN_IF(TestRecorder::CreateRecorder(), false);
 
     static VideoRecorderConfig_ g_videoRecorderConfig;
@@ -58,14 +59,12 @@ bool RecorderSetVideoEncoderFuzzer::RecorderSetVideoEncoderFuzz(uint8_t *data, s
             VIDEO_DEFAULT,
             H264,
             MPEG4,
-            VIDEO_CODEC_FORMAT_BUTT,
         };
         g_baseFuzzData = data;
         g_baseFuzzSize = size;
         g_baseFuzzPos = 0;
         g_videoRecorderConfig.videoSourceId = GetData<int32_t>();
-        int32_t reproducibleRandom = abs((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | (data[3]));
-        int32_t videoFormat = (reproducibleRandom) % (videoCodecFormatList);
+        int32_t videoFormat = static_cast<uint32_t>(GetData<int32_t>()) % (videoCodecFormatList);
         g_videoRecorderConfig.videoFormat = videoCodecFormats[videoFormat];
 
         TestRecorder::SetVideoEncoder(g_videoRecorderConfig);
@@ -75,13 +74,15 @@ bool RecorderSetVideoEncoderFuzzer::RecorderSetVideoEncoderFuzz(uint8_t *data, s
         TestRecorder::Prepare(g_videoRecorderConfig);
         RETURN_IF(TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig), false);
         TestRecorder::Start(g_videoRecorderConfig);
-        sleep(recorderTime);
+        usleep(recorderTime * millisecondToMicrosecond);
         TestRecorder::Stop(false, g_videoRecorderConfig);
         StopBuffer(PURE_VIDEO);
         TestRecorder::Reset(g_videoRecorderConfig);
         TestRecorder::Release(g_videoRecorderConfig);
     }
-    close(g_videoRecorderConfig.outputFd);
+    if (g_videoRecorderConfig.outputFd >= 0) {
+        close(g_videoRecorderConfig.outputFd);
+    }
     return true;
 }
 }

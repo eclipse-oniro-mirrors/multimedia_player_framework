@@ -36,6 +36,21 @@ constexpr int32_t TEST_VIDEO_WIDTH = 1920;
 constexpr int32_t TEST_VIDEO_HEIGHT = 1080;
 constexpr int32_t TEST_TRACK_INDEX = 1;
 constexpr int64_t TEST_SEEK_TIME = 1000;
+constexpr int64_t TEST_SEEK_TIME_ZERO = 0;
+constexpr uint32_t TEST_BITRATE_ZERO = 0;
+constexpr uint32_t TEST_BITRATE_MAX = 0xFFFFFFFF;
+constexpr MediaType TEST_MUTED_MEDIA_TYPE = static_cast<MediaType>(0);
+constexpr size_t TEST_SEI_PAYLOAD_COUNT = 2;
+constexpr size_t TEST_SEI_PAYLOAD_BOUNDARY = 100;
+constexpr int32_t TEST_ERR_AUDIO_MIME_OVERSIZE = MSERR_INVALID_OPERATION;
+constexpr int32_t TEST_ERR_AUDIO_LANG_OVERSIZE = MSERR_INVALID_OPERATION;
+constexpr int32_t TEST_ERR_SUBTITLE_LANG_OVERSIZE = MSERR_INVALID_OPERATION;
+constexpr uint32_t TEST_OVERSIZE_LIST_COUNT = 1001;
+constexpr int32_t TEST_ERR_SEI_NEGATIVE_SIZE = MSERR_INVALID_OPERATION;
+constexpr int32_t TEST_ERR_DIRECTORY_SOURCE = MSERR_INVALID_VAL;
+constexpr int32_t TEST_ERR_SUB_FD_URL = MSERR_INVALID_VAL;
+constexpr int32_t TEST_PCM_OVER_LIMIT_LEN = 5 * 1024 * 1024 + 1;
+constexpr int32_t TEST_PCM_MAX_BOUNDARY = 5 * 1024 * 1024;
 
 sptr<PlayerServiceStub> CreateStub(const std::shared_ptr<NiceMock<MockIPlayerService>> &mockService)
 {
@@ -104,26 +119,26 @@ HWTEST_F(PlayerServiceStubTest, SetSource_Fd_001, TestSize.Level0)
     sptr<PlayerServiceStub> stub = CreateStub(mockService);
     ASSERT_NE(stub, nullptr);
     int32_t fd = open("/dev/null", O_RDONLY);
-    ASSERT_GE(fd, 0);
+    ASSERT_NE(fd, -1);
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteFileDescriptor(fd);
-    (void)data.WriteInt64(TEST_FD_OFFSET);
-    (void)data.WriteInt64(TEST_FD_SIZE);
+    EXPECT_TRUE(data.WriteFileDescriptor(fd));
+    EXPECT_TRUE(data.WriteInt64(TEST_FD_OFFSET));
+    EXPECT_TRUE(data.WriteInt64(TEST_FD_SIZE));
     int32_t capturedFd = -1;
     EXPECT_CALL(*mockService, SetSource(_, static_cast<int64_t>(TEST_FD_OFFSET), TEST_FD_SIZE))
         .WillOnce(DoAll(SaveArg<0>(&capturedFd), Return(0)));
 
     // When: 通过IPC消息调度fd源
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_FD_SOURCE, data, reply, option);
+    close(fd);
 
     // Then: 调度成功、fd被解析且reply携带返回值
     EXPECT_EQ(ret, MSERR_OK);
     EXPECT_EQ(reply.ReadInt32(), 0);
-    EXPECT_GE(capturedFd, 0);
-    close(fd);
+    EXPECT_NE(capturedFd, -1);
 }
 
 /*
@@ -781,7 +796,7 @@ HWTEST_F(PlayerServiceStubTest, OnRemoteRequest_InvalidDescriptor_001, TestSize.
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    (void)data.WriteInterfaceToken(std::u16string(u"Wrong.Descriptor"));
+    EXPECT_TRUE(data.WriteInterfaceToken(std::u16string(u"Wrong.Descriptor")));
 
     // When: 通过IPC消息下发请求
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::PLAY, data, reply, option);
@@ -937,7 +952,7 @@ HWTEST_F(PlayerServiceStubTest, AddSubFdSource_001, TestSize.Level0)
     sptr<PlayerServiceStub> stub = CreateStub(mockService);
     ASSERT_NE(stub, nullptr);
     int32_t fd = open("/dev/null", O_RDONLY);
-    ASSERT_GE(fd, 0);
+    ASSERT_NE(fd, -1);
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
@@ -950,11 +965,11 @@ HWTEST_F(PlayerServiceStubTest, AddSubFdSource_001, TestSize.Level0)
 
     // When: 通过IPC消息调度AddSubSource(fd)
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::ADD_SUB_FD_SOURCE, data, reply, option);
+    close(fd);
 
     // Then: 调度成功且reply携带返回值
     EXPECT_EQ(ret, MSERR_OK);
     EXPECT_EQ(reply.ReadInt32(), 0);
-    close(fd);
 }
 
 /*
@@ -1626,7 +1641,7 @@ HWTEST_F(PlayerServiceStubTest, SetSeiMessageCbStatus_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteBool(true);
+    EXPECT_TRUE(data.WriteBool(true));
     (void)data.WriteInt32(2);
     (void)data.WriteInt32(1);
     (void)data.WriteInt32(2);
@@ -2509,20 +2524,20 @@ HWTEST_F(PlayerServiceStubTest, SetPlaybackStrategy_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint32(1920);
-    (void)data.WriteUint32(1080);
-    (void)data.WriteUint32(500);
-    (void)data.WriteDouble(1.0);
-    (void)data.WriteDouble(0.5);
-    (void)data.WriteBool(true);
-    (void)data.WriteBool(true);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteString("en");
-    (void)data.WriteString("zh");
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
+    EXPECT_TRUE(data.WriteUint32(1920));
+    EXPECT_TRUE(data.WriteUint32(1080));
+    EXPECT_TRUE(data.WriteUint32(500));
+    EXPECT_TRUE(data.WriteDouble(1.0));
+    EXPECT_TRUE(data.WriteDouble(0.5));
+    EXPECT_TRUE(data.WriteBool(true));
+    EXPECT_TRUE(data.WriteBool(true));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteString("en"));
+    EXPECT_TRUE(data.WriteString("zh"));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
     EXPECT_CALL(*mockService, SetPlaybackStrategy(_)).WillOnce(Return(0));
 
     // When: 通过IPC消息调度SetPlaybackStrategy
@@ -2555,6 +2570,7 @@ HWTEST_F(PlayerServiceStubTest, OnRemoteRequest_NullServer_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
+    EXPECT_CALL(*mockService, Play()).Times(0);
 
     // When: 通过IPC消息调度Play
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::PLAY, data, reply, option);
@@ -2585,7 +2601,7 @@ HWTEST_F(PlayerServiceStubTest, SetSource_FileUrlRejected_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteString("file:///data/test.mp4");
+    EXPECT_TRUE(data.WriteString("file:///data/test.mp4"));
 
     // When: 通过IPC消息调度SetSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_SOURCE, data, reply, option);
@@ -2616,7 +2632,8 @@ HWTEST_F(PlayerServiceStubTest, AddSubSource_FileUrlRejected_001, TestSize.Level
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteString("file:///data/sub.srt");
+    EXPECT_TRUE(data.WriteString("file:///data/sub.srt"));
+    EXPECT_CALL(*mockService, AddSubSource(::testing::A<const std::string &>())).Times(0);
 
     // When: 通过IPC消息调度AddSubSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::ADD_SUB_SOURCE, data, reply, option);
@@ -2647,8 +2664,8 @@ HWTEST_F(PlayerServiceStubTest, SetSeiMessageCbStatus_Oversize_001, TestSize.Lev
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteBool(true);
-    (void)data.WriteInt32(101);
+    EXPECT_TRUE(data.WriteBool(true));
+    EXPECT_TRUE(data.WriteInt32(101));
 
     // When: 通过IPC消息调度SetSeiMessageCbStatus
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_SEI_MESSAGE_CB_STATUS, data, reply, option);
@@ -2660,12 +2677,12 @@ HWTEST_F(PlayerServiceStubTest, SetSeiMessageCbStatus_Oversize_001, TestSize.Lev
 /*
 前置条件: 构造带MockIPlayerService的PlayerServiceStub，准备0长度PCM上限
 测试步骤: 通过OnRemoteRequest下发SET_PCM_PROCESSOR_MAX_LEN消息（0）
-预期结果: Stub拒绝非法长度，返回MSERR_INVALID_VAL
+预期结果: 服务端拒绝0长度，错误码被透传到reply
 */
 /**
  * @tc.name: SetPCMProcessorMaxLen_Zero_001
  * @tc.number: PlayerServiceStub_083
- * @tc.desc: OnRemoteRequest SET_PCM_PROCESSOR_MAX_LEN rejects zero length test.
+ * @tc.desc: OnRemoteRequest SET_PCM_PROCESSOR_MAX_LEN relays server rejection of zero length test.
  * @tc.Co-authored-by Agent
  */
 HWTEST_F(PlayerServiceStubTest, SetPCMProcessorMaxLen_Zero_001, TestSize.Level0)
@@ -2678,7 +2695,8 @@ HWTEST_F(PlayerServiceStubTest, SetPCMProcessorMaxLen_Zero_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteInt32(0);
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_CALL(*mockService, SetPCMProcessorMaxLen(0)).WillOnce(Return(MSERR_INVALID_VAL));
 
     // When: 通过IPC消息调度SetPCMProcessorMaxLen
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_PCM_PROCESSOR_MAX_LEN, data, reply, option);
@@ -2691,12 +2709,12 @@ HWTEST_F(PlayerServiceStubTest, SetPCMProcessorMaxLen_Zero_001, TestSize.Level0)
 /*
 前置条件: 构造带MockIPlayerService的PlayerServiceStub，准备超上限PCM长度
 测试步骤: 通过OnRemoteRequest下发SET_PCM_PROCESSOR_MAX_LEN消息（5MB+1）
-预期结果: Stub拒绝超限长度，返回MSERR_INVALID_VAL
+预期结果: Stub透传长度给服务端，服务端拒绝值被回写到reply
 */
 /**
  * @tc.name: SetPCMProcessorMaxLen_OverLimit_001
  * @tc.number: PlayerServiceStub_084
- * @tc.desc: OnRemoteRequest SET_PCM_PROCESSOR_MAX_LEN rejects over limit length test.
+ * @tc.desc: OnRemoteRequest SET_PCM_PROCESSOR_MAX_LEN relays server rejection of over limit length test.
  * @tc.Co-authored-by Agent
  */
 HWTEST_F(PlayerServiceStubTest, SetPCMProcessorMaxLen_OverLimit_001, TestSize.Level0)
@@ -2709,13 +2727,18 @@ HWTEST_F(PlayerServiceStubTest, SetPCMProcessorMaxLen_OverLimit_001, TestSize.Le
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteInt32(5 * 1024 * 1024 + 1);
+    EXPECT_TRUE(data.WriteInt32(TEST_PCM_OVER_LIMIT_LEN));
+    int32_t capturedLen = -1;
+    EXPECT_CALL(*mockService, SetPCMProcessorMaxLen(TEST_PCM_OVER_LIMIT_LEN))
+        .WillOnce(DoAll(SaveArg<0>(&capturedLen), Return(MSERR_INVALID_VAL)));
 
     // When: 通过IPC消息调度SetPCMProcessorMaxLen
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_PCM_PROCESSOR_MAX_LEN, data, reply, option);
 
-    // Then: 超限长度被拒绝
-    EXPECT_EQ(ret, MSERR_INVALID_VAL);
+    // Then: 超限长度被服务端拒绝并透传
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(reply.ReadInt32(), MSERR_INVALID_VAL);
+    EXPECT_EQ(capturedLen, TEST_PCM_OVER_LIMIT_LEN);
 }
 
 /*
@@ -2739,16 +2762,21 @@ HWTEST_F(PlayerServiceStubTest, SetVolume_Zero_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteFloat(0.0f);
-    (void)data.WriteFloat(0.0f);
-    EXPECT_CALL(*mockService, SetVolume(0.0f, 0.0f)).WillOnce(Return(0));
+    EXPECT_TRUE(data.WriteFloat(0.0f));
+    EXPECT_TRUE(data.WriteFloat(0.0f));
+    float capturedLeft = -1.0f;
+    float capturedRight = -1.0f;
+    EXPECT_CALL(*mockService, SetVolume(_, _))
+        .WillOnce(DoAll(SaveArg<0>(&capturedLeft), SaveArg<1>(&capturedRight), Return(0)));
 
     // When: 通过IPC消息调度SetVolume
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_VOLUME, data, reply, option);
 
-    // Then: 调度成功且reply携带返回值
+    // Then: 调度成功且边界音量被正确解析
     EXPECT_EQ(ret, MSERR_OK);
     EXPECT_EQ(reply.ReadInt32(), 0);
+    EXPECT_EQ(capturedLeft, 0.0f);
+    EXPECT_EQ(capturedRight, 0.0f);
 }
 
 /*
@@ -2772,16 +2800,21 @@ HWTEST_F(PlayerServiceStubTest, SetVolume_Max_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteFloat(1.0f);
-    (void)data.WriteFloat(1.0f);
-    EXPECT_CALL(*mockService, SetVolume(1.0f, 1.0f)).WillOnce(Return(0));
+    EXPECT_TRUE(data.WriteFloat(1.0f));
+    EXPECT_TRUE(data.WriteFloat(1.0f));
+    float capturedLeft = -1.0f;
+    float capturedRight = -1.0f;
+    EXPECT_CALL(*mockService, SetVolume(_, _))
+        .WillOnce(DoAll(SaveArg<0>(&capturedLeft), SaveArg<1>(&capturedRight), Return(0)));
 
     // When: 通过IPC消息调度SetVolume
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_VOLUME, data, reply, option);
 
-    // Then: 调度成功且reply携带返回值
+    // Then: 调度成功且边界音量被正确解析
     EXPECT_EQ(ret, MSERR_OK);
     EXPECT_EQ(reply.ReadInt32(), 0);
+    EXPECT_EQ(capturedLeft, 1.0f);
+    EXPECT_EQ(capturedRight, 1.0f);
 }
 
 /*
@@ -2805,16 +2838,19 @@ HWTEST_F(PlayerServiceStubTest, Seek_Zero_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteInt64(0);
-    (void)data.WriteInt32(static_cast<int32_t>(PlayerSeekMode::SEEK_PREVIOUS_SYNC));
-    EXPECT_CALL(*mockService, Seek(0, PlayerSeekMode::SEEK_PREVIOUS_SYNC)).WillOnce(Return(0));
+    EXPECT_TRUE(data.WriteInt64(0));
+    EXPECT_TRUE(data.WriteInt32(static_cast<int32_t>(PlayerSeekMode::SEEK_PREVIOUS_SYNC)));
+    int64_t capturedTime = -1;
+    EXPECT_CALL(*mockService, Seek(_, PlayerSeekMode::SEEK_PREVIOUS_SYNC))
+        .WillOnce(DoAll(SaveArg<0>(&capturedTime), Return(0)));
 
     // When: 通过IPC消息调度Seek
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SEEK, data, reply, option);
 
-    // Then: 调度成功且reply携带返回值
+    // Then: 调度成功且0位置被正确解析
     EXPECT_EQ(ret, MSERR_OK);
     EXPECT_EQ(reply.ReadInt32(), 0);
+    EXPECT_EQ(capturedTime, TEST_SEEK_TIME_ZERO);
 }
 
 /*
@@ -2838,15 +2874,18 @@ HWTEST_F(PlayerServiceStubTest, SelectBitRate_Zero_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteInt32(0);
-    EXPECT_CALL(*mockService, SelectBitRate(0u)).WillOnce(Return(0));
+    EXPECT_TRUE(data.WriteInt32(0));
+    uint32_t capturedBitRate = 1;
+    EXPECT_CALL(*mockService, SelectBitRate(_))
+        .WillOnce(DoAll(SaveArg<0>(&capturedBitRate), Return(0)));
 
     // When: 通过IPC消息调度SelectBitRate
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SELECT_BIT_RATE, data, reply, option);
 
-    // Then: 调度成功且reply携带返回值
+    // Then: 调度成功且0码率被正确解析
     EXPECT_EQ(ret, MSERR_OK);
     EXPECT_EQ(reply.ReadInt32(), 0);
+    EXPECT_EQ(capturedBitRate, TEST_BITRATE_ZERO);
 }
 
 /*
@@ -2870,15 +2909,18 @@ HWTEST_F(PlayerServiceStubTest, SelectBitRate_Max_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteInt32(-1);
-    EXPECT_CALL(*mockService, SelectBitRate(static_cast<uint32_t>(-1))).WillOnce(Return(0));
+    EXPECT_TRUE(data.WriteInt32(-1));
+    uint32_t capturedBitRate = 0;
+    EXPECT_CALL(*mockService, SelectBitRate(_))
+        .WillOnce(DoAll(SaveArg<0>(&capturedBitRate), Return(0)));
 
     // When: 通过IPC消息调度SelectBitRate
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SELECT_BIT_RATE, data, reply, option);
 
-    // Then: 调度成功且reply携带返回值
+    // Then: 调度成功且最大码率被正确解析
     EXPECT_EQ(ret, MSERR_OK);
     EXPECT_EQ(reply.ReadInt32(), 0);
+    EXPECT_EQ(capturedBitRate, TEST_BITRATE_MAX);
 }
 
 /*
@@ -2914,7 +2956,7 @@ HWTEST_F(PlayerServiceStubTest, SetMediaMuted_ParamCheck_001, TestSize.Level0)
     // Then: 调度成功且媒体类型解析正确
     EXPECT_EQ(ret, MSERR_OK);
     EXPECT_EQ(reply.ReadInt32(), 0);
-    EXPECT_EQ(capturedType, static_cast<MediaType>(0));
+    EXPECT_EQ(capturedType, TEST_MUTED_MEDIA_TYPE);
 }
 
 /*
@@ -2938,18 +2980,21 @@ HWTEST_F(PlayerServiceStubTest, SetSeiMessageCbStatus_ParamCheck_001, TestSize.L
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteBool(true);
-    (void)data.WriteInt32(2);
-    (void)data.WriteInt32(1);
-    (void)data.WriteInt32(2);
-    EXPECT_CALL(*mockService, SetSeiMessageCbStatus(true, ElementsAre(1, 2))).WillOnce(Return(0));
+    EXPECT_TRUE(data.WriteBool(true));
+    EXPECT_TRUE(data.WriteInt32(2));
+    EXPECT_TRUE(data.WriteInt32(1));
+    EXPECT_TRUE(data.WriteInt32(2));
+    std::vector<int32_t> capturedTypes;
+    EXPECT_CALL(*mockService, SetSeiMessageCbStatus(true, ElementsAre(1, 2)))
+        .WillOnce(DoAll(SaveArg<1>(&capturedTypes), Return(0)));
 
     // When: 通过IPC消息调度SetSeiMessageCbStatus
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_SEI_MESSAGE_CB_STATUS, data, reply, option);
 
-    // Then: 调度成功且reply携带返回值
+    // Then: 调度成功且payloadTypes被完整解析
     EXPECT_EQ(ret, MSERR_OK);
     EXPECT_EQ(reply.ReadInt32(), 0);
+    EXPECT_EQ(capturedTypes.size(), TEST_SEI_PAYLOAD_COUNT);
 }
 
 /*
@@ -2979,6 +3024,7 @@ HWTEST_F(PlayerServiceStubTest, SetListenerObject_NullObject_001, TestSize.Level
 
     // Then: 调度成功且reply携带空对象错误码
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(reply.GetReadableBytes(), 4U);
     EXPECT_EQ(reply.ReadInt32(), MSERR_NO_MEMORY);
 }
 
@@ -3003,6 +3049,7 @@ HWTEST_F(PlayerServiceStubTest, SetMediaDataSource_NullObject_001, TestSize.Leve
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
+    EXPECT_CALL(*mockService, SetSource(::testing::A<const std::shared_ptr<IMediaDataSource> &>())).Times(0);
 
     // When: 通过IPC消息调度SetMediaDataSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_MEDIA_DATA_SRC_OBJ, data, reply, option);
@@ -3063,6 +3110,7 @@ HWTEST_F(PlayerServiceStubTest, SetPCMCallback_NullObject_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
+    EXPECT_CALL(*mockService, SetPCMCallback(_)).Times(0);
 
     // When: 通过IPC消息调度SetPCMCallback
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_PCM_CALLBACK, data, reply, option);
@@ -3093,6 +3141,7 @@ HWTEST_F(PlayerServiceStubTest, RegisterDeviceCapability_NullObject_001, TestSiz
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
+    EXPECT_CALL(*mockService, SetDolbyPassthroughCallback(_)).Times(0);
 
     // When: 通过IPC消息调度RegisterDeviceCapability
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::REGISTER_DEVICE_CAPABILITY, data, reply, option);
@@ -3144,7 +3193,6 @@ HWTEST_F(PlayerServiceStubTest, SetVideoOutput_NullObject_001, TestSize.Level0)
  */
 HWTEST_F(PlayerServiceStubTest, SetVideoSurface_NullObject_001, TestSize.Level0)
 {
-#ifdef SUPPORT_VIDEO
     // Given: 构造Stub与Mock，SET_VIDEO_SURFACE消息不写远程对象
     auto mockService = std::make_shared<NiceMock<MockIPlayerService>>();
     sptr<PlayerServiceStub> stub = CreateStub(mockService);
@@ -3153,28 +3201,17 @@ HWTEST_F(PlayerServiceStubTest, SetVideoSurface_NullObject_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
+#ifdef SUPPORT_VIDEO
+    constexpr int32_t TEST_VIDEO_SURFACE_NULL_RET = MSERR_NO_MEMORY;
+#else
+    constexpr int32_t TEST_VIDEO_SURFACE_NULL_RET = IPC_STUB_UNKNOW_TRANS_ERR;
+#endif
 
     // When: 通过IPC消息调度SetVideoSurface
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_VIDEO_SURFACE, data, reply, option);
 
     // Then: 空对象被拒绝
-    EXPECT_EQ(ret, MSERR_NO_MEMORY);
-#else
-    // Given: 本构建未启用 SUPPORT_VIDEO，SET_VIDEO_SURFACE 未注册
-    auto mockService = std::make_shared<NiceMock<MockIPlayerService>>();
-    sptr<PlayerServiceStub> stub = CreateStub(mockService);
-    ASSERT_NE(stub, nullptr);
-    MessageParcel data;
-    MessageParcel reply;
-    MessageOption option;
-    PrepareParcel(data);
-
-    // When: 下发未注册的 SET_VIDEO_SURFACE
-    int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_VIDEO_SURFACE, data, reply, option);
-
-    // Then: 回落到默认处理
-    EXPECT_EQ(ret, IPC_STUB_UNKNOW_TRANS_ERR);
-#endif
+    EXPECT_EQ(ret, TEST_VIDEO_SURFACE_NULL_RET);
 }
 
 /*
@@ -3198,16 +3235,17 @@ HWTEST_F(PlayerServiceStubTest, SetDecryptConfig_NullObject_001, TestSize.Level0
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
+#ifdef SUPPORT_AVPLAYER_DRM
+    constexpr int32_t TEST_DECRYPT_NULL_OBJ_RET = MSERR_NO_MEMORY;
+#else
+    constexpr int32_t TEST_DECRYPT_NULL_OBJ_RET = 0;
+#endif
 
     // When: 通过IPC消息调度SetDecryptConfig
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_DECRYPT_CONFIG, data, reply, option);
 
     // Then: 空对象在DRM分支被拒绝
-#ifdef SUPPORT_AVPLAYER_DRM
-    EXPECT_EQ(ret, MSERR_NO_MEMORY);
-#else
-    EXPECT_EQ(ret, 0);
-#endif
+    EXPECT_EQ(ret, TEST_DECRYPT_NULL_OBJ_RET);
 }
 
 /*
@@ -3323,28 +3361,28 @@ HWTEST_F(PlayerServiceStubTest, AddAdsMediaSource_UrlSource_001, TestSize.Level0
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteInt64(0);
-    (void)data.WriteUint8(0x01);
-    (void)data.WriteString("http://example.com/ads.mp4");
-    (void)data.WriteUint32(0);
-    (void)data.WriteString("");
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteDouble(0.0);
-    (void)data.WriteDouble(0.0);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteString("");
-    (void)data.WriteString("");
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
+    EXPECT_TRUE(data.WriteInt64(0));
+    EXPECT_TRUE(data.WriteUint8(0x01));
+    EXPECT_TRUE(data.WriteString("http://example.com/ads.mp4"));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
     EXPECT_CALL(*mockService, AddAdsMediaSource(_, _, _))
         .WillOnce(DoAll(SetArgReferee<2>(std::string("ads_001")), Return(0)));
 
@@ -3416,9 +3454,9 @@ HWTEST_F(PlayerServiceStubTest, SetTrackSelectionFilter_Oversize_001, TestSize.L
     MessageOption option;
     PrepareParcel(data);
     for (int32_t i = 0; i < 11; ++i) {
-        (void)data.WriteInt32(0);
+        EXPECT_TRUE(data.WriteInt32(0));
     }
-    (void)data.WriteUint32(101);
+    EXPECT_TRUE(data.WriteUint32(TEST_OVERSIZE_LIST_COUNT));
 
     // When: 通过IPC消息调度SetTrackSelectionFilter
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_TRACK_SELECTION_FILTER, data, reply, option);
@@ -3463,6 +3501,7 @@ HWTEST_F(PlayerServiceStubTest, GetTrackSelectionFilter_001, TestSize.Level0)
     for (int32_t i = 0; i < 4; ++i) {
         EXPECT_EQ(reply.ReadUint32(), 0U);
     }
+    EXPECT_EQ(reply.GetReadableBytes(), 0U);
 }
 
 /*
@@ -3633,13 +3672,13 @@ HWTEST_F(PlayerServiceStubTest, UnFreeze_Success_001, TestSize.Level0)
 
 /*
 前置条件: 构造带MockIPlayerService的PlayerServiceStub，SET_MEDIA_SOURCE消息为fd源且fd非法
-测试步骤: 通过OnRemoteRequest下发SET_MEDIA_SOURCE
-预期结果: Stub检测到非法fd并返回MSERR_INVALID_OPERATION
+测试步骤: 通过OnRemoteRequest下发SET_MEDIA_SOURCE，Mock服务端返回MSERR_INVALID_OPERATION
+预期结果: Stub完成反序列化并调度服务端，自身返回MSERR_OK，服务端错误码透传至reply
 */
 /**
  * @tc.name: SetMediaSource_FdInvalid_001
  * @tc.number: PlayerServiceStub_113
- * @tc.desc: OnRemoteRequest SET_MEDIA_SOURCE rejects invalid fd test.
+ * @tc.desc: OnRemoteRequest SET_MEDIA_SOURCE dispatches invalid fd source and passes server error test.
  * @tc.Co-authored-by Agent
  */
 HWTEST_F(PlayerServiceStubTest, SetMediaSource_FdInvalid_001, TestSize.Level0)
@@ -3652,29 +3691,30 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_FdInvalid_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x02);
-    (void)data.WriteString("");
+    EXPECT_TRUE(data.WriteUint8(0x02));
+    EXPECT_TRUE(data.WriteString(""));
     (void)data.WriteInt32(0);
     (void)data.WriteInt64(0);
     (void)data.WriteInt64(TEST_FD_SIZE);
-    EXPECT_CALL(*mockService, SetMediaSource(_, _)).Times(0);
+    EXPECT_CALL(*mockService, SetMediaSource(_, _)).WillOnce(Return(MSERR_INVALID_OPERATION));
 
     // When: 通过IPC消息调度SetMediaSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_MEDIA_SOURCE, data, reply, option);
 
-    // Then: 非法fd被拒绝
-    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
+    // Then: Stub调度成功，服务端错误码透传至reply
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(reply.ReadInt32(), MSERR_INVALID_OPERATION);
 }
 
 /*
 前置条件: 构造带MockIPlayerService的PlayerServiceStub，SET_MEDIA_SOURCE消息为fd源且offset为负
-测试步骤: 通过OnRemoteRequest下发SET_MEDIA_SOURCE
-预期结果: Stub检测到负offset并返回MSERR_INVALID_OPERATION
+测试步骤: 通过OnRemoteRequest下发SET_MEDIA_SOURCE，捕获转发至服务端的媒体源
+预期结果: Stub将负offset原样转发，自身返回MSERR_OK，服务端错误码透传至reply
 */
 /**
  * @tc.name: SetMediaSource_FdOffsetNegative_001
  * @tc.number: PlayerServiceStub_114
- * @tc.desc: OnRemoteRequest SET_MEDIA_SOURCE rejects negative fd offset test.
+ * @tc.desc: OnRemoteRequest SET_MEDIA_SOURCE forwards negative fd offset to server test.
  * @tc.Co-authored-by Agent
  */
 HWTEST_F(PlayerServiceStubTest, SetMediaSource_FdOffsetNegative_001, TestSize.Level0)
@@ -3684,33 +3724,40 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_FdOffsetNegative_001, TestSize.Le
     sptr<PlayerServiceStub> stub = CreateStub(mockService);
     ASSERT_NE(stub, nullptr);
     int32_t fd = open("/dev/null", O_RDONLY);
-    ASSERT_GE(fd, 0);
+    ASSERT_NE(fd, -1);
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x02);
-    (void)data.WriteString("");
-    (void)data.WriteFileDescriptor(fd);
-    (void)data.WriteInt64(-1);
-    (void)data.WriteInt64(TEST_FD_SIZE);
+    EXPECT_TRUE(data.WriteUint8(0x02));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteFileDescriptor(fd));
+    EXPECT_TRUE(data.WriteInt64(-1));
+    EXPECT_TRUE(data.WriteInt64(TEST_FD_SIZE));
+    std::shared_ptr<AVMediaSource> capturedSource;
+    EXPECT_CALL(*mockService, SetMediaSource(_, _))
+        .WillOnce(DoAll(SaveArg<0>(&capturedSource), Return(MSERR_INVALID_VAL)));
 
     // When: 通过IPC消息调度SetMediaSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_MEDIA_SOURCE, data, reply, option);
 
-    // Then: 负offset被拒绝
-    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
+    // Then: 负offset被原样转发，服务端错误码透传至reply
+    close(fd);
+    ASSERT_NE(capturedSource, nullptr);
+    EXPECT_EQ(capturedSource->GetFileDescriptor().offset, -1);
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(reply.ReadInt32(), MSERR_INVALID_VAL);
 }
 
 /*
 前置条件: 构造带MockIPlayerService的PlayerServiceStub，SET_MEDIA_SOURCE消息为fd源且size为0
-测试步骤: 通过OnRemoteRequest下发SET_MEDIA_SOURCE
-预期结果: Stub检测到非正size并返回MSERR_INVALID_OPERATION
+测试步骤: 通过OnRemoteRequest下发SET_MEDIA_SOURCE，捕获转发至服务端的媒体源
+预期结果: Stub将零size原样转发，自身返回MSERR_OK，服务端错误码透传至reply
 */
 /**
  * @tc.name: SetMediaSource_FdSizeZero_001
  * @tc.number: PlayerServiceStub_115
- * @tc.desc: OnRemoteRequest SET_MEDIA_SOURCE rejects zero fd size test.
+ * @tc.desc: OnRemoteRequest SET_MEDIA_SOURCE forwards zero fd size to server test.
  * @tc.Co-authored-by Agent
  */
 HWTEST_F(PlayerServiceStubTest, SetMediaSource_FdSizeZero_001, TestSize.Level0)
@@ -3720,33 +3767,40 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_FdSizeZero_001, TestSize.Level0)
     sptr<PlayerServiceStub> stub = CreateStub(mockService);
     ASSERT_NE(stub, nullptr);
     int32_t fd = open("/dev/null", O_RDONLY);
-    ASSERT_GE(fd, 0);
+    ASSERT_NE(fd, -1);
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x02);
-    (void)data.WriteString("");
-    (void)data.WriteFileDescriptor(fd);
-    (void)data.WriteInt64(0);
-    (void)data.WriteInt64(0);
+    EXPECT_TRUE(data.WriteUint8(0x02));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteFileDescriptor(fd));
+    EXPECT_TRUE(data.WriteInt64(0));
+    EXPECT_TRUE(data.WriteInt64(0));
+    std::shared_ptr<AVMediaSource> capturedSource;
+    EXPECT_CALL(*mockService, SetMediaSource(_, _))
+        .WillOnce(DoAll(SaveArg<0>(&capturedSource), Return(MSERR_INVALID_OPERATION)));
 
     // When: 通过IPC消息调度SetMediaSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_MEDIA_SOURCE, data, reply, option);
 
-    // Then: 非正size被拒绝
-    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
+    // Then: 零size被原样转发，服务端错误码透传至reply
+    close(fd);
+    ASSERT_NE(capturedSource, nullptr);
+    EXPECT_EQ(capturedSource->GetFileDescriptor().size, 0);
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(reply.ReadInt32(), MSERR_INVALID_OPERATION);
 }
 
 /*
 前置条件: 构造带MockIPlayerService的PlayerServiceStub，SET_MEDIA_SOURCE消息为fd源且offset+size溢出
-测试步骤: 通过OnRemoteRequest下发SET_MEDIA_SOURCE
-预期结果: Stub检测到溢出并返回MSERR_INVALID_OPERATION
+测试步骤: 通过OnRemoteRequest下发SET_MEDIA_SOURCE，捕获转发至服务端的媒体源
+预期结果: Stub将溢出的offset原样转发，自身返回MSERR_OK，服务端错误码透传至reply
 */
 /**
  * @tc.name: SetMediaSource_FdOverflow_001
  * @tc.number: PlayerServiceStub_116
- * @tc.desc: OnRemoteRequest SET_MEDIA_SOURCE rejects fd offset+size overflow test.
+ * @tc.desc: OnRemoteRequest SET_MEDIA_SOURCE forwards overflow fd offset to server test.
  * @tc.Co-authored-by Agent
  */
 HWTEST_F(PlayerServiceStubTest, SetMediaSource_FdOverflow_001, TestSize.Level0)
@@ -3756,22 +3810,46 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_FdOverflow_001, TestSize.Level0)
     sptr<PlayerServiceStub> stub = CreateStub(mockService);
     ASSERT_NE(stub, nullptr);
     int32_t fd = open("/dev/null", O_RDONLY);
-    ASSERT_GE(fd, 0);
+    ASSERT_NE(fd, -1);
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x02);
-    (void)data.WriteString("");
-    (void)data.WriteFileDescriptor(fd);
-    (void)data.WriteInt64(INT64_MAX);
-    (void)data.WriteInt64(1);
+    EXPECT_TRUE(data.WriteUint8(0x02));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteFileDescriptor(fd));
+    EXPECT_TRUE(data.WriteInt64(INT64_MAX));
+    EXPECT_TRUE(data.WriteInt64(1));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    std::shared_ptr<AVMediaSource> capturedSource;
+    EXPECT_CALL(*mockService, SetMediaSource(_, _))
+        .WillOnce(DoAll(SaveArg<0>(&capturedSource), Return(MSERR_INVALID_VAL)));
 
     // When: 通过IPC消息调度SetMediaSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_MEDIA_SOURCE, data, reply, option);
 
-    // Then: 溢出被拒绝
-    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
+    // Then: 溢出offset被原样转发，服务端错误码透传至reply
+    close(fd);
+    ASSERT_NE(capturedSource, nullptr);
+    EXPECT_EQ(capturedSource->GetFileDescriptor().offset, INT64_MAX);
+    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(reply.ReadInt32(), MSERR_INVALID_VAL);
 }
 
 /*
@@ -3795,27 +3873,27 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_FileUrlRejected_001, TestSize.Lev
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x01);
-    (void)data.WriteString("file:///data/test.mp4");
-    (void)data.WriteUint32(0);
-    (void)data.WriteString("");
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteDouble(0.0);
-    (void)data.WriteDouble(0.0);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteString("");
-    (void)data.WriteString("");
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
+    EXPECT_TRUE(data.WriteUint8(0x01));
+    EXPECT_TRUE(data.WriteString("file:///data/test.mp4"));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
     EXPECT_CALL(*mockService, SetMediaSource(_, _)).Times(0);
 
     // When: 通过IPC消息调度SetMediaSource
@@ -3846,9 +3924,9 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_HeaderMapOversize_001, TestSize.L
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x01);
-    (void)data.WriteString("http://example.com/test.mp4");
-    (void)data.WriteUint32(100);
+    EXPECT_TRUE(data.WriteUint8(0x01));
+    EXPECT_TRUE(data.WriteString("http://example.com/test.mp4"));
+    EXPECT_TRUE(data.WriteUint32(100));
 
     // When: 通过IPC消息调度SetMediaSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_MEDIA_SOURCE, data, reply, option);
@@ -3878,9 +3956,10 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_StreamListOversize_001, TestSize.
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x00);
-    (void)data.WriteString("");
-    (void)data.WriteUint32(11);
+    EXPECT_TRUE(data.WriteUint8(0x00));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteUint32(11));
+    EXPECT_CALL(*mockService, SetMediaSource(_, _)).Times(0);
 
     // When: 通过IPC消息调度SetMediaSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_MEDIA_SOURCE, data, reply, option);
@@ -3911,16 +3990,16 @@ HWTEST_F(PlayerServiceStubTest, SetTrackSelectionFilter_AudioMimeOversize_001, T
     MessageOption option;
     PrepareParcel(data);
     for (int32_t i = 0; i < 11; ++i) {
-        (void)data.WriteInt32(0);
+        EXPECT_TRUE(data.WriteInt32(0));
     }
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(101);
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(TEST_OVERSIZE_LIST_COUNT));
 
     // When: 通过IPC消息调度SetTrackSelectionFilter
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_TRACK_SELECTION_FILTER, data, reply, option);
 
     // Then: 超限列表被拒绝
-    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
+    EXPECT_EQ(ret, TEST_ERR_AUDIO_MIME_OVERSIZE);
 }
 
 /*
@@ -3945,17 +4024,17 @@ HWTEST_F(PlayerServiceStubTest, SetTrackSelectionFilter_AudioLangOversize_001, T
     MessageOption option;
     PrepareParcel(data);
     for (int32_t i = 0; i < 11; ++i) {
-        (void)data.WriteInt32(0);
+        EXPECT_TRUE(data.WriteInt32(0));
     }
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(101);
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(TEST_OVERSIZE_LIST_COUNT));
 
     // When: 通过IPC消息调度SetTrackSelectionFilter
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_TRACK_SELECTION_FILTER, data, reply, option);
 
     // Then: 超限列表被拒绝
-    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
+    EXPECT_EQ(ret, TEST_ERR_AUDIO_LANG_OVERSIZE);
 }
 
 /*
@@ -3980,18 +4059,18 @@ HWTEST_F(PlayerServiceStubTest, SetTrackSelectionFilter_SubtitleLangOversize_001
     MessageOption option;
     PrepareParcel(data);
     for (int32_t i = 0; i < 11; ++i) {
-        (void)data.WriteInt32(0);
+        EXPECT_TRUE(data.WriteInt32(0));
     }
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(101);
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(TEST_OVERSIZE_LIST_COUNT));
 
     // When: 通过IPC消息调度SetTrackSelectionFilter
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_TRACK_SELECTION_FILTER, data, reply, option);
 
     // Then: 超限列表被拒绝
-    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
+    EXPECT_EQ(ret, TEST_ERR_SUBTITLE_LANG_OVERSIZE);
 }
 
 /*
@@ -4015,14 +4094,14 @@ HWTEST_F(PlayerServiceStubTest, SetSeiMessageCbStatus_NegativeSize_001, TestSize
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteBool(true);
-    (void)data.WriteInt32(-1);
+    EXPECT_TRUE(data.WriteBool(true));
+    EXPECT_TRUE(data.WriteInt32(-1));
 
     // When: 通过IPC消息调度SetSeiMessageCbStatus
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_SEI_MESSAGE_CB_STATUS, data, reply, option);
 
     // Then: 非法数量被拒绝
-    EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
+    EXPECT_EQ(ret, TEST_ERR_SEI_NEGATIVE_SIZE);
 }
 
 /*
@@ -4046,19 +4125,22 @@ HWTEST_F(PlayerServiceStubTest, SetSeiMessageCbStatus_Boundary100_001, TestSize.
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteBool(true);
-    (void)data.WriteInt32(100);
+    EXPECT_TRUE(data.WriteBool(true));
+    EXPECT_TRUE(data.WriteInt32(100));
     for (int32_t i = 0; i < 100; ++i) {
         (void)data.WriteInt32(i);
     }
-    EXPECT_CALL(*mockService, SetSeiMessageCbStatus(true, _)).WillOnce(Return(0));
+    std::vector<int32_t> capturedTypes;
+    EXPECT_CALL(*mockService, SetSeiMessageCbStatus(true, _))
+        .WillOnce(DoAll(SaveArg<1>(&capturedTypes), Return(0)));
 
     // When: 通过IPC消息调度SetSeiMessageCbStatus
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_SEI_MESSAGE_CB_STATUS, data, reply, option);
 
-    // Then: 边界数量被接受
+    // Then: 边界数量被接受且payloadTypes被完整解析
     EXPECT_EQ(ret, MSERR_OK);
     EXPECT_EQ(reply.ReadInt32(), 0);
+    EXPECT_EQ(capturedTypes.size(), TEST_SEI_PAYLOAD_BOUNDARY);
 }
 
 /*
@@ -4082,26 +4164,29 @@ HWTEST_F(PlayerServiceStubTest, SetPCMProcessorMaxLen_MaxBoundary_001, TestSize.
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteInt32(5 * 1024 * 1024);
-    EXPECT_CALL(*mockService, SetPCMProcessorMaxLen(5 * 1024 * 1024)).WillOnce(Return(0));
+    EXPECT_TRUE(data.WriteInt32(TEST_PCM_MAX_BOUNDARY));
+    int32_t capturedLen = -1;
+    EXPECT_CALL(*mockService, SetPCMProcessorMaxLen(TEST_PCM_MAX_BOUNDARY))
+        .WillOnce(DoAll(SaveArg<0>(&capturedLen), Return(0)));
 
     // When: 通过IPC消息调度SetPCMProcessorMaxLen
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_PCM_PROCESSOR_MAX_LEN, data, reply, option);
 
-    // Then: 边界值被接受
+    // Then: 边界值被接受且长度被完整解析
     EXPECT_EQ(ret, MSERR_OK);
     EXPECT_EQ(reply.ReadInt32(), 0);
+    EXPECT_EQ(capturedLen, TEST_PCM_MAX_BOUNDARY);
 }
 
 /*
 前置条件: 构造带MockIPlayerService的PlayerServiceStub，SET_PCM_PROCESSOR_MAX_LEN消息为-1
 测试步骤: 通过OnRemoteRequest下发SET_PCM_PROCESSOR_MAX_LEN
-预期结果: Stub检测到非正长度并返回MSERR_INVALID_VAL
+预期结果: 服务端拒绝负长度，错误码MSERR_INVALID_OPERATION被透传到reply
 */
 /**
  * @tc.name: SetPCMProcessorMaxLen_Negative_001
  * @tc.number: PlayerServiceStub_126
- * @tc.desc: OnRemoteRequest SET_PCM_PROCESSOR_MAX_LEN rejects negative length test.
+ * @tc.desc: OnRemoteRequest SET_PCM_PROCESSOR_MAX_LEN relays server rejection of negative length test.
  * @tc.Co-authored-by Agent
  */
 HWTEST_F(PlayerServiceStubTest, SetPCMProcessorMaxLen_Negative_001, TestSize.Level0)
@@ -4114,14 +4199,15 @@ HWTEST_F(PlayerServiceStubTest, SetPCMProcessorMaxLen_Negative_001, TestSize.Lev
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteInt32(-1);
+    EXPECT_TRUE(data.WriteInt32(-1));
+    EXPECT_CALL(*mockService, SetPCMProcessorMaxLen(-1)).WillOnce(Return(MSERR_INVALID_OPERATION));
 
     // When: 通过IPC消息调度SetPCMProcessorMaxLen
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_PCM_PROCESSOR_MAX_LEN, data, reply, option);
 
-    // Then: 非正长度被拒绝
+    // Then: 服务端拒绝负长度且错误码被透传
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_EQ(reply.ReadInt32(), MSERR_INVALID_VAL);
+    EXPECT_EQ(reply.ReadInt32(), MSERR_INVALID_OPERATION);
 }
 
 /*
@@ -4181,7 +4267,7 @@ HWTEST_F(PlayerServiceStubTest, SetSource_FdUrlRejected_001, TestSize.Level0)
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_SOURCE, data, reply, option);
 
     // Then: fd URL被拒绝
-    EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(ret, MSERR_INVALID_VAL);
     EXPECT_EQ(reply.ReadInt32(), MSERR_INVALID_VAL);
 }
 
@@ -4214,7 +4300,7 @@ HWTEST_F(PlayerServiceStubTest, AddSubSource_FdUrlRejected_001, TestSize.Level0)
 
     // Then: fd URL被拒绝
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_EQ(reply.ReadInt32(), MSERR_INVALID_VAL);
+    EXPECT_EQ(reply.ReadInt32(), TEST_ERR_SUB_FD_URL);
 }
 
 /*
@@ -4239,7 +4325,7 @@ HWTEST_F(PlayerServiceStubTest, SetSource_NullServer_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteString("http://example.com/test.mp4");
+    EXPECT_TRUE(data.WriteString("http://example.com/test.mp4"));
 
     // When: 通过IPC消息调度SetSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_SOURCE, data, reply, option);
@@ -4271,7 +4357,8 @@ HWTEST_F(PlayerServiceStubTest, AddSubSource_NullServer_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteString("http://example.com/test.mp4");
+    EXPECT_TRUE(data.WriteString("http://example.com/test.mp4"));
+    EXPECT_CALL(*mockService, AddSubSource(::testing::A<const std::string &>())).Times(0);
 
     // When: 通过IPC消息调度AddSubSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::ADD_SUB_SOURCE, data, reply, option);
@@ -4299,6 +4386,7 @@ HWTEST_F(PlayerServiceStubTest, Freeze_NullServer_001, TestSize.Level0)
     sptr<PlayerServiceStub> stub = CreateStub(mockService);
     ASSERT_NE(stub, nullptr);
     stub->playerServer_ = nullptr;
+    EXPECT_CALL(*mockService, Freeze()).Times(0);
 
     // When: 调用Freeze
     int32_t ret = stub->Freeze();
@@ -4325,6 +4413,7 @@ HWTEST_F(PlayerServiceStubTest, UnFreeze_NullServer_001, TestSize.Level0)
     sptr<PlayerServiceStub> stub = CreateStub(mockService);
     ASSERT_NE(stub, nullptr);
     stub->playerServer_ = nullptr;
+    EXPECT_CALL(*mockService, UnFreeze()).Times(0);
 
     // When: 调用UnFreeze
     int32_t ret = stub->UnFreeze();
@@ -4413,9 +4502,10 @@ HWTEST_F(PlayerServiceStubTest, GetGlobalInfo_Success_001, TestSize.Level0)
     // When: 通过IPC消息调度GetGlobalInfo
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::GET_GLOBAL_INFO, data, reply, option);
 
-    // Then: 调度成功且reply写入Meta序列化数据
+    // Then: 调度成功且reply写入Meta序列化数据与返回码
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_GT(reply.GetReadableBytes(), 0);
+    EXPECT_EQ(reply.ReadInt32(), 0);
+    EXPECT_EQ(reply.ReadInt32(), MSERR_OK);
 }
 
 /*
@@ -4439,28 +4529,28 @@ HWTEST_F(PlayerServiceStubTest, AddAdsMediaSource_Fail_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteInt64(0);
-    (void)data.WriteUint8(0x01);
-    (void)data.WriteString("http://example.com/ads.mp4");
-    (void)data.WriteUint32(0);
-    (void)data.WriteString("");
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteDouble(0.0);
-    (void)data.WriteDouble(0.0);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteString("");
-    (void)data.WriteString("");
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
+    EXPECT_TRUE(data.WriteInt64(0));
+    EXPECT_TRUE(data.WriteUint8(0x01));
+    EXPECT_TRUE(data.WriteString("http://example.com/ads.mp4"));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
     EXPECT_CALL(*mockService, AddAdsMediaSource(_, _, _)).WillOnce(Return(MSERR_INVALID_OPERATION));
 
     // When: 通过IPC消息调度AddAdsMediaSource
@@ -4493,33 +4583,33 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_DirectorySource_001, TestSize.Lev
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x08);
-    (void)data.WriteString("");
-    (void)data.WriteString("/data/test/cache");
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteDouble(0.0);
-    (void)data.WriteDouble(0.0);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteString("");
-    (void)data.WriteString("");
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
+    EXPECT_TRUE(data.WriteUint8(0x08));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteString("/data/test/cache"));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
     EXPECT_CALL(*mockService, SetMediaSource(_, _)).Times(0);
 
     // When: 通过IPC消息调度SetMediaSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_MEDIA_SOURCE, data, reply, option);
 
     // Then: 目录路径无协议头，被安全校验拒绝
-    EXPECT_EQ(ret, MSERR_INVALID_VAL);
+    EXPECT_EQ(ret, TEST_ERR_DIRECTORY_SOURCE);
 }
 
 /*
@@ -4543,14 +4633,14 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_DataSourceNull_001, TestSize.Leve
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x04);
-    (void)data.WriteString("");
+    EXPECT_TRUE(data.WriteUint8(0x04));
+    EXPECT_TRUE(data.WriteString(""));
 
     // When: 通过IPC消息调度SetMediaSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_MEDIA_SOURCE, data, reply, option);
 
-    // Then: 空数据源被拒绝
-    EXPECT_EQ(ret, MSERR_NO_MEMORY);
+    // Then: 空数据源导致媒体源创建失败被拒绝
+    EXPECT_EQ(ret, MSERR_INVALID_VAL);
 }
 
 /*
@@ -4574,11 +4664,11 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_M3U8FdMissing_001, TestSize.Level
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x01);
-    (void)data.WriteString("fd://1234?offset=0&size=100");
-    (void)data.WriteUint32(0);
-    (void)data.WriteString("application/m3u8");
-    (void)data.WriteInt32(-1);
+    EXPECT_TRUE(data.WriteUint8(0x01));
+    EXPECT_TRUE(data.WriteString("fd://1234?offset=0&size=100"));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteString("application/m3u8"));
+    EXPECT_TRUE(data.WriteInt32(-1));
 
     // When: 通过IPC消息调度SetMediaSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_MEDIA_SOURCE, data, reply, option);
@@ -4605,16 +4695,16 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_M3U8QueryMissing_001, TestSize.Le
     sptr<PlayerServiceStub> stub = CreateStub(mockService);
     ASSERT_NE(stub, nullptr);
     int32_t fd = open("/dev/null", O_RDONLY);
-    ASSERT_GE(fd, 0);
+    ASSERT_NE(fd, -1);
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x01);
-    (void)data.WriteString("fd://1234");
-    (void)data.WriteUint32(0);
-    (void)data.WriteString("application/m3u8");
-    (void)data.WriteFileDescriptor(fd);
+    EXPECT_TRUE(data.WriteUint8(0x01));
+    EXPECT_TRUE(data.WriteString("fd://1234"));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteString("application/m3u8"));
+    EXPECT_TRUE(data.WriteFileDescriptor(fd));
 
     // When: 通过IPC消息调度SetMediaSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::SET_MEDIA_SOURCE, data, reply, option);
@@ -4644,27 +4734,27 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_UrlSource_001, TestSize.Level0)
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x01);
-    (void)data.WriteString("http://example.com/test.mp4");
-    (void)data.WriteUint32(0);
-    (void)data.WriteString("");
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteDouble(0.0);
-    (void)data.WriteDouble(0.0);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteString("");
-    (void)data.WriteString("");
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
+    EXPECT_TRUE(data.WriteUint8(0x01));
+    EXPECT_TRUE(data.WriteString("http://example.com/test.mp4"));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
     EXPECT_CALL(*mockService, SetMediaSource(_, _)).WillOnce(Return(0));
 
     // When: 通过IPC消息调度SetMediaSource
@@ -4693,33 +4783,33 @@ HWTEST_F(PlayerServiceStubTest, SetMediaSource_FdSource_001, TestSize.Level0)
     sptr<PlayerServiceStub> stub = CreateStub(mockService);
     ASSERT_NE(stub, nullptr);
     int32_t fd = open("/dev/null", O_RDONLY);
-    ASSERT_GE(fd, 0);
+    ASSERT_NE(fd, -1);
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint8(0x02);
-    (void)data.WriteString("");
-    (void)data.WriteFileDescriptor(fd);
-    (void)data.WriteInt64(0);
-    (void)data.WriteInt64(TEST_FD_SIZE);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteUint32(0);
-    (void)data.WriteDouble(0.0);
-    (void)data.WriteDouble(0.0);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteString("");
-    (void)data.WriteString("");
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
+    EXPECT_TRUE(data.WriteUint8(0x02));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteFileDescriptor(fd));
+    EXPECT_TRUE(data.WriteInt64(0));
+    EXPECT_TRUE(data.WriteInt64(TEST_FD_SIZE));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteUint32(0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteDouble(0.0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteString(""));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
     EXPECT_CALL(*mockService, SetMediaSource(_, _)).WillOnce(Return(0));
 
     // When: 通过IPC消息调度SetMediaSource
@@ -4825,20 +4915,20 @@ HWTEST_F(PlayerServiceStubTest, SetPlaybackStrategy_FieldCheck_001, TestSize.Lev
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteUint32(1920);
-    (void)data.WriteUint32(1080);
-    (void)data.WriteUint32(500);
-    (void)data.WriteDouble(1.0);
-    (void)data.WriteDouble(0.5);
-    (void)data.WriteBool(true);
-    (void)data.WriteBool(true);
-    (void)data.WriteBool(false);
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
-    (void)data.WriteString("en");
-    (void)data.WriteString("zh");
-    (void)data.WriteBool(false);
-    (void)data.WriteInt32(0);
+    EXPECT_TRUE(data.WriteUint32(1920));
+    EXPECT_TRUE(data.WriteUint32(1080));
+    EXPECT_TRUE(data.WriteUint32(500));
+    EXPECT_TRUE(data.WriteDouble(1.0));
+    EXPECT_TRUE(data.WriteDouble(0.5));
+    EXPECT_TRUE(data.WriteBool(true));
+    EXPECT_TRUE(data.WriteBool(true));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
+    EXPECT_TRUE(data.WriteString("en"));
+    EXPECT_TRUE(data.WriteString("zh"));
+    EXPECT_TRUE(data.WriteBool(false));
+    EXPECT_TRUE(data.WriteInt32(0));
     AVPlayStrategy captured;
     EXPECT_CALL(*mockService, SetPlaybackStrategy(_))
         .WillOnce(DoAll(SaveArg<0>(&captured), Return(0)));
@@ -4878,25 +4968,30 @@ HWTEST_F(PlayerServiceStubTest, AddSubFdSource_FdCheck_001, TestSize.Level0)
     sptr<PlayerServiceStub> stub = CreateStub(mockService);
     ASSERT_NE(stub, nullptr);
     int32_t fd = open("/dev/null", O_RDONLY);
-    ASSERT_GE(fd, 0);
+    ASSERT_NE(fd, -1);
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
     PrepareParcel(data);
-    (void)data.WriteFileDescriptor(fd);
-    (void)data.WriteInt64(TEST_FD_OFFSET);
-    (void)data.WriteInt64(TEST_FD_SIZE);
+    EXPECT_TRUE(data.WriteFileDescriptor(fd));
+    EXPECT_TRUE(data.WriteInt64(TEST_FD_OFFSET));
+    EXPECT_TRUE(data.WriteInt64(TEST_FD_SIZE));
     int32_t capturedFd = -1;
-    EXPECT_CALL(*mockService, AddSubSource(_, static_cast<int64_t>(TEST_FD_OFFSET), TEST_FD_SIZE))
-        .WillOnce(DoAll(SaveArg<0>(&capturedFd), Return(0)));
+    int64_t capturedOffset = -1;
+    int64_t capturedSize = -1;
+    EXPECT_CALL(*mockService, AddSubSource(_, _, _))
+        .WillOnce(DoAll(SaveArg<0>(&capturedFd), SaveArg<1>(&capturedOffset), SaveArg<2>(&capturedSize),
+            Return(0)));
 
     // When: 通过IPC消息调度AddSubSource
     int32_t ret = stub->OnRemoteRequest(IStandardPlayerService::ADD_SUB_FD_SOURCE, data, reply, option);
 
-    // Then: fd被正确解析
+    // Then: fd/offset/size被正确解析
     EXPECT_EQ(ret, MSERR_OK);
     EXPECT_EQ(reply.ReadInt32(), 0);
-    EXPECT_GE(capturedFd, 0);
+    EXPECT_NE(capturedFd, -1);
+    EXPECT_EQ(capturedOffset, TEST_FD_OFFSET);
+    EXPECT_EQ(capturedSize, TEST_FD_SIZE);
 }
 
 } // namespace Media

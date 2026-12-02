@@ -86,7 +86,7 @@ void ScreenCaptureClient::ResetLocalSurface()
 ScreenCaptureClient::ScreenCaptureClient(const sptr<IStandardScreenCaptureService> &ipcProxy)
     : screenCaptureProxy_(ipcProxy)
 {
-    MEDIA_LOGD("%{public}" PRIu64 " Instances create", uniqueId_);
+    MEDIA_LOGD("Instances create");
 }
 
 int32_t ScreenCaptureClient::CreateListenerObject()
@@ -103,7 +103,7 @@ int32_t ScreenCaptureClient::CreateListenerObject()
 ScreenCaptureClient::~ScreenCaptureClient()
 {
     (void)CallProxy(&IStandardScreenCaptureService::DestroyStub);
-    MEDIA_LOGD("%{public}" PRIu64 " Instances destroy", uniqueId_);
+    MEDIA_LOGD("Instances destroy");
 }
 
 int32_t ScreenCaptureClient::SetScreenCaptureCallback(const std::shared_ptr<ScreenCaptureCallBack> &callback)

@@ -98,13 +98,16 @@ bool ScreenCaptureUrlFileNdkFuzzer::FuzzScreenCaptureUrlFileNdk(uint8_t *data, s
     constexpr int32_t urlRangeMin = 0;
     constexpr int32_t urlRangeMax = 1024;
 
-    int32_t randomUrl = fdp.ConsumeIntegralInRange<uint32_t>(0, urlRange - 1);
+    int32_t randomUrl = fdp.ConsumeIntegralInRange<int32_t>(0, urlRange - 1);
     MEDIA_LOGI("FuzzTest ScreenCaptureUrlFileNdkFuzzer randomUrl: %{public}d ", randomUrl);
 
     OH_RecorderInfo recorderInfo;
     const std::string screenCaptureRoot = "/data/test/media/";
     int32_t outputFd = open((screenCaptureRoot + "screen_capture_fuzz_ndk_url_file_01.mp4").c_str(),
         O_RDWR | O_CREAT, 0777);
+    if (outputFd < 0) {
+        return false;
+    }
     std::string fileUrl;
     if (randomUrl >= urlRangeMin && randomUrl <= urlRangeMax) {
         fileUrl = "fd://" + to_string(outputFd);
@@ -122,6 +125,7 @@ bool ScreenCaptureUrlFileNdkFuzzer::FuzzScreenCaptureUrlFileNdk(uint8_t *data, s
     usleep(recorderTime);
     OH_AVScreenCapture_StopScreenCapture(screenCapture);
     OH_AVScreenCapture_Release(screenCapture);
+    close(outputFd);
     return true;
 }
 } // namespace Media
@@ -144,7 +148,6 @@ bool FuzzTestScreenCaptureUrlFileNdk(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     MEDIA_LOGI("FuzzTest ScreenCaptureUrlFileNdkFuzzer start");
-    MEDIA_LOGI("FuzzTest ScreenCaptureUrlFileNdkFuzzer data: %{public}d ", *data);
     /* Run your code on data */
     OHOS::FuzzTestScreenCaptureUrlFileNdk(data, size);
     MEDIA_LOGI("FuzzTest ScreenCaptureUrlFileNdkFuzzer end");

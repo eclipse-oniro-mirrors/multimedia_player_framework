@@ -153,7 +153,6 @@ bool FuzzTestScreenCaptureDataType(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeFuzzer start");
-    MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeFuzzer data: %{public}d ", static_cast<int32_t>(*data));
     /* Run your code on data */
     OHOS::FuzzTestScreenCaptureDataType(data, size);
     MEDIA_LOGI("FuzzTest ScreenCaptureDataTypeFuzzer end");

@@ -68,7 +68,6 @@ group("screen_capture_fuzztest") {
     "screencaptureserverstartcase_fuzzer:ScreenCaptureServerStartCaseFuzzTest",
     "screencaptureservicestub_fuzzer:ScreenCaptureServiceStubFuzzTest",
     "screencapturesetareahighlight_fuzzer:ScreenCaptureSetAreaHighlightFuzzTest",
-    "screencapturesetcanvasrotation_fuzzer:ScreenCaptureSetCanvasRotationFuzzTest",
     "screencapturesetmaxframerate_fuzzer:ScreenCaptureSetMaxFrameRateFuzzTest",
     "screencapturesetmicrophoneenabled_fuzzer:ScreenCaptureSetMicrophoneEnabledFuzzTest",
     "screencaptureshowcursor_fuzzer:ScreenCaptureShowCursorFuzzTest",

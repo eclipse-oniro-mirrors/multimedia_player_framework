@@ -76,7 +76,7 @@ void ScreenCaptureServerStartCaseFuzzer::SetConfig(RecorderInfo &recorderInfo)
     };
     config_ = {
         .captureMode = CaptureMode::CAPTURE_HOME_SCREEN,
-        .dataType = DataType::CAPTURE_FILE,
+        .dataType = DataType::ORIGINAL_STREAM,
         .audioInfo = audioInfo,
         .videoInfo = videoInfo,
         .recorderInfo = recorderInfo
@@ -95,6 +95,9 @@ bool ScreenCaptureServerStartCaseFuzzer::FuzzScreenCaptureServerStartCase(uint8_
     }
     RecorderInfo recorderInfo;
     int outputFd = open("/data/test/media/screen_capture_fuzz_server_start_file_01.mp4", O_RDWR);
+    if (outputFd < 0) {
+        return false;
+    }
     recorderInfo.url = "fd://" + std::to_string(outputFd);
     recorderInfo.fileFormat = "mp4";
     SetConfig(recorderInfo);
@@ -109,6 +112,9 @@ bool ScreenCaptureServerStartCaseFuzzer::FuzzScreenCaptureServerStartCase(uint8_
     TestScreenCapture::SetScreenCaptureCallback(callbackObj);
     int32_t width = fdp.ConsumeIntegral<int32_t>();
     int32_t height = fdp.ConsumeIntegral<int32_t>();
+    // StartScreenCapture makes the server enter CAP_ACTIVE state so that ResizeCanvas can pass
+    // the IsState(CAP_ACTIVE) precheck.
+    screenCaptureServer_->StartScreenCapture(false);
     screenCaptureServer_->ResizeCanvas(width, height);
     screenCaptureServer_->StopScreenCapture();
     screenCaptureServer_->Release();

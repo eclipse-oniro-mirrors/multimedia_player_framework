@@ -28,6 +28,9 @@ using namespace Media;
 
 namespace OHOS {
 namespace Media {
+constexpr int32_t MAX_SCREEN_WIDTH = 1920;
+constexpr int32_t MAX_SCREEN_HEIGHT = 1080;
+
 ScreenCaptureAcquireVideoBufferNdkFuzzer::ScreenCaptureAcquireVideoBufferNdkFuzzer()
 {
 }
@@ -102,15 +105,13 @@ bool ScreenCaptureAcquireVideoBufferNdkFuzzer::FuzzScreenCaptureAcquireVideoBuff
     g_pos = 0;
 
     FuzzedDataProvider fdp(data, size);
-    int32_t fence = GetData<int32_t>();
-    int64_t timestamp = GetData<int64_t>();
-    OH_Rect damage = GetData<OH_Rect>();
-    if (damage.width <= 0) {
-        damage.width = 1;
-    }
-    if (damage.height <= 0) {
-        damage.height = 1;
-    }
+    int32_t fence = fdp.ConsumeIntegral<int32_t>();
+    int64_t timestamp = fdp.ConsumeIntegral<int64_t>();
+    OH_Rect damage = {};
+    damage.x = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SCREEN_WIDTH);
+    damage.y = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SCREEN_HEIGHT);
+    damage.width = fdp.ConsumeIntegralInRange<int32_t>(1, MAX_SCREEN_WIDTH);
+    damage.height = fdp.ConsumeIntegralInRange<int32_t>(1, MAX_SCREEN_HEIGHT);
 
     OH_AVScreenCapture_SetMicrophoneEnabled(screenCapture, fdp.ConsumeBool());
     OH_AVScreenCapture_SetCanvasRotation(screenCapture, fdp.ConsumeBool());

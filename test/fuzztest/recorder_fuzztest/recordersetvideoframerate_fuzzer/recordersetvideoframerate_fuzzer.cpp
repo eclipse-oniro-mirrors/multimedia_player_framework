@@ -42,6 +42,7 @@ RecorderSetVideoFrameRateFuzzer::~RecorderSetVideoFrameRateFuzzer()
 bool RecorderSetVideoFrameRateFuzzer::RecorderSetVideoFrameRateFuzz(uint8_t *data, size_t size)
 {
     constexpr uint32_t recorderTime = 5;
+    constexpr uint32_t millisecondToMicrosecond = 1000;
     RETURN_IF(TestRecorder::CreateRecorder(), false);
 
     static VideoRecorderConfig_ g_videoRecorderConfig;
@@ -58,6 +59,7 @@ bool RecorderSetVideoFrameRateFuzzer::RecorderSetVideoFrameRateFuzz(uint8_t *dat
         g_baseFuzzSize = size;
         g_baseFuzzPos = 0;
         g_videoRecorderConfig.videoSourceId = GetData<int32_t>();
+        g_videoRecorderConfig.frameRate = GetData<int32_t>();
 
         TestRecorder::SetVideoFrameRate(g_videoRecorderConfig);
         TestRecorder::SetVideoEncodingBitRate(g_videoRecorderConfig);
@@ -65,14 +67,16 @@ bool RecorderSetVideoFrameRateFuzzer::RecorderSetVideoFrameRateFuzz(uint8_t *dat
         RETURN_IF(TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig), false);
         TestRecorder::Start(g_videoRecorderConfig);
 
-        sleep(recorderTime);
+        usleep(recorderTime * millisecondToMicrosecond);
         TestRecorder::Stop(false, g_videoRecorderConfig);
 
         StopBuffer(PURE_VIDEO);
         TestRecorder::Reset(g_videoRecorderConfig);
         TestRecorder::Release(g_videoRecorderConfig);
     }
-    close(g_videoRecorderConfig.outputFd);
+    if (g_videoRecorderConfig.outputFd >= 0) {
+        close(g_videoRecorderConfig.outputFd);
+    }
     return true;
 }
 }

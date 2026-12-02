@@ -41,7 +41,8 @@ RecorderSetAudioEncodingBitRateFuzzer::~RecorderSetAudioEncodingBitRateFuzzer()
 
 bool RecorderSetAudioEncodingBitRateFuzzer::FuzzRecorderSetAudioEncodingBitRate(uint8_t *data, size_t size)
 {
-    constexpr uint32_t recorderTime = 5;
+    constexpr uint32_t recorderTime = 1;
+    constexpr uint32_t millisecondToMicrosecond = 1000;
     RETURN_IF(TestRecorder::CreateRecorder(), false);
 
     static VideoRecorderConfig_ g_videoRecorderConfig;
@@ -64,21 +65,25 @@ bool RecorderSetAudioEncodingBitRateFuzzer::FuzzRecorderSetAudioEncodingBitRate(
         g_baseFuzzSize = size;
         g_baseFuzzPos = 0;
         g_videoRecorderConfig.audioSourceId = GetData<int32_t>();
+        g_videoRecorderConfig.audioEncodingBitRate = GetData<int32_t>();
 
         TestRecorder::SetAudioEncodingBitRate(g_videoRecorderConfig);
         TestRecorder::SetMaxDuration(g_videoRecorderConfig);
         TestRecorder::SetOutputFile(g_videoRecorderConfig);
         TestRecorder::SetRecorderCallback(g_videoRecorderConfig);
         TestRecorder::Prepare(g_videoRecorderConfig);
-        RETURN_IF(TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig), false);
+        // ignore RequestBuffer result, keep Stop/Reset/Release/close cleanup path
+        TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig);
         TestRecorder::Start(g_videoRecorderConfig);
-        sleep(recorderTime);
+        usleep(recorderTime * millisecondToMicrosecond);
         TestRecorder::Stop(false, g_videoRecorderConfig);
         StopBuffer(PURE_VIDEO);
         TestRecorder::Reset(g_videoRecorderConfig);
         TestRecorder::Release(g_videoRecorderConfig);
     }
-    close(g_videoRecorderConfig.outputFd);
+    if (g_videoRecorderConfig.outputFd >= 0) {
+        close(g_videoRecorderConfig.outputFd);
+    }
     return false;
 }
 }

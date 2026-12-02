@@ -34,6 +34,7 @@ public:
     ScreenCaptureSetAreaHighlightFuzzer();
     ~ScreenCaptureSetAreaHighlightFuzzer();
     bool FuzzScreenCaptureSetAreahighlight(uint8_t *data, size_t size);
+    bool ApplyHighlightPickerConfig(AVScreenCaptureConfig &config);
     std::shared_ptr<TestScreenCapture> sscreenCapture = nullptr;
 };
 } // namespace Media

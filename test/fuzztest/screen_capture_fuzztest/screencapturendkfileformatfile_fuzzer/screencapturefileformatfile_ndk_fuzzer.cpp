@@ -101,13 +101,25 @@ bool ScreenCaptureFileFormatFileNdkFuzzer::FuzzScreenCaptureFileFormatFileNdk(ui
         CFT_MPEG_4A,
         CFT_MPEG_4
     };
-    int32_t randomNum = fdp.ConsumeIntegralInRange<uint32_t>(0, fileformatList - 1);
+    constexpr int32_t dataTypeList = 3;
+    const OH_DataType dataType_[dataTypeList] {
+        OH_ORIGINAL_STREAM,
+        OH_ENCODED_STREAM,
+        OH_CAPTURE_FILE
+    };
+    int32_t randomNum = fdp.ConsumeIntegralInRange<int32_t>(0, fileformatList - 1);
+    config.dataType = dataType_[fdp.ConsumeIntegralInRange<int32_t>(0, dataTypeList - 1)];
     MEDIA_LOGI("FuzzTest ScreenCaptureFileFormatFileNdkFuzzer randomNum: %{public}d ", randomNum);
 
     OH_RecorderInfo recorderInfo;
     const std::string screenCaptureRoot = "/data/test/media/";
     int32_t outputFd = open((screenCaptureRoot + "screen_capture_fuzz_ndk_fileformat_file_01.mp4").c_str(),
         O_RDWR | O_CREAT, 0777);
+    if (outputFd < 0) {
+        MEDIA_LOGI("FuzzTest ScreenCaptureFileFormatFileNdkFuzzer open output file failed");
+        OH_AVScreenCapture_Release(screenCapture);
+        return false;
+    }
     std::string fileUrl = "fd://" + to_string(outputFd);
     recorderInfo.url = const_cast<char *>(fileUrl.c_str());
     recorderInfo.fileFormat = fileformat[randomNum];
@@ -119,6 +131,7 @@ bool ScreenCaptureFileFormatFileNdkFuzzer::FuzzScreenCaptureFileFormatFileNdk(ui
     usleep(recorderTime);
     OH_AVScreenCapture_StopScreenCapture(screenCapture);
     OH_AVScreenCapture_Release(screenCapture);
+    close(outputFd);
     return true;
 }
 } // namespace Media
@@ -141,7 +154,6 @@ bool FuzzTestScreenCaptureFileFormatFileNdk(uint8_t *data, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(uint8_t *data, size_t size)
 {
     MEDIA_LOGI("FuzzTest ScreenCaptureFileFormatFileNdkFuzzer start");
-    MEDIA_LOGI("FuzzTest ScreenCaptureFileFormatFileNdkFuzzer data: %{public}d ", *data);
     /* Run your code on data */
     OHOS::FuzzTestScreenCaptureFileFormatFileNdk(data, size);
     MEDIA_LOGI("FuzzTest ScreenCaptureFileFormatFileNdkFuzzer end");

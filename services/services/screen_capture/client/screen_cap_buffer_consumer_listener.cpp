@@ -18,10 +18,12 @@
 #include "media_log.h"
 #include <pthread.h>
 #include <sync_fence.h>
+#include <utility>
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SCREENCAPTURE, "ScreenCapBufferConsumerListener"};
-}
+constexpr int64_t RELEASE_BUFFER_NO_FENCE = -1;
+} // namespace
 
 namespace OHOS::Media {
 ScreenCapBufferConsumerListener::ScreenCapBufferConsumerListener(sptr<Surface> consumer,
@@ -40,8 +42,8 @@ void ScreenCapBufferConsumerListener::OnBufferAvailable()
         if (!ctx->IsRunning()) {
             return;
         }
-        if (ctx->pendingCount > MAX_MESSAGE_QUEUE_SIZE) {
-            MEDIA_LOGE("%{public}" PRIu64 " notify queue full, skip", uniqueId_);
+        if (ctx->pendingCount >= MAX_MESSAGE_QUEUE_SIZE) {
+            MEDIA_LOGE("notify queue full, skip");
             return;
         }
         ++ctx->pendingCount;
@@ -52,6 +54,10 @@ void ScreenCapBufferConsumerListener::OnBufferAvailable()
 void ScreenCapBufferConsumerListener::NotifyThreadRun(std::shared_ptr<NotifyContext> ctx)
 {
     pthread_setname_np(pthread_self(), "OS_SCBufNotify");
+    {
+        std::lock_guard<std::mutex> lock(ctx->mtx);
+        ctx->notifyThreadId = std::this_thread::get_id();
+    }
     while (true) {
         std::shared_ptr<ScreenCaptureCallBack> cb;
         {
@@ -62,15 +68,20 @@ void ScreenCapBufferConsumerListener::NotifyThreadRun(std::shared_ptr<NotifyCont
             if (ctx->state == NotifyContext::State::EXITING) {
                 break;
             }
-            if (!ctx->IsRunning() || ctx->pendingCount == 0) {
-                continue;
-            }
             --ctx->pendingCount;
             cb = ctx->callback;
         }
         if (cb != nullptr) {
             cb->OnVideoBufferAvailable(true);
         }
+    }
+    {
+        std::lock_guard<std::mutex> lock(ctx->mtx);
+        if (ctx->thread != nullptr && ctx->thread->get_id() == std::this_thread::get_id()) {
+            ctx->thread->detach();
+            ctx->thread = nullptr;
+        }
+        ctx->notifyThreadId = std::thread::id();
     }
     MEDIA_LOGD("ScreenCapBufferConsumerListener::NotifyThreadRun End.");
 }
@@ -82,35 +93,67 @@ int32_t ScreenCapBufferConsumerListener::StartBufferThread()
     if (ctx->state == NotifyContext::State::EXITING) {
         return MSERR_INVALID_OPERATION;
     }
-    if (ctx->thread != nullptr && ctx->IsRunning()) {
+    if (ctx->thread != nullptr) {
         return MSERR_OK;
     }
-    if (ctx->thread == nullptr) {
-        ctx->thread = std::make_unique<std::thread>([ctx]() { ScreenCapBufferConsumerListener::NotifyThreadRun(ctx); });
-        MEDIA_LOGI("StartBufferThread: %{public}" PRIu64 " started.", uniqueId_);
-    }
+    auto thread = std::make_unique<std::thread>([ctx]() { NotifyThreadRun(ctx); });
+    ctx->thread = std::move(thread);
     ctx->state = NotifyContext::State::RUNNING;
     ctx->pendingCount = 0;
-    ctx->cv.notify_all();
+    MEDIA_LOGI("StartBufferThread started.");
     return MSERR_OK;
-}
-
-void ScreenCapBufferConsumerListener::StopBufferThread()
-{
-    std::shared_ptr<NotifyContext> ctx = ctx_;
-    {
-        std::lock_guard<std::mutex> lock(ctx->mtx);
-        ctx->state = NotifyContext::State::STOPPED;
-        ctx->pendingCount = 0;
-    }
-    ctx->cv.notify_all();
-    MEDIA_LOGI("StopBufferThread: %{public}" PRIu64 " EXIT.", uniqueId_);
 }
 
 void ScreenCapBufferConsumerListener::Stop()
 {
-    StopBufferThread();
-    consumer_->UnregisterConsumerListener();
+    bool fromNotifyThread = false;
+    {
+        std::lock_guard<std::mutex> lock(ctx_->mtx);
+        fromNotifyThread = (ctx_->notifyThreadId == std::this_thread::get_id());
+    }
+
+    std::unique_ptr<std::thread> thread;
+    {
+        std::lock_guard<std::mutex> lock(ctx_->mtx);
+        if (ctx_->state == NotifyContext::State::EXITING && (fromNotifyThread || ctx_->thread == nullptr)) {
+            return;
+        }
+        ctx_->callback = nullptr;
+        ctx_->state = NotifyContext::State::EXITING;
+        ctx_->pendingCount = 0;
+        if (!fromNotifyThread) {
+            thread = std::move(ctx_->thread);
+        }
+    }
+    ctx_->cv.notify_all();
+    if (thread != nullptr && thread->joinable()) {
+        thread->join();
+    }
+    if (consumer_ != nullptr) {
+        consumer_->UnregisterConsumerListener();
+    }
+}
+
+sptr<OHOS::SurfaceBuffer> ScreenCapBufferConsumerListener::TakeCurrentBuffer()
+{
+    std::lock_guard<std::mutex> lock(ctx_->mtx);
+    return std::exchange(ctx_->currentBuffer, nullptr);
+}
+
+void ScreenCapBufferConsumerListener::ReleaseBufferQuietly(sptr<OHOS::SurfaceBuffer> buffer)
+{
+    if (buffer == nullptr || consumer_ == nullptr) {
+        return;
+    }
+    int32_t ret = consumer_->ReleaseBuffer(buffer, RELEASE_BUFFER_NO_FENCE);
+    if (ret != GSERROR_OK) {
+        MEDIA_LOGW("ReleaseBuffer current buffer failed, ret:%{public}d", ret);
+    }
+}
+
+void ScreenCapBufferConsumerListener::ReleaseCurrentBufferQuietly()
+{
+    ReleaseBufferQuietly(TakeCurrentBuffer());
 }
 
 void ScreenCapBufferConsumerListener::SetCallback(const std::shared_ptr<ScreenCaptureCallBack> &screenCaptureCb)
@@ -121,24 +164,9 @@ void ScreenCapBufferConsumerListener::SetCallback(const std::shared_ptr<ScreenCa
 
 ScreenCapBufferConsumerListener::~ScreenCapBufferConsumerListener()
 {
-    MEDIA_LOGD("ScreenCapBufferConsumerListener: %{public}" PRIu64 " Destroy.", uniqueId_);
-    std::unique_ptr<std::thread> thread;
-    {
-        std::lock_guard<std::mutex> lock(ctx_->mtx);
-        ctx_->callback = nullptr;
-        ctx_->state = NotifyContext::State::EXITING;
-        ctx_->pendingCount = 0;
-        thread = std::move(ctx_->thread);
-    }
-    ctx_->cv.notify_all();
-    if (thread != nullptr && thread->joinable()) {
-        if (thread->get_id() == std::this_thread::get_id()) {
-            MEDIA_LOGW("%{public}" PRIu64 " stop buffer thread from itself, detach", uniqueId_);
-            thread->detach();
-        } else {
-            thread->join();
-        }
-    }
+    MEDIA_LOGD("Destroy.");
+    Stop();
+    ReleaseCurrentBufferQuietly();
 }
 
 int32_t ScreenCapBufferConsumerListener::AcquireVideoBuffer(sptr<OHOS::SurfaceBuffer> &surfaceBuffer, int32_t &fence,
@@ -163,30 +191,32 @@ int32_t ScreenCapBufferConsumerListener::AcquireVideoBuffer(sptr<OHOS::SurfaceBu
         surfaceBuffer->InvalidateCache();
     }
     fence = flushFence;
-    sptr<OHOS::SurfaceBuffer> buf;
+    sptr<OHOS::SurfaceBuffer> oldBuffer;
+    bool running = false;
     {
         std::lock_guard<std::mutex> lock(ctx_->mtx);
-        buf = ctx_->currentBuffer;
-        ctx_->currentBuffer = surfaceBuffer;
+        running = ctx_->IsRunning();
+        if (running) {
+            oldBuffer = std::exchange(ctx_->currentBuffer, surfaceBuffer);
+        }
     }
-    if (buf != nullptr && consumer_ != nullptr) {
-        consumer_->ReleaseBuffer(buf, -1);
+    if (!running) {
+        ReleaseBufferQuietly(surfaceBuffer);
+        surfaceBuffer = nullptr;
+        fence = -1;
+        return MSERR_INVALID_OPERATION;
     }
+    ReleaseBufferQuietly(oldBuffer);
     MEDIA_LOGD("AcquireVideoBuffer end, size:%{public}u", surfaceBuffer->GetSize());
     return MSERR_OK;
 }
 
 int32_t ScreenCapBufferConsumerListener::ReleaseVideoBuffer()
 {
-    sptr<OHOS::SurfaceBuffer> buf;
-    {
-        std::lock_guard<std::mutex> lock(ctx_->mtx);
-        buf = ctx_->currentBuffer;
-        ctx_->currentBuffer = nullptr;
-    }
+    sptr<OHOS::SurfaceBuffer> buf = TakeCurrentBuffer();
     CHECK_AND_RETURN_RET_LOG(buf != nullptr, MSERR_INVALID_OPERATION, "no video frame to release");
     CHECK_AND_RETURN_RET_LOG(consumer_ != nullptr, MSERR_INVALID_OPERATION, "consumer is nullptr");
-    int32_t ret = consumer_->ReleaseBuffer(buf, -1); // -1 not wait
+    int32_t ret = consumer_->ReleaseBuffer(buf, RELEASE_BUFFER_NO_FENCE);
     CHECK_AND_RETURN_RET_LOG(ret == GSERROR_OK, MSERR_UNKNOWN, "ReleaseBuffer failed, ret:%{public}d", ret);
     return MSERR_OK;
 }

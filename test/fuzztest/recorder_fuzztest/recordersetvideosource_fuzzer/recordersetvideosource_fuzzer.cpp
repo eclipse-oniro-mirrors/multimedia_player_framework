@@ -41,21 +41,20 @@ RecorderSetVideoSourceFuzzer::~RecorderSetVideoSourceFuzzer()
 bool RecorderSetVideoSourceFuzzer::FuzzRecorderSetVideoSource(uint8_t *data, size_t size)
 {
     constexpr uint32_t recorderTime = 5;
-    constexpr int32_t videoSourceTypeList = 3;
+    constexpr uint32_t millisecondToMicrosecond = 1000;
+    constexpr int32_t videoSourceTypeList = 2;
     RETURN_IF(TestRecorder::CreateRecorder(), false);
 
     static VideoRecorderConfig_ g_videoRecorderConfig;
     VideoSourceType VideoSourceTypes[videoSourceTypeList] {
         VideoSourceType::VIDEO_SOURCE_SURFACE_YUV,
         VideoSourceType::VIDEO_SOURCE_SURFACE_ES,
-        VideoSourceType::VIDEO_SOURCE_BUTT
     };
-    int32_t reproducibleRandom = abs((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | (data[3]));
-    int32_t sourcesubscript = (reproducibleRandom) % (videoSourceTypeList);
-    g_videoRecorderConfig.vSource = VideoSourceTypes[sourcesubscript];
     g_baseFuzzData = data;
     g_baseFuzzSize = size;
     g_baseFuzzPos = 0;
+    int32_t sourcesubscript = static_cast<uint32_t>(GetData<int32_t>()) % (videoSourceTypeList);
+    g_videoRecorderConfig.vSource = VideoSourceTypes[sourcesubscript];
     g_videoRecorderConfig.videoSourceId = GetData<int32_t>();
     g_videoRecorderConfig.videoFormat = MPEG4;
     g_videoRecorderConfig.outputFd = open("/data/test/media/recorder_SetVideoSource.mp4", O_RDWR);
@@ -70,13 +69,15 @@ bool RecorderSetVideoSourceFuzzer::FuzzRecorderSetVideoSource(uint8_t *data, siz
         TestRecorder::Prepare(g_videoRecorderConfig);
         RETURN_IF(TestRecorder::RequesetBuffer(PURE_VIDEO, g_videoRecorderConfig), false);
         TestRecorder::Start(g_videoRecorderConfig);
-        sleep(recorderTime);
+        usleep(recorderTime * millisecondToMicrosecond);
         TestRecorder::Stop(false, g_videoRecorderConfig);
         StopBuffer(PURE_VIDEO);
         TestRecorder::Reset(g_videoRecorderConfig);
         TestRecorder::Release(g_videoRecorderConfig);
     }
-    close(g_videoRecorderConfig.outputFd);
+    if (g_videoRecorderConfig.outputFd >= 0) {
+        close(g_videoRecorderConfig.outputFd);
+    }
     return true;
 }
 }

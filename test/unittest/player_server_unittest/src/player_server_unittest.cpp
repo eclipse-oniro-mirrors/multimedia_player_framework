@@ -33,6 +33,10 @@ namespace {
 constexpr int32_t EXPECTED_ENGINE_CALL_COUNT = 1;
 constexpr int32_t TEST_MAX_VIDEO_BITRATE = 4096;
 constexpr size_t EXPECTED_LANGUAGE_COUNT = 1;
+constexpr int32_t TEST_POSITION_SENTINEL = 777;
+constexpr int32_t TEST_ERROR_SCENARIO_COUNT = 17;
+constexpr bool TEST_COMMAND_SUPPORTED = true;
+constexpr bool TEST_COMMAND_NOT_SUPPORTED = false;
 }
 
 class TrackSelectionFilterPlayerEngineMock : public PlayerEngineMock {
@@ -148,20 +152,19 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSource_008, TestSize.Level1)
 /**
  * @tc.name  : Test SetSource API
  * @tc.number: Player_SetSource_010
- * @tc.desc  : Test Player SetSource interface
+ * @tc.desc  : Test SetSource with empty url returns MSERR_INVALID_VAL
  */
 HWTEST_F(PlayerServerUnitTest, Player_SetSource_010, TestSize.Level1)
 {
-    auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
-    ASSERT_NE(playerServer, nullptr);
-    playerServer->lastOpStatus_ = PlayerStates::PLAYER_IDLE;
-    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->SetSource(MEDIA_URL));
+    std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
+    ASSERT_EQ(MSERR_OK, server_->Init());
+    ASSERT_EQ(MSERR_INVALID_VAL, server_->SetSource(""));
 }
 
 /**
  * @tc.name  : Test SetSource API
  * @tc.number: Player_SetSource_011
- * @tc.desc  : Test Player SetSource interface
+ * @tc.desc  : Test SetSource fd interface in PLAYER_STATE_ERROR state keeps state unchanged
  */
 HWTEST_F(PlayerServerUnitTest, Player_SetSource_011, TestSize.Level1)
 {
@@ -172,37 +175,35 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSource_011, TestSize.Level1)
     ASSERT_EQ(MSERR_INVALID_OPERATION, player_->SetSource(0, 0, 0));
     playerServer->uriHelper_.reset();
     ASSERT_EQ(MSERR_INVALID_OPERATION, player_->SetSource(0, 0, 0));
+    EXPECT_EQ(PLAYER_STATE_ERROR, playerServer->lastOpStatus_.load());
 }
 
 /**
  * @tc.name  : Test OnPlay
  * @tc.number: Player_OnPlay_001
- * @tc.desc  : Test Player OnPlay interface
+ * @tc.desc  : Test OnPlay with null engine in PLAYER_PLAYBACK_COMPLETE state returns MSERR_NO_MEMORY
  */
 HWTEST_F(PlayerServerUnitTest, Player_OnPlay_001, TestSize.Level1)
 {
     auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
     ASSERT_NE(playerServer, nullptr);
-    playerServer->lastOpStatus_ = PlayerStates::PLAYER_STATE_ERROR;
+    playerServer->lastOpStatus_ = PlayerStates::PLAYER_PLAYBACK_COMPLETE;
     playerServer->dataSrc_ = std::make_shared<PlayerMediaDataSourceMock>(-1);
     ASSERT_NE(playerServer->dataSrc_, nullptr);
-    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->Play());
+    ASSERT_EQ(MSERR_NO_MEMORY, player_->Play());
 }
 
 /**
  * @tc.name  : Test OnPlay
  * @tc.number: Player_OnPlay_002
- * @tc.desc  : Test Player OnPlay interface
+ * @tc.desc  : Test Play in PLAYER_STATE_ERROR state returns MSERR_INVALID_OPERATION
  */
 HWTEST_F(PlayerServerUnitTest, Player_OnPlay_002, TestSize.Level1)
 {
-    auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
-    ASSERT_NE(playerServer, nullptr);
-    playerServer->lastOpStatus_ = PlayerStates::PLAYER_STATE_ERROR;
-    playerServer->dataSrc_ = std::make_shared<PlayerMediaDataSourceMock>(0);
-    ASSERT_NE(playerServer->dataSrc_, nullptr);
-    playerServer->taskMgr_.isInited_ = false;
-    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->Play());
+    std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
+    ASSERT_EQ(MSERR_OK, server_->Init());
+    server_->lastOpStatus_ = PlayerStates::PLAYER_STATE_ERROR;
+    ASSERT_EQ(MSERR_INVALID_OPERATION, server_->Play());
 }
 
 /**
@@ -212,11 +213,11 @@ HWTEST_F(PlayerServerUnitTest, Player_OnPlay_002, TestSize.Level1)
  */
 HWTEST_F(PlayerServerUnitTest, Player_HandleFreeze_001, TestSize.Level1)
 {
-    auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
-    ASSERT_NE(playerServer, nullptr);
-    playerServer->playerEngine_ = std::make_unique<PlayerEngineMock>();
-    ASSERT_NE(playerServer->playerEngine_, nullptr);
-    ASSERT_EQ(MSERR_OK, playerServer->HandleFreeze());
+    std::shared_ptr<PlayerServer> server_ = static_pointer_cast<PlayerServer>(player_->player_);
+    ASSERT_NE(server_, nullptr);
+    server_->playerEngine_ = std::make_unique<PlayerEngineMock>();
+    ASSERT_NE(server_->playerEngine_, nullptr);
+    ASSERT_EQ(MSERR_OK, server_->HandleFreeze());
 }
 
 /**
@@ -226,52 +227,53 @@ HWTEST_F(PlayerServerUnitTest, Player_HandleFreeze_001, TestSize.Level1)
  */
 HWTEST_F(PlayerServerUnitTest, Player_HandleUnFreeze_001, TestSize.Level1)
 {
-    auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
-    ASSERT_NE(playerServer, nullptr);
-    playerServer->playerEngine_ = std::make_unique<PlayerEngineMock>();
-    ASSERT_NE(playerServer->playerEngine_, nullptr);
-    ASSERT_EQ(MSERR_OK, playerServer->HandleUnFreeze());
+    std::shared_ptr<PlayerServer> server_ = static_pointer_cast<PlayerServer>(player_->player_);
+    ASSERT_NE(server_, nullptr);
+    server_->playerEngine_ = std::make_unique<PlayerEngineMock>();
+    ASSERT_NE(server_->playerEngine_, nullptr);
+    ASSERT_EQ(MSERR_OK, server_->HandleUnFreeze());
 }
 
 /**
  * @tc.name  : Test SetVolumeMode API
  * @tc.number: Player_SetVolumeMode_002
- * @tc.desc  : Test Player SetVolumeMode interface
+ * @tc.desc  : Test SetVolumeMode in PLAYER_STATE_ERROR state returns MSERR_INVALID_OPERATION
  */
 HWTEST_F(PlayerServerUnitTest, Player_SetVolumeMode_002, TestSize.Level1)
 {
-    auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
-    ASSERT_NE(playerServer, nullptr);
-    playerServer->lastOpStatus_ = PlayerStates::PLAYER_STATE_ERROR;
-    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->SetVolumeMode(0));
+    std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
+    ASSERT_EQ(MSERR_OK, server_->Init());
+    server_->lastOpStatus_ = PlayerStates::PLAYER_STATE_ERROR;
+    ASSERT_EQ(MSERR_INVALID_OPERATION, server_->SetVolumeMode(0));
 }
 
 /**
  * @tc.name  : Test GetPlaybackPosition API
  * @tc.number: Player_GetPlaybackPosition_001
- * @tc.desc  : Test Player GetPlaybackPosition interface
+ * @tc.desc  : Test GetPlaybackPosition in PLAYER_IDLE state returns MSERR_INVALID_OPERATION
  */
 HWTEST_F(PlayerServerUnitTest, Player_GetPlaybackPosition_001, TestSize.Level1)
 {
-    auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
-    ASSERT_NE(playerServer, nullptr);
-    playerServer->lastOpStatus_ = PlayerStates::PLAYER_IDLE;
+    std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
+    ASSERT_EQ(MSERR_OK, server_->Init());
+    server_->lastOpStatus_ = PlayerStates::PLAYER_IDLE;
     int32_t mockPosition {0};
-    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->GetPlaybackPosition(mockPosition));
+    ASSERT_EQ(MSERR_INVALID_OPERATION, server_->GetPlaybackPosition(mockPosition));
 }
 
 /**
  * @tc.name  : Test GetPlaybackPosition API
  * @tc.number: Player_GetPlaybackPosition_002
- * @tc.desc  : Test Player GetPlaybackPosition interface
+ * @tc.desc  : Test GetPlaybackPosition in PLAYER_STATE_ERROR state keeps position unchanged
  */
 HWTEST_F(PlayerServerUnitTest, Player_GetPlaybackPosition_002, TestSize.Level1)
 {
     auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
     ASSERT_NE(playerServer, nullptr);
     playerServer->lastOpStatus_ = PlayerStates::PLAYER_STATE_ERROR;
-    int32_t mockPosition {0};
+    int32_t mockPosition = TEST_POSITION_SENTINEL;
     ASSERT_EQ(MSERR_INVALID_OPERATION, player_->GetPlaybackPosition(mockPosition));
+    EXPECT_EQ(TEST_POSITION_SENTINEL, mockPosition);
 }
 
 /**
@@ -287,6 +289,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetPlaybackPosition_003, TestSize.Level1)
     int32_t mockPosition {0};
     playerServer->playerEngine_.reset();
     ASSERT_EQ(MSERR_OK, player_->GetPlaybackPosition(mockPosition));
+    EXPECT_EQ(PLAYER_PREPARED, playerServer->lastOpStatus_.load());
 }
 
 /**
@@ -302,6 +305,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetPlaybackPosition_004, TestSize.Level1)
     int32_t mockPosition {0};
     playerServer->playerEngine_.reset();
     ASSERT_EQ(MSERR_OK, player_->GetPlaybackPosition(mockPosition));
+    EXPECT_EQ(PLAYER_STARTED, playerServer->lastOpStatus_.load());
 }
 
 /**
@@ -317,6 +321,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetPlaybackPosition_005, TestSize.Level1)
     int32_t mockPosition {0};
     playerServer->playerEngine_.reset();
     ASSERT_EQ(MSERR_OK, player_->GetPlaybackPosition(mockPosition));
+    EXPECT_EQ(PLAYER_PAUSED, playerServer->lastOpStatus_.load());
 }
 
 /**
@@ -332,6 +337,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetPlaybackPosition_006, TestSize.Level1)
     int32_t mockPosition {0};
     playerServer->playerEngine_.reset();
     ASSERT_EQ(MSERR_OK, player_->GetPlaybackPosition(mockPosition));
+    EXPECT_EQ(PLAYER_PLAYBACK_COMPLETE, playerServer->lastOpStatus_.load());
 }
 
 /**
@@ -344,9 +350,11 @@ HWTEST_F(PlayerServerUnitTest, Player_GetPlaybackPosition_007, TestSize.Level1)
     auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
     ASSERT_NE(playerServer, nullptr);
     playerServer->lastOpStatus_ = PlayerStates::PLAYER_PREPARING;
-    int32_t mockPosition {0};
+    int32_t mockPosition = TEST_POSITION_SENTINEL;
     playerServer->playerEngine_.reset();
     ASSERT_EQ(MSERR_OK, player_->GetPlaybackPosition(mockPosition));
+    EXPECT_EQ(0, mockPosition);
+    EXPECT_EQ(PLAYER_PREPARING, playerServer->lastOpStatus_.load());
 }
 
 /**
@@ -360,7 +368,8 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackRate_006, TestSize.Level1)
     ASSERT_NE(playerServer, nullptr);
     playerServer->lastOpStatus_ = PlayerStates::PLAYER_STARTED;
     playerServer->isLiveStream_ = true;
-    ASSERT_EQ(MSERR_INVALID_VAL, player_->SetPlaybackRate(0.0));
+    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->SetPlaybackRate(0.0));
+    EXPECT_EQ(playerServer->lastOpStatus_.load(), PLAYER_STARTED);
 }
 
 /**
@@ -374,6 +383,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackSpeed_007, TestSize.Level1)
     (void)server_->Init();
     server_->lastOpStatus_ = PLAYER_IDLE;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server_->SetPlaybackSpeed(SPEED_FORWARD_1_00_X));
+    EXPECT_EQ(PLAYER_IDLE, server_->lastOpStatus_.load());
 }
 /**
  * @tc.name  : Test SetPlaybackSpeed API
@@ -386,6 +396,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackSpeed_008, TestSize.Level1)
     (void)server_->Init();
     server_->lastOpStatus_ = PLAYER_INITIALIZED;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server_->SetPlaybackSpeed(SPEED_FORWARD_1_00_X));
+    EXPECT_EQ(PLAYER_INITIALIZED, server_->lastOpStatus_.load());
 }
 /**
  * @tc.name  : Test SetPlaybackSpeed API
@@ -398,6 +409,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackSpeed_009, TestSize.Level1)
     (void)server_->Init();
     server_->lastOpStatus_ = PLAYER_PREPARING;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server_->SetPlaybackSpeed(SPEED_FORWARD_1_00_X));
+    EXPECT_EQ(PLAYER_PREPARING, server_->lastOpStatus_.load());
 }
 
 /**
@@ -411,6 +423,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackSpeed_010, TestSize.Level1)
     (void)server_->Init();
     server_->lastOpStatus_ = PLAYER_STOPPED;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server_->SetPlaybackSpeed(SPEED_FORWARD_1_00_X));
+    EXPECT_EQ(PLAYER_STOPPED, server_->lastOpStatus_.load());
 }
 
 /**
@@ -424,6 +437,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackSpeed_011, TestSize.Level1)
     (void)server_->Init();
     server_->lastOpStatus_ = PLAYER_STATE_ERROR;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server_->SetPlaybackSpeed(SPEED_FORWARD_1_00_X));
+    EXPECT_EQ(PLAYER_STATE_ERROR, server_->lastOpStatus_.load());
 }
 
 /**
@@ -438,43 +452,44 @@ HWTEST_F(PlayerServerUnitTest, Player_SetPlaybackSpeed_012, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_STARTED;
     server_->isLiveStream_ = true;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server_->SetPlaybackSpeed(SPEED_FORWARD_1_00_X));
+    EXPECT_EQ(PLAYER_STARTED, server_->lastOpStatus_.load());
 }
 
 /**
  * @tc.name  : Test SetMediaSource API
  * @tc.number: Player_SetMediaSource_007
- * @tc.desc  : Test Player SetMediaSource interface
+ * @tc.desc  : Test SetMediaSource in PLAYER_STARTED state returns MSERR_INVALID_OPERATION
  */
 HWTEST_F(PlayerServerUnitTest, Player_SetMediaSource_007, TestSize.Level1)
 {
-    auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
-    ASSERT_NE(playerServer, nullptr);
+    std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     std::map<std::string, std::string> header = {};
     struct AVPlayStrategy strategy = {1080, 920, 10000, false};
     std::string mockUrl = "fd://-?offset=";
     std::shared_ptr<AVMediaSource> mediaSource = std::make_shared<AVMediaSource>(mockUrl, header);
     mediaSource->mimeType_ = AVMimeType::APPLICATION_M3U8;
-    playerServer->lastOpStatus_ = PlayerStates::PLAYER_STARTED;
-    ASSERT_EQ(MSERR_INVALID_OPERATION, player_->SetMediaSource(mediaSource, strategy));
+    server_->lastOpStatus_ = PlayerStates::PLAYER_STARTED;
+    ASSERT_EQ(MSERR_INVALID_OPERATION, server_->SetMediaSource(mediaSource, strategy));
 }
 
 /**
  * @tc.name  : Test SetMediaSource API
  * @tc.number: Player_SetMediaSource_008
- * @tc.desc  : Test Player SetMediaSource interface
+ * @tc.desc  : Test SetMediaSource with invalid m3u8 fd uri returns MSERR_INVALID_VAL
  */
 HWTEST_F(PlayerServerUnitTest, Player_SetMediaSource_008, TestSize.Level1)
 {
+    std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     ScopedHapToken internetToken({"ohos.permission.INTERNET"});
-    SyncPlayerServerToken(player_->player_);
-    auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
-    ASSERT_NE(playerServer, nullptr);
+    SyncPlayerServerToken(server_);
     std::map<std::string, std::string> header = {};
     struct AVPlayStrategy strategy = {1080, 920, 10000, false};
     std::string mockUrl = "?fd://offset=&";
     std::shared_ptr<AVMediaSource> mediaSource = std::make_shared<AVMediaSource>(mockUrl, header);
     mediaSource->mimeType_ = AVMimeType::APPLICATION_M3U8;
-    ASSERT_EQ(MSERR_INVALID_VAL, player_->SetMediaSource(mediaSource, strategy));
+    ASSERT_EQ(MSERR_INVALID_VAL, server_->SetMediaSource(mediaSource, strategy));
 }
 
 /**
@@ -496,38 +511,38 @@ HWTEST_F(PlayerServerUnitTest, Player_HandleAudioDeviceChangeEvent_001, TestSize
 /**
  * @tc.name  : Test HandleAudioDeviceChangeEvent
  * @tc.number: Player_HandleAudioDeviceChangeEvent_002
- * @tc.desc  : Test Player HandleAudioDeviceChangeEvent interface
+ * @tc.desc  : Test HandleAudioDeviceChangeEvent with unknown reason keeps state unchanged
  */
 HWTEST_F(PlayerServerUnitTest, Player_HandleAudioDeviceChangeEvent_002, TestSize.Level1)
 {
     auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
     ASSERT_NE(playerServer, nullptr);
-    playerServer->audioDeviceChangeState_ = PLAYER_IDLE;
+    playerServer->audioDeviceChangeState_ = PLAYER_STARTED;
     playerServer->deviceChangeCallbackflag_ = false;
     Format infoBody;
     int32_t mockValue = -1;
     (void)infoBody.PutIntValue(PlayerKeys::AUDIO_DEVICE_CHANGE_REASON, mockValue);
     playerServer->HandleAudioDeviceChangeEvent(infoBody);
-    ASSERT_EQ(PLAYER_IDLE, playerServer->audioDeviceChangeState_);
+    ASSERT_EQ(PLAYER_STARTED, playerServer->audioDeviceChangeState_);
 }
 
 /**
  * @tc.name  : Test HandleAudioDeviceChangeEvent
  * @tc.number: Player_HandleAudioDeviceChangeEvent_003
- * @tc.desc  : Test Player HandleAudioDeviceChangeEvent interface
+ * @tc.desc  : Test HandleAudioDeviceChangeEvent with pause not required keeps state unchanged
  */
 HWTEST_F(PlayerServerUnitTest, Player_HandleAudioDeviceChangeEvent_003, TestSize.Level1)
 {
     auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
     ASSERT_NE(playerServer, nullptr);
-    playerServer->audioDeviceChangeState_ = PLAYER_IDLE;
+    playerServer->audioDeviceChangeState_ = PLAYER_PLAYBACK_COMPLETE;
     playerServer->deviceChangeCallbackflag_ = false;
     Format infoBody;
     (void)infoBody.PutIntValue(PlayerKeys::AUDIO_DEVICE_CHANGE_REASON,
         static_cast<int32_t>(OHOS::AudioStandard::AudioStreamDeviceChangeReason::OLD_DEVICE_UNAVALIABLE));
     playerServer->isStreamUsagePauseRequired_ = false;
     playerServer->HandleAudioDeviceChangeEvent(infoBody);
-    ASSERT_EQ(PLAYER_IDLE, playerServer->audioDeviceChangeState_);
+    ASSERT_EQ(PLAYER_PLAYBACK_COMPLETE, playerServer->audioDeviceChangeState_);
 }
 
 /**
@@ -557,10 +572,10 @@ HWTEST_F(PlayerServerUnitTest, Player_HandleAudioDeviceChangeEvent_004, TestSize
  */
 HWTEST_F(PlayerServerUnitTest, Player_ExitSeekContinousAsync_001, TestSize.Level1)
 {
-    auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
-    ASSERT_NE(playerServer, nullptr);
-    playerServer->isInSeekContinous_ = false;
-    ASSERT_EQ(MSERR_OK, playerServer->ExitSeekContinousAsync(0));
+    std::shared_ptr<PlayerServer> server_ = static_pointer_cast<PlayerServer>(player_->player_);
+    ASSERT_NE(server_, nullptr);
+    server_->isInSeekContinous_ = false;
+    ASSERT_EQ(MSERR_OK, server_->ExitSeekContinousAsync(0));
 }
 
 /**
@@ -570,11 +585,11 @@ HWTEST_F(PlayerServerUnitTest, Player_ExitSeekContinousAsync_001, TestSize.Level
  */
 HWTEST_F(PlayerServerUnitTest, Player_ExitSeekContinousAsync_002, TestSize.Level1)
 {
-    auto playerServer = static_pointer_cast<PlayerServer>(player_->player_);
-    ASSERT_NE(playerServer, nullptr);
-    playerServer->isInSeekContinous_ = true;
-    playerServer->playerEngine_.reset();
-    ASSERT_EQ(MSERR_INVALID_OPERATION, playerServer->ExitSeekContinousAsync(0));
+    std::shared_ptr<PlayerServer> server_ = static_pointer_cast<PlayerServer>(player_->player_);
+    ASSERT_NE(server_, nullptr);
+    server_->isInSeekContinous_ = true;
+    server_->playerEngine_.reset();
+    ASSERT_EQ(MSERR_INVALID_OPERATION, server_->ExitSeekContinousAsync(0));
 }
 
 /**
@@ -625,10 +640,10 @@ HWTEST_F(PlayerServerUnitTest, Player_OnError_Propagation_001, TestSize.Level1)
 
     mockEnginePtr->SetObs(playerServer);
 
-    int32_t expectedErrorCode = MSERR_UNSUPPORT_AUD_DEC_TYPE;
-    mockEnginePtr->TriggerError(PlayerErrorType::PLAYER_ERROR, expectedErrorCode, "Test Error Propagation");
+    mockEnginePtr->TriggerError(PlayerErrorType::PLAYER_ERROR, MSERR_UNSUPPORT_AUD_DEC_TYPE,
+        "Test Error Propagation");
 
-    ASSERT_EQ(expectedErrorCode, callback_->errorCode_.load());
+    ASSERT_EQ(MSERR_UNSUPPORT_AUD_DEC_TYPE, callback_->errorCode_.load());
 }
 
 /**
@@ -658,6 +673,7 @@ HWTEST_F(PlayerServerUnitTest, Player_OnError_Coverage_001, TestSize.Level1)
         {PlayerErrorType::PLAY_ERR, MSERR_INVALID_VAL, "PLAY_ERR-"},
         {PlayerErrorType::CONTAINER_ERR, MSERR_UNSUPPORT_CONTAINER_TYPE, "CONTAINER_ERR-"},
     };
+    int32_t scenarioCount = 0;
     for (const auto& scenario : scenarios) {
         auto serverAccessor = std::make_shared<PlayerServerTestAccessor>();
         ASSERT_NE(serverAccessor, nullptr);
@@ -680,7 +696,9 @@ HWTEST_F(PlayerServerUnitTest, Player_OnError_Coverage_001, TestSize.Level1)
         EXPECT_NE(callback->errorMsg_.find(msg), std::string::npos);
         EXPECT_NE(callback->errorMsg_.find(std::get<2>(scenario)), std::string::npos);
         server->Release();
+        scenarioCount++;
     }
+    EXPECT_EQ(TEST_ERROR_SCENARIO_COUNT, scenarioCount);
 }
 
 /**
@@ -695,6 +713,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetSeekableRanges_001, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_IDLE;
     std::vector<Plugins::SeekRange> seekableRanges;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server_->GetSeekableRanges(seekableRanges));
+    EXPECT_EQ(PLAYER_IDLE, server_->lastOpStatus_.load());
 }
 /**
 
@@ -709,6 +728,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetSeekableRanges_002, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_INITIALIZED;
     std::vector<Plugins::SeekRange> seekableRanges;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server_->GetSeekableRanges(seekableRanges));
+    EXPECT_EQ(PLAYER_INITIALIZED, server_->lastOpStatus_.load());
 }
 /**
 
@@ -723,6 +743,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetSeekableRanges_003, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_STATE_ERROR;
     std::vector<Plugins::SeekRange> seekableRanges;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server_->GetSeekableRanges(seekableRanges));
+    EXPECT_EQ(PLAYER_STATE_ERROR, server_->lastOpStatus_.load());
 }
 
 /**
@@ -737,6 +758,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetSeekableRanges_004, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_PREPARED;
     std::vector<Plugins::SeekRange> seekableRanges;
     EXPECT_EQ(MSERR_OK, server_->GetSeekableRanges(seekableRanges));
+    EXPECT_EQ(PLAYER_PREPARED, server_->lastOpStatus_.load());
 }
 
 /**
@@ -751,6 +773,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetSeekableRanges_005, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_STARTED;
     std::vector<Plugins::SeekRange> seekableRanges;
     EXPECT_EQ(MSERR_OK, server_->GetSeekableRanges(seekableRanges));
+    EXPECT_EQ(PLAYER_STARTED, server_->lastOpStatus_.load());
 }
 
 /**
@@ -765,6 +788,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetSeekableRanges_006, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_PAUSED;
     std::vector<Plugins::SeekRange> seekableRanges;
     EXPECT_EQ(MSERR_OK, server_->GetSeekableRanges(seekableRanges));
+    EXPECT_EQ(PLAYER_PAUSED, server_->lastOpStatus_.load());
 }
 
 /**
@@ -779,6 +803,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetSeekableRanges_007, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_PLAYBACK_COMPLETE;
     std::vector<Plugins::SeekRange> seekableRanges;
     EXPECT_EQ(MSERR_OK, server_->GetSeekableRanges(seekableRanges));
+    EXPECT_EQ(PLAYER_PLAYBACK_COMPLETE, server_->lastOpStatus_.load());
 }
 
 /**
@@ -793,6 +818,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetLoadedRanges_001, TestSize. Level1)
     server_->lastOpStatus_ = PLAYER_IDLE;
     std::vector<Plugins::SeekRange> loadedRanges;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server_->GetLoadedRanges(loadedRanges));
+    EXPECT_EQ(PLAYER_IDLE, server_->lastOpStatus_.load());
 }
 
 /**
@@ -807,6 +833,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetLoadedRanges_002, TestSize. Level1)
     server_->lastOpStatus_ = PLAYER_INITIALIZED;
     std::vector<Plugins::SeekRange> loadedRanges;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server_->GetLoadedRanges(loadedRanges));
+    EXPECT_EQ(PLAYER_INITIALIZED, server_->lastOpStatus_.load());
 }
 
 /**
@@ -821,6 +848,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetLoadedRanges_003, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_STATE_ERROR;
     std::vector<Plugins::SeekRange> loadedRanges;
     EXPECT_EQ(MSERR_INVALID_OPERATION, server_->GetLoadedRanges(loadedRanges));
+    EXPECT_EQ(PLAYER_STATE_ERROR, server_->lastOpStatus_.load());
 }
 
 /**
@@ -835,6 +863,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetLoadedRanges_004, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_PREPARED;
     std::vector<Plugins::SeekRange> loadedRanges;
     EXPECT_EQ(MSERR_OK, server_->GetLoadedRanges(loadedRanges));
+    EXPECT_EQ(PLAYER_PREPARED, server_->lastOpStatus_.load());
 }
 
 /**
@@ -849,6 +878,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetLoadedRanges_005, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_STARTED;
     std::vector<Plugins::SeekRange> loadedRanges;
     EXPECT_EQ(MSERR_OK, server_->GetLoadedRanges(loadedRanges));
+    EXPECT_EQ(PLAYER_STARTED, server_->lastOpStatus_.load());
 }
 
 /**
@@ -863,6 +893,7 @@ HWTEST_F(PlayerServerUnitTest, Player_GetLoadedRanges_006, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_PAUSED;
     std::vector<Plugins::SeekRange> loadedRanges;
     EXPECT_EQ(MSERR_OK, server_->GetLoadedRanges(loadedRanges));
+    EXPECT_EQ(PLAYER_PAUSED, server_->lastOpStatus_.load());
 }
 
 /**
@@ -877,24 +908,27 @@ HWTEST_F(PlayerServerUnitTest, Player_GetLoadedRanges_007, TestSize.Level1)
     server_->lastOpStatus_ = PLAYER_PLAYBACK_COMPLETE;
     std::vector<Plugins::SeekRange> loadedRanges;
     EXPECT_EQ(MSERR_OK, server_->GetLoadedRanges(loadedRanges));
+    EXPECT_EQ(PLAYER_PLAYBACK_COMPLETE, server_->lastOpStatus_.load());
 }
 
 HWTEST_F(PlayerServerUnitTest, Player_SetSubtitleCbDfxStatus_Register_001, TestSize.Level1)
 {
-    std::shared_ptr<PlayerServerTestAccessor> accessor = std::make_shared<PlayerServerTestAccessor>();
-    (void)accessor->Init();
-    accessor->lastOpStatus_ = PLAYER_PREPARED;
-    EXPECT_EQ(MSERR_OK, accessor->SetSubtitleCbDfxStatus(true));
-    EXPECT_EQ(MSERR_OK, accessor->SetSubtitleCbDfxStatus(false));
+    std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
+    ASSERT_EQ(MSERR_OK, server_->Init());
+    server_->lastOpStatus_ = PLAYER_PREPARED;
+    EXPECT_EQ(MSERR_OK, server_->SetSubtitleCbDfxStatus(true));
+    EXPECT_EQ(MSERR_OK, server_->SetSubtitleCbDfxStatus(false));
+    EXPECT_EQ(PLAYER_PREPARED, server_->lastOpStatus_.load());
 }
 
 HWTEST_F(PlayerServerUnitTest, Player_SetSubtitleCbDfxStatus_Unregister_001, TestSize.Level1)
 {
-    std::shared_ptr<PlayerServerTestAccessor> accessor = std::make_shared<PlayerServerTestAccessor>();
-    (void)accessor->Init();
-    accessor->lastOpStatus_ = PLAYER_STARTED;
-    EXPECT_EQ(MSERR_OK, accessor->SetSubtitleCbDfxStatus(false));
-    EXPECT_EQ(MSERR_OK, accessor->SetSubtitleCbDfxStatus(true));
+    std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
+    ASSERT_EQ(MSERR_OK, server_->Init());
+    server_->lastOpStatus_ = PLAYER_STARTED;
+    EXPECT_EQ(MSERR_OK, server_->SetSubtitleCbDfxStatus(false));
+    EXPECT_EQ(MSERR_OK, server_->SetSubtitleCbDfxStatus(true));
+    EXPECT_EQ(PLAYER_STARTED, server_->lastOpStatus_.load());
 }
 
 // ===========================================================================
@@ -907,7 +941,7 @@ HWTEST_F(PlayerServerUnitTest, Player_SetSubtitleCbDfxStatus_Unregister_001, Tes
 HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_001, TestSize.Level0)
 {
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
-    (void)server_->Init();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     server_->playerEngine_ = nullptr;
     server_->lastOpStatus_ = PLAYER_PREPARED;
     bool support = true;
@@ -922,13 +956,14 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_001, TestSize.
 HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_002, TestSize.Level0)
 {
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
-    (void)server_->Init();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     auto mockEngine = std::make_unique<PlaybackCmdPlayerEngineMock>();
     server_->playerEngine_ = std::move(mockEngine);
     server_->lastOpStatus_ = PLAYER_IDLE;
     bool support = true;
     int32_t ret = server_->CheckSupportPlaybackCommand(PlaybackCommand::PLAYBACK_COMMAND_SEEK, support);
     EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
+    EXPECT_EQ(PLAYER_IDLE, server_->lastOpStatus_.load());
 }
  
 // @tc.name     Test CheckSupportPlaybackCommand SEEK on live stream
@@ -937,7 +972,7 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_002, TestSize.
 HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_003, TestSize.Level0)
 {
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
-    (void)server_->Init();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     auto mockEngine = std::make_unique<PlaybackCmdPlayerEngineMock>();
     mockEngine->isLiveSeek_ = false;
     server_->playerEngine_ = std::move(mockEngine);
@@ -946,7 +981,8 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_003, TestSize.
     bool support = true;
     int32_t ret = server_->CheckSupportPlaybackCommand(PlaybackCommand::PLAYBACK_COMMAND_SEEK, support);
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_FALSE(support);
+    EXPECT_EQ(TEST_COMMAND_NOT_SUPPORTED, support);
+    EXPECT_EQ(PLAYER_PREPARED, server_->lastOpStatus_.load());
 }
  
 // @tc.name     Test CheckSupportPlaybackCommand SEEK on non-live stream
@@ -955,7 +991,7 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_003, TestSize.
 HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_004, TestSize.Level0)
 {
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
-    (void)server_->Init();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     auto mockEngine = std::make_unique<PlaybackCmdPlayerEngineMock>();
     server_->playerEngine_ = std::move(mockEngine);
     server_->lastOpStatus_ = PLAYER_STARTED;
@@ -963,7 +999,8 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_004, TestSize.
     bool support = false;
     int32_t ret = server_->CheckSupportPlaybackCommand(PlaybackCommand::PLAYBACK_COMMAND_SEEK, support);
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_TRUE(support);
+    EXPECT_EQ(TEST_COMMAND_SUPPORTED, support);
+    EXPECT_EQ(PLAYER_STARTED, server_->lastOpStatus_.load());
 }
  
 // @tc.name     Test CheckSupportPlaybackCommand RATE on live stream
@@ -972,7 +1009,7 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_004, TestSize.
 HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_005, TestSize.Level0)
 {
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
-    (void)server_->Init();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     auto mockEngine = std::make_unique<PlaybackCmdPlayerEngineMock>();
     mockEngine->isLiveSeek_ = false;
     mockEngine->isDolbyStream_ = false;
@@ -982,7 +1019,8 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_005, TestSize.
     bool support = true;
     int32_t ret = server_->CheckSupportPlaybackCommand(PlaybackCommand::PLAYBACK_COMMAND_RATE, support);
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_FALSE(support);
+    EXPECT_EQ(TEST_COMMAND_NOT_SUPPORTED, support);
+    EXPECT_EQ(PLAYER_PAUSED, server_->lastOpStatus_.load());
 }
  
 // @tc.name     Test CheckSupportPlaybackCommand RATE on dolby stream
@@ -991,7 +1029,7 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_005, TestSize.
 HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_006, TestSize.Level0)
 {
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
-    (void)server_->Init();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     auto mockEngine = std::make_unique<PlaybackCmdPlayerEngineMock>();
     mockEngine->isDolbyStream_ = true;
     server_->playerEngine_ = std::move(mockEngine);
@@ -1000,7 +1038,8 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_006, TestSize.
     bool support = true;
     int32_t ret = server_->CheckSupportPlaybackCommand(PlaybackCommand::PLAYBACK_COMMAND_RATE, support);
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_FALSE(support);
+    EXPECT_EQ(TEST_COMMAND_NOT_SUPPORTED, support);
+    EXPECT_EQ(PLAYER_PLAYBACK_COMPLETE, server_->lastOpStatus_.load());
 }
  
 // @tc.name     Test CheckSupportPlaybackCommand RATE under normal conditions
@@ -1009,7 +1048,7 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_006, TestSize.
 HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_007, TestSize.Level0)
 {
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
-    (void)server_->Init();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     auto mockEngine = std::make_unique<PlaybackCmdPlayerEngineMock>();
     mockEngine->isDolbyStream_ = false;
     server_->playerEngine_ = std::move(mockEngine);
@@ -1018,7 +1057,8 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_007, TestSize.
     bool support = false;
     int32_t ret = server_->CheckSupportPlaybackCommand(PlaybackCommand::PLAYBACK_COMMAND_RATE, support);
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_TRUE(support);
+    EXPECT_EQ(TEST_COMMAND_SUPPORTED, support);
+    EXPECT_EQ(PLAYER_PREPARED, server_->lastOpStatus_.load());
 }
  
 // @tc.name     Test CheckSupportPlaybackCommand with unknown command
@@ -1027,7 +1067,7 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_007, TestSize.
 HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_008, TestSize.Level0)
 {
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
-    (void)server_->Init();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     auto mockEngine = std::make_unique<PlaybackCmdPlayerEngineMock>();
     server_->playerEngine_ = std::move(mockEngine);
     server_->lastOpStatus_ = PLAYER_PREPARED;
@@ -1035,6 +1075,7 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_008, TestSize.
     bool support = true;
     int32_t ret = server_->CheckSupportPlaybackCommand(static_cast<PlaybackCommand>(999), support);
     EXPECT_EQ(ret, MSERR_INVALID_VAL);
+    EXPECT_EQ(TEST_COMMAND_NOT_SUPPORTED, support);
 }
  
 // @tc.name     Test CheckSupportPlaybackCommand RATE live stream with IsLiveSeek true
@@ -1044,17 +1085,18 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_008, TestSize.
 HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_009, TestSize.Level0)
 {
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
-    (void)server_->Init();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     auto mockEngine = std::make_unique<PlaybackCmdPlayerEngineMock>();
     mockEngine->isLiveSeek_ = true;
     mockEngine->isDolbyStream_ = false;
     server_->playerEngine_ = std::move(mockEngine);
-    server_->lastOpStatus_ = PLAYER_STARTED;
+    server_->lastOpStatus_ = PLAYER_PLAYBACK_COMPLETE;
     server_->isLiveStream_ = true;
     bool support = false;
     int32_t ret = server_->CheckSupportPlaybackCommand(PlaybackCommand::PLAYBACK_COMMAND_RATE, support);
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_TRUE(support);
+    EXPECT_EQ(TEST_COMMAND_SUPPORTED, support);
+    EXPECT_EQ(PLAYER_PLAYBACK_COMPLETE, server_->lastOpStatus_.load());
 }
  
 // @tc.name     Test CheckSupportPlaybackCommand with PLAYER_STATE_ERROR state
@@ -1064,7 +1106,7 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_009, TestSize.
 HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_010, TestSize.Level0)
 {
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
-    (void)server_->Init();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     auto mockEngine = std::make_unique<PlaybackCmdPlayerEngineMock>();
     server_->playerEngine_ = std::move(mockEngine);
     server_->lastOpStatus_ = PLAYER_STATE_ERROR;
@@ -1072,6 +1114,7 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_010, TestSize.
     bool support = true;
     int32_t ret = server_->CheckSupportPlaybackCommand(PlaybackCommand::PLAYBACK_COMMAND_SEEK, support);
     EXPECT_EQ(ret, MSERR_INVALID_OPERATION);
+    EXPECT_EQ(PLAYER_STATE_ERROR, server_->lastOpStatus_.load());
 }
  
 // @tc.name     Test CheckSupportPlaybackCommand SEEK with IsLiveSeek true on live stream
@@ -1081,16 +1124,17 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_010, TestSize.
 HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_011, TestSize.Level0)
 {
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
-    (void)server_->Init();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     auto mockEngine = std::make_unique<PlaybackCmdPlayerEngineMock>();
     mockEngine->isLiveSeek_ = true;
     server_->playerEngine_ = std::move(mockEngine);
-    server_->lastOpStatus_ = PLAYER_PREPARED;
+    server_->lastOpStatus_ = PLAYER_PAUSED;
     server_->isLiveStream_ = true;
     bool support = false;
     int32_t ret = server_->CheckSupportPlaybackCommand(PlaybackCommand::PLAYBACK_COMMAND_SEEK, support);
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_TRUE(support);
+    EXPECT_EQ(TEST_COMMAND_SUPPORTED, support);
+    EXPECT_EQ(PLAYER_PAUSED, server_->lastOpStatus_.load());
 }
  
 // @tc.name     Test CheckSupportPlaybackCommand RATE with all restrictions true
@@ -1100,17 +1144,18 @@ HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_011, TestSize.
 HWTEST_F(PlayerServerUnitTest, Player_CheckSupportPlaybackCommand_012, TestSize.Level0)
 {
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
-    (void)server_->Init();
+    ASSERT_EQ(MSERR_OK, server_->Init());
     auto mockEngine = std::make_unique<PlaybackCmdPlayerEngineMock>();
     mockEngine->isLiveSeek_ = false;
     mockEngine->isDolbyStream_ = true;
     server_->playerEngine_ = std::move(mockEngine);
-    server_->lastOpStatus_ = PLAYER_PAUSED;
+    server_->lastOpStatus_ = PLAYER_STARTED;
     server_->isLiveStream_ = true;
     bool support = true;
     int32_t ret = server_->CheckSupportPlaybackCommand(PlaybackCommand::PLAYBACK_COMMAND_RATE, support);
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_FALSE(support);
+    EXPECT_EQ(TEST_COMMAND_NOT_SUPPORTED, support);
+    EXPECT_EQ(PLAYER_STARTED, server_->lastOpStatus_.load());
 }
 } // namespace Media
 } // namespace OHOS

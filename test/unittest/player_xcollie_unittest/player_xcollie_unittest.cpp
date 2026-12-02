@@ -23,6 +23,8 @@ using namespace testing::ext;
 const static int32_t TEST_SUCCESS = 0;
 static constexpr uint32_t TEST_THRESHOLD_ID_MIN = 0;
 static constexpr uint32_t TEST_TIMEOUT = 1000;
+const std::string TEST_TIMER_NAME = "test_timer";
+const std::string TEST_TIMER_LOG_NAME = "test_timer_log";
 
 namespace OHOS {
 namespace Media {
@@ -37,45 +39,48 @@ void PlayerXcollieUnitTest::TearDown(void) {}
 /**
  * @tc.name  : Test SetTimer
  * @tc.number: SetTimer_001
- * @tc.desc  : Test SetTimer recovery = true
- *             Test TimerCallback threadDeadlockCount_ < threshold
+ * @tc.desc  : Test TimerCallback threadDeadlockCount_ < threshold
+ *             Test SetTimer recovery = true registers timer in dfxDumper_ and CancelTimer removes it
  */
 HWTEST_F(PlayerXcollieUnitTest, SetTimer_001, TestSize.Level1)
 {
-    // Test TimerCallback threadDeadlockCount_ < threshold
+    PlayerXCollie::GetInstance().dfxDumper_.clear();
     auto data = std::function<void (void *)>();
     PlayerXCollie::GetInstance().threadDeadlockCount_ = TEST_THRESHOLD_ID_MIN;
     PlayerXCollie::GetInstance().TimerCallback(&data);
+    EXPECT_EQ(PlayerXCollie::GetInstance().threadDeadlockCount_, 1);
 
-    // Test SetTimer recovery = true, verify valid timer ID is returned
-    const std::string name = "test_timer";
-    bool recovery = true;
-    int32_t ret = PlayerXCollie::GetInstance().SetTimer(name, recovery, TEST_TIMEOUT);
-    EXPECT_GE(ret, 0);
+    int32_t ret = PlayerXCollie::GetInstance().SetTimer(TEST_TIMER_NAME, true, TEST_TIMEOUT);
+    EXPECT_NE(ret, HiviewDFX::INVALID_ID);
+    EXPECT_EQ(PlayerXCollie::GetInstance().dfxDumper_.count(ret), 1);
+    PlayerXCollie::GetInstance().CancelTimer(ret);
+    EXPECT_EQ(PlayerXCollie::GetInstance().dfxDumper_.size(), 0);
 }
 
 /**
  * @tc.name  : Test SetTimerByLog
  * @tc.number: SetTimerByLog_001
- * @tc.desc  : Test SetTimerByLog id != HiviewDFX::INVALID_ID
+ * @tc.desc  : Test SetTimerByLog id != HiviewDFX::INVALID_ID registers timer in dfxDumper_
  */
 HWTEST_F(PlayerXcollieUnitTest, SetTimerByLog_001, TestSize.Level1)
 {
-    const std::string name = "test_timer";
-    int32_t ret = PlayerXCollie::GetInstance().SetTimerByLog(name, TEST_TIMEOUT);
-    EXPECT_GE(ret, 0);
+    PlayerXCollie::GetInstance().dfxDumper_.clear();
+    int32_t ret = PlayerXCollie::GetInstance().SetTimerByLog(TEST_TIMER_LOG_NAME, TEST_TIMEOUT);
+    EXPECT_NE(ret, HiviewDFX::INVALID_ID);
+    EXPECT_EQ(PlayerXCollie::GetInstance().dfxDumper_.count(ret), 1);
 }
 
 /**
  * @tc.name  : Test SetTimerByLog
  * @tc.number: SetTimerByLog_002
- * @tc.desc  : Test SetTimerByLog id == HiviewDFX::INVALID_ID
+ * @tc.desc  : Test SetTimerByLog registers timer with the given name in dfxDumper_
  */
 HWTEST_F(PlayerXcollieUnitTest, SetTimerByLog_002, TestSize.Level1)
 {
-    const std::string name = "test_timer";
-    int32_t ret = PlayerXCollie::GetInstance().SetTimerByLog(name, TEST_TIMEOUT);
-    EXPECT_TRUE(ret >= HiviewDFX::INVALID_ID);
+    PlayerXCollie::GetInstance().dfxDumper_.clear();
+    int32_t ret = PlayerXCollie::GetInstance().SetTimerByLog(TEST_TIMER_LOG_NAME, TEST_TIMEOUT);
+    EXPECT_EQ(PlayerXCollie::GetInstance().dfxDumper_.at(ret), TEST_TIMER_LOG_NAME);
+    EXPECT_EQ(PlayerXCollie::GetInstance().dfxDumper_.size(), 1);
 }
 
 /**

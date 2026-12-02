@@ -3151,7 +3151,8 @@ napi_value AVPlayerNapi::JsRemovePlaybackMediaSource(napi_env env, napi_callback
     if (argCount < 1 || napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_string) {
         promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, pos should be string");
     } else if (!IsListMode(jsPlayer)) {
-        promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "unsupport remove mediaSource operation");
+        promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "not list mode, unsupport RemovePlaybackMediaSource operation");
     }
     promiseCtx->srcId = CommonNapi::GetStringArgument(env, args[0]);
     if (!promiseCtx->errFlag) {
@@ -3195,7 +3196,8 @@ napi_value AVPlayerNapi::JsClearPlaybackList(napi_env env, napi_callback_info in
     promiseCtx->deferred = CommonNapi::CreatePromise(env, nullptr, result);
 
     if (!IsListMode(jsPlayer)) {
-        promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "unsupport clear mediaSource operation");
+        promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "not list mode, unsupport clear PlaybackList operation");
     }
     if (!promiseCtx->errFlag) {
         auto task = std::make_shared<TaskHandler<TaskRet>>([jsPlayer]() {
@@ -3233,7 +3235,8 @@ napi_value AVPlayerNapi::JsGetCurrentMediaSource(napi_env env, napi_callback_inf
     if (jsPlayer->player_ == nullptr) {
         return result;
     } else if (!IsListMode(jsPlayer)) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "unsupport get current mediaSource operation");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            "not list mode, unsupport get current mediaSource operation");
         return result;
     }
     std::string srcId {};

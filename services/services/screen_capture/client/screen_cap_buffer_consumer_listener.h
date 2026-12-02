@@ -36,12 +36,15 @@ public:
         OHOS::Rect &damage);
     int32_t ReleaseVideoBuffer();
     int32_t StartBufferThread();
-    void StopBufferThread();
     void Stop();
     void SetCallback(const std::shared_ptr<ScreenCaptureCallBack> &screenCaptureCb);
 
 private:
     uint64_t uniqueId_ = AllocateUniqueId();
+    sptr<OHOS::SurfaceBuffer> TakeCurrentBuffer();
+    void ReleaseBufferQuietly(sptr<OHOS::SurfaceBuffer> buffer);
+    void ReleaseCurrentBufferQuietly();
+
     struct NotifyContext {
         std::mutex mtx;
         std::condition_variable cv;
@@ -49,12 +52,13 @@ private:
         std::shared_ptr<ScreenCaptureCallBack> callback = nullptr;
         sptr<OHOS::SurfaceBuffer> currentBuffer = nullptr;
         std::unique_ptr<std::thread> thread = nullptr;
+        std::thread::id notifyThreadId;
         enum class State {
             STOPPED,
             RUNNING,
             EXITING,
         };
-        State state = State::RUNNING;
+        State state = State::STOPPED;
 
         bool IsRunning() const
         {
