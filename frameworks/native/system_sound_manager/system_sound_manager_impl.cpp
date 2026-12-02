@@ -1879,7 +1879,8 @@ std::string SystemSoundManagerImpl::GetToneSyncedHapticsUri(
 std::string SystemSoundManagerImpl::GetDefaultNonSyncedHapticsName(ToneHapticsType toneHapticsType)
 {
     auto toneHapticsItem = defaultToneHapticsUriMap_.find(toneHapticsType);
-    CHECK_AND_RETURN_RET_LOG(!(toneHapticsItem == defaultToneHapticsUriMap_.end()), "", "GetDefaultNonSyncedHapticsName failed");
+    CHECK_AND_RETURN_RET_LOG(!(toneHapticsItem == defaultToneHapticsUriMap_.end()),
+        "", "GetDefaultNonSyncedHapticsName failed");
 
     std::string defaultNonSyncedHapticsName = toneHapticsItem->second;
     MEDIA_LOGD("GetDefaultNonSyncedHapticsName: toneHapticsType %{public}d, displayname %{public}s",

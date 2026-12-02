@@ -71,6 +71,7 @@ private:
     int32_t RegisterSource(const std::string &audioUri, const std::string &hapticUri);
     bool InitDatabaseTool();
     void ReleaseDatabaseTool();
+    void CheckVibrateFile(HapticsMode &hapticsMode, const std::string &hapticUri);
 
     float volume_ = 1.0f;
     bool loop_ = false;

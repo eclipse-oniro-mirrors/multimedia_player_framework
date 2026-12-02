@@ -649,14 +649,14 @@ void SystemTonePlayerImpl::GetCurrentHapticSettings(const std::string &audioUri,
 {
     isHapticUriEmpty_ = false;
     GetHapticUriInRingtoneLibrary(audioUri, hapticUriMap);
-    if (!hapticUriMap.empty()) return;
+    if (!hapticUriMap.empty()) { return; }
 
     hapticsMode_ = HapticsMode::HAPTICS_MODE_SYNC;
     GetHapticUriInHapticDir(audioUri, hapticUriMap);
-    if (!hapticUriMap.empty()) return;
+    if (!hapticUriMap.empty()) { return; }
     isHapticUriEmpty_ = false;
     GetHapticUriInAudioDir(audioUri, hapticUriMap);
-    if (!hapticUriMap.empty()) return;
+    if (!hapticUriMap.empty()) { return; }
 
     isHapticUriEmpty_ = false;
     hapticsMode_ = HapticsMode::HAPTICS_MODE_NON_SYNC;
