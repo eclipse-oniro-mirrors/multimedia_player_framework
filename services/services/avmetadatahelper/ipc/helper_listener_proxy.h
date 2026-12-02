@@ -38,6 +38,7 @@ public:
 
 private:
     sptr<IStandardHelperListener> listener_ = nullptr;
+    uint64_t uniqueId_ = AllocateUniqueId();
 };
 
 class HelperListenerProxy : public IRemoteProxy<IStandardHelperListener>, public NoCopyable {
