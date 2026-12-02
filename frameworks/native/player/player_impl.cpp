@@ -229,7 +229,7 @@ int32_t PlayerImpl::SetSourceTask(int32_t fd, int64_t offset, int64_t size)
 int32_t PlayerImpl::AddSubSource(const std::string &url)
 {
     ScopedTimer timer("AddSubSource url", OVERTIME_WARNING_MS);
-    MEDIA_LOGD("PlayerImpl:0x%{private}06" PRIXPTR " AddSubSource in(url): %{private}s",
+    MEDIA_LOGD("PlayerImpl:0x%{private}06" PRIu64 " AddSubSource in(url): %{private}s",
         uniqueId_, url.c_str());
     CHECK_AND_RETURN_RET_LOG(playerService_ != nullptr, MSERR_SERVICE_DIED, "player service does not exist..");
     CHECK_AND_RETURN_RET_LOG(!url.empty(), MSERR_INVALID_VAL, "url is empty..");
