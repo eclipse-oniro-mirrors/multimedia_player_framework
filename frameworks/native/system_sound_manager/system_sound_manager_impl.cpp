@@ -1911,7 +1911,7 @@ std::string SystemSoundManagerImpl::GetDefaultNonSyncedHapticsUri(
     unique_ptr<VibrateAsset> vibrateAssetByUri = resultsByUri->GetFirstObject();
     if (vibrateAssetByUri == nullptr) {
         MEDIA_LOGE("GetDefaultNonSyncedHapticsUri: no non_sync vibration called %{public}s",
-            toneHapticsItem->second.c_str());
+            defaultNonSyncedHapticsName.c_str());
         return "";
     }
     string hapticsUri = vibrateAssetByUri->GetPath();
