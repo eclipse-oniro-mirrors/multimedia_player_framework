@@ -15,6 +15,8 @@
 
 #include "av_thumbnail_generator.h"
 
+#include <memory>
+
 #include "avcodec_errors.h"
 #include "avcodec_info.h"
 #include "avcodec_list.h"
@@ -182,12 +184,13 @@ void AVThumbnailGenerator::OnError(MediaAVCodec::AVCodecErrorType errorType, int
 Status AVThumbnailGenerator::InitDecoder(const std::string& codecName)
 {
     MEDIA_LOGD("Init decoder start.");
-    if (videoDecoder_ != nullptr) {
+    std::shared_ptr<MediaAVCodec::AVCodecVideoDecoder> videoDecoder = std::atomic_load(&videoDecoder_);
+    if (videoDecoder != nullptr) {
         MEDIA_LOGD("AVThumbnailGenerator InitDecoder already.");
         Format format;
         format.PutDoubleValue(MediaDescriptionKey::MD_KEY_FRAME_RATE, VIDEO_FRAME_RATE);
-        videoDecoder_->SetParameter(format);
-        videoDecoder_->Start();
+        videoDecoder->SetParameter(format);
+        videoDecoder->Start();
         return Status::OK;
     }
     Format format;
@@ -207,13 +210,14 @@ Status AVThumbnailGenerator::InitDecoder(const std::string& codecName)
         CHECK_AND_RETURN_RET_LOG(capabilityData != nullptr, Status::ERROR_NULL_POINTER,
             "GetCapability failed, capabilityData is nullptr.");
         ret = MediaAVCodec::VideoDecoderFactory::CreateByName(
-            codecName.empty() ? capabilityData->codecName : codecName, format, videoDecoder_);
+            codecName.empty() ? capabilityData->codecName : codecName, format, videoDecoder);
         MEDIA_LOGI("init software decoder, codecName: %{public}s, ret: %{public}d",
             capabilityData->codecName.c_str(), ret);
     } else {
-        ret = MediaAVCodec::VideoDecoderFactory::CreateByMime(trackMime_, format, videoDecoder_);
+        ret = MediaAVCodec::VideoDecoderFactory::CreateByMime(trackMime_, format, videoDecoder);
         MEDIA_LOGI("init hardware decoder, createByMime ret %{public}d", ret);
     }
+    std::atomic_store(&videoDecoder_, videoDecoder);
     return ConfigureAndStartDecoder();
 }
  
@@ -241,7 +245,8 @@ bool AVThumbnailGenerator::IsSupportHWDecoder()
 }
 Status AVThumbnailGenerator::ConfigureAndStartDecoder()
 {
-    CHECK_AND_RETURN_RET_LOG(videoDecoder_ != nullptr, Status::ERROR_NO_MEMORY, "Create videoDecoder_ is nullptr");
+    auto videoDecoder = std::atomic_load(&videoDecoder_);
+    CHECK_AND_RETURN_RET_LOG(videoDecoder != nullptr, Status::ERROR_NO_MEMORY, "Create videoDecoder_ is nullptr");
     MEDIA_LOGI("appUid: %{public}d, appPid: %{public}d, appName: %{public}s", appUid_, appPid_, appName_.c_str());
     CHECK_AND_RETURN_RET_LOG(trackInfo_ != nullptr, Status::ERROR_NULL_POINTER, "track info init failed");
     Format trackFormat{};
@@ -256,12 +261,12 @@ Status AVThumbnailGenerator::ConfigureAndStartDecoder()
     trackFormat.PutIntValue(MediaDescriptionKey::MD_KEY_PIXEL_FORMAT,
                             static_cast<int32_t>(Plugins::VideoPixelFormat::NV12));
     trackFormat.PutDoubleValue(MediaDescriptionKey::MD_KEY_FRAME_RATE, VIDEO_FRAME_RATE);
-    videoDecoder_->Configure(trackFormat);
+    videoDecoder->Configure(trackFormat);
     std::shared_ptr<MediaAVCodec::MediaCodecCallback> mediaCodecCallback =
         std::make_shared<ThumnGeneratorCodecCallback>(shared_from_this());
-    videoDecoder_->SetCallback(mediaCodecCallback);
-    videoDecoder_->Prepare();
-    auto res = videoDecoder_->Start();
+    videoDecoder->SetCallback(mediaCodecCallback);
+    videoDecoder->Prepare();
+    auto res = videoDecoder->Start();
     CHECK_AND_RETURN_RET(res == MSERR_OK, Status::ERROR_WRONG_STATE);
     return Status::OK;
 }
@@ -269,18 +274,19 @@ Status AVThumbnailGenerator::ConfigureAndStartDecoder()
 void AVThumbnailGenerator::SwitchToSoftWareDecoder()
 {
     MEDIA_LOGI("SwitchToSoftWareDecoder start");
-    CHECK_AND_RETURN_LOG(videoDecoder_ != nullptr && !trackMime_.empty(),
+    std::shared_ptr<MediaAVCodec::AVCodecVideoDecoder> videoDecoder = std::atomic_load(&videoDecoder_);
+    CHECK_AND_RETURN_LOG(videoDecoder != nullptr && !trackMime_.empty(),
         "videoDecoder_ is nullptr or trackMime_ is empty");
     Format format;
-    videoDecoder_->GetCodecInfo(format);
+    videoDecoder->GetCodecInfo(format);
     MEDIA_LOGI("SwitchToSoftWareDecoder, GetCodecInfo successfully");
     int32_t isHardWareDecoder = 0;
     format.GetIntValue(Media::Tag::MEDIA_IS_HARDWARE, isHardWareDecoder);
     if (isHardWareDecoder == static_cast<int32_t>(true)) {
         MEDIA_LOGI("SwitchToSoftWareDecoder, videoDecoder_ will be released");
-        videoDecoder_->Stop();
-        videoDecoder_->Release();
-        videoDecoder_ = nullptr;
+        videoDecoder->Stop();
+        videoDecoder->Release();
+        std::atomic_store(&videoDecoder_, std::shared_ptr<MediaAVCodec::AVCodecVideoDecoder>());
         MEDIA_LOGI("SwitchToSoftWareDecoder, videoDecoder_ has been released");
         std::shared_ptr<MediaAVCodec::AVCodecList> codeclist = MediaAVCodec::AVCodecListFactory::CreateAVCodecList();
         CHECK_AND_RETURN_LOG(codeclist != nullptr, "CreateAVCodecList failed, codeclist is nullptr.");
@@ -352,8 +358,9 @@ void AVThumbnailGenerator::AcquireAvailableInputBuffer()
     uint32_t index;
     CHECK_AND_RETURN_LOG(filledInputBuffer->meta_->GetData(Tag::BUFFER_INDEX, index), "get index failed.");
 
-    CHECK_AND_RETURN_LOG(videoDecoder_ != nullptr, "videoDecoder_ is nullptr.");
-    if (videoDecoder_->QueueInputBuffer(index) != ERR_OK) {
+    std::shared_ptr<MediaAVCodec::AVCodecVideoDecoder> videoDecoder = std::atomic_load(&videoDecoder_);
+    CHECK_AND_RETURN_LOG(videoDecoder != nullptr, "videoDecoder_ is nullptr.");
+    if (videoDecoder->QueueInputBuffer(index) != ERR_OK) {
         MEDIA_LOGE("QueueInputBuffer failed, index: %{public}u,  bufferid: %{public}" PRIu64
             ", pts: %{public}" PRIu64", flag: %{public}u", index, filledInputBuffer->GetUniqueId(),
             filledInputBuffer->pts_, filledInputBuffer->flag_);
@@ -572,20 +579,21 @@ void AVThumbnailGenerator::OnOutputBufferAvailable(uint32_t index, std::shared_p
     }
     CHECK_AND_RETURN_LOG(buffer != nullptr, "buffer is nullptr");
     MEDIA_LOGD("OnOutputBufferAvailable index:%{public}u , pts %{public}" PRId64, index, buffer->pts_);
-    CHECK_AND_RETURN_LOG(videoDecoder_ != nullptr, "Video decoder not exist");
+    std::shared_ptr<MediaAVCodec::AVCodecVideoDecoder> videoDecoder = std::atomic_load(&videoDecoder_);
+    CHECK_AND_RETURN_LOG(videoDecoder != nullptr, "Video decoder not exist");
     bool isEosBuffer = buffer->flag_ & (uint32_t)(AVBufferFlag::EOS);
     bool isValidBuffer = buffer != nullptr && buffer->memory_ != nullptr &&
          (buffer->memory_->GetSize() != 0 || buffer->memory_->GetSurfaceBuffer() != nullptr || isEosBuffer);
     bool isValidState = !hasFetchedFrame_.load() && !stopProcessing_.load();
     if (!isValidBuffer || !isValidState) {
         MEDIA_LOGW("isValidBuffer %{public}d isValidState %{public}d", isValidBuffer, isValidState);
-        videoDecoder_->ReleaseOutputBuffer(index, false);
+        videoDecoder->ReleaseOutputBuffer(index, false);
         return;
     }
     bool isClosest = seekMode_ == Plugins::SeekMode::SEEK_CLOSEST;
     bool isAvailableFrame = !isClosest || buffer->pts_ >= seekTime_ || isEosBuffer;
     if (!isAvailableFrame) {
-        videoDecoder_->ReleaseOutputBuffer(bufferIndex_, false);
+        videoDecoder->ReleaseOutputBuffer(bufferIndex_, false);
         bufferIndex_ = index;
         avBuffer_ = buffer;
         return;
@@ -599,11 +607,11 @@ void AVThumbnailGenerator::OnOutputBufferAvailable(uint32_t index, std::shared_p
         int64_t preDiff = seekTime_ - avBuffer_->pts_;
         int64_t nextDiff = buffer->pts_ - seekTime_;
         if (preDiff > nextDiff && !(buffer->flag_ & (uint32_t)(AVBufferFlag::EOS))) {
-            videoDecoder_->ReleaseOutputBuffer(bufferIndex_, false);
+            videoDecoder->ReleaseOutputBuffer(bufferIndex_, false);
             bufferIndex_ = index;
             avBuffer_ = buffer;
         } else {
-            videoDecoder_->ReleaseOutputBuffer(index, false);
+            videoDecoder->ReleaseOutputBuffer(index, false);
         }
     } else {
         bufferIndex_ = index;
@@ -662,7 +670,9 @@ void AVThumbnailGenerator::HandleFetchFrameAtTimeRes()
     MEDIA_LOGI("%{public}" PRIu64 " Fetch frame OK width:%{public}d, height:%{public}d",
             uniqueId_, outputConfig_.dstWidth, outputConfig_.dstHeight);
     ConvertToAVSharedMemory();
-    videoDecoder_->ReleaseOutputBuffer(bufferIndex_, false);
+    std::shared_ptr<MediaAVCodec::AVCodecVideoDecoder> videoDecoder = std::atomic_load(&videoDecoder_);
+    CHECK_AND_RETURN_LOG(videoDecoder != nullptr, "videoDecoder_ is nullptr");
+    videoDecoder->ReleaseOutputBuffer(bufferIndex_, false);
 }
 
 void AVThumbnailGenerator::DfxReport(std::string apiCall)
@@ -938,8 +948,9 @@ void AVThumbnailGenerator::HandleFetchFrameYuvRes()
 
 void AVThumbnailGenerator::HandleFetchFrameYuvFailed()
 {
-    CHECK_AND_RETURN_LOG(videoDecoder_ != nullptr, "videoDecoder_ is nullptr");
-    videoDecoder_->ReleaseOutputBuffer(bufferIndex_, false);
+    std::shared_ptr<MediaAVCodec::AVCodecVideoDecoder> videoDecoder = std::atomic_load(&videoDecoder_);
+    CHECK_AND_RETURN_LOG(videoDecoder != nullptr, "videoDecoder_ is nullptr");
+    videoDecoder->ReleaseOutputBuffer(bufferIndex_, false);
     PauseFetchFrame();
 }
 
@@ -1248,8 +1259,9 @@ void AVThumbnailGenerator::Reset()
         mediaDemuxer_->Reset();
     }
 
-    if (videoDecoder_ != nullptr) {
-        videoDecoder_->Reset();
+    std::shared_ptr<MediaAVCodec::AVCodecVideoDecoder> videoDecoder = std::atomic_load(&videoDecoder_);
+    if (videoDecoder != nullptr) {
+        videoDecoder->Reset();
     }
 
     FlushBufferQueue();
@@ -1342,12 +1354,13 @@ void AVThumbnailGenerator::Destroy()
         readTask_->Stop();
     }
 
-    if (videoDecoder_ != nullptr) {
-        videoDecoder_->Stop();
-        videoDecoder_->Release();
+    std::shared_ptr<MediaAVCodec::AVCodecVideoDecoder> videoDecoder = std::atomic_load(&videoDecoder_);
+    if (videoDecoder != nullptr) {
+        videoDecoder->Stop();
+        videoDecoder->Release();
     }
     mediaDemuxer_ = nullptr;
-    videoDecoder_ = nullptr;
+    std::atomic_store(&videoDecoder_, std::shared_ptr<MediaAVCodec::AVCodecVideoDecoder>());
     MEDIA_LOGI("%{public}" PRIu64 " Finish Destroy.", uniqueId_);
 }
 
@@ -1356,10 +1369,12 @@ void AVThumbnailGenerator::PauseFetchFrame()
     hasFetchedFrame_.store(true);
     mediaDemuxer_->Pause();
     mediaDemuxer_->Flush();
-    videoDecoder_->Flush();
+    std::shared_ptr<MediaAVCodec::AVCodecVideoDecoder> videoDecoder = std::atomic_load(&videoDecoder_);
+    CHECK_AND_RETURN_LOG(videoDecoder != nullptr, "videoDecoder_ is nullptr");
+    videoDecoder->Flush();
     Format format;
     format.PutDoubleValue(MediaDescriptionKey::MD_KEY_FRAME_RATE, frameRate_);
-    videoDecoder_->SetParameter(format);
+    videoDecoder->SetParameter(format);
     FlushBufferQueue();
 }
 }  // namespace Media
