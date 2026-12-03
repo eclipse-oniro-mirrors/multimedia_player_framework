@@ -208,8 +208,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_ListWindowInfo
     auto recorder = std::make_shared<StateChangeRecorder>();
     screenCaptureServer_->cbProxy_->SetCallback(recorder);
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
-    screenCaptureServer_->sourceDisplayIds_.clear();
-    screenCaptureServer_->sourceDisplayIds_.push_back(100);
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({100});
     screenCaptureServer_->curWindowInDisplayId_ = 100;
     screenCaptureServer_->curWindowLifecycle_ = ISessionLifecycleListener::SessionLifecycleEvent::FOREGROUND;
     screenCaptureServer_->interestWindowId_ = 99999;

@@ -1206,7 +1206,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_WrapperAccountNullList
     EXPECT_EQ(wrapper.OnAccountsSwitch(), true);
 }
 
-
 #ifdef SUPPORT_CALL
 HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_WrapperInCallNullListener_001, TestSize.Level2)
 {
@@ -1535,7 +1534,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_UnregisterAppLifecycle
     ClearMockSceneSessionManagerLite();
     manager->appLifecycleListener_ = nullptr;
 }
-
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_RegisterScreenConnectSuccess_001, TestSize.Level2)
 {

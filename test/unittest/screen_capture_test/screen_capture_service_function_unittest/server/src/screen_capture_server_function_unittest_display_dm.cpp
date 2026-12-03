@@ -108,11 +108,12 @@ protected:
     AVScreenCaptureConfig config_;
 
 private:
-    Security::AccessToken::HapInfoParams hapInfo_ = {.userID = 100,
+    Security::AccessToken::HapInfoParams hapInfo_ = {
+        .userID = 100,
         .bundleName = "com.ohos.test.screencapturetdd",
         .instIndex = 0,
         .appIDDesc = "com.ohos.test.screencapturetdd",
-        .isSystemApp = true};
+    };
     // clang-format off
     Security::AccessToken::HapPolicyParams hapPolicy_ = {
         .apl = Security::AccessToken::APL_SYSTEM_BASIC,
@@ -207,74 +208,47 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, GetDisplayIdOfWindows_DefaultDisplayO
     EXPECT_EQ(server_->GetDisplayIdOfWindows(), TEST_SCREEN_ID);
 }
 
-// ---- GetDefaultDisplaySync non-null + GetDisplayById non-null + MakeMirror ----
+// ---- GetDefaultDisplaySync non-null + GetScreenById non-null + MakeMirror ----
 HWTEST_F(ScreenCaptureServerDisplayDmTest, SetupVirtualScreenMirror_HomeScreen_Success, TestSize.Level2)
 {
     auto display = MakeMockDisplay(TEST_SCREEN_ID);
     ON_CALL(*dmFlow_, GetDefaultDisplaySync(_, _)).WillByDefault(Return(display));
-    ON_CALL(*dmFlow_, GetDisplayById(_)).WillByDefault(Return(display));
     ON_CALL(*smFlow_, MakeMirror(_, _, _)).WillByDefault(Return(DMError::DM_OK));
+    auto screen = MakeMockScreen(TEST_VIRTUAL_SCREEN_ID);
+    ON_CALL(*smFlow_, GetScreenById(_)).WillByDefault(Return(screen));
 
     server_->captureConfig_.captureMode = CAPTURE_HOME_SCREEN;
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     server_->captureState_ = AVScreenCaptureState::CREATED;
     std::vector<ScreenId> mirrorIds = {TEST_VIRTUAL_SCREEN_ID};
-    EXPECT_EQ(server_->SetupVirtualScreenMirror(mirrorIds), MSERR_OK);
-    ASSERT_FALSE(server_->sourceDisplayIds_.empty());
-    EXPECT_EQ(server_->sourceDisplayIds_.front(), TEST_SCREEN_ID);
+    EXPECT_EQ(server_->PrepareVirtualScreenMirror(), MSERR_OK);
+    ASSERT_FALSE(server_->virtualScreen_->GetSourceDisplayId() == SCREEN_ID_INVALID);
+    EXPECT_EQ(server_->virtualScreen_->GetSourceDisplayId(), TEST_SCREEN_ID);
 }
 
 // ---- CAPTURE_SPECIFIED_WINDOW, displayIds_ empty -> uses default display ----
-HWTEST_F(ScreenCaptureServerDisplayDmTest, SetupVirtualScreenMirror_SpecifiedWindow_Success, TestSize.Level2)
-{
-    auto display = MakeMockDisplay(TEST_SCREEN_ID);
-    ON_CALL(*dmFlow_, GetDefaultDisplaySync(_, _)).WillByDefault(Return(display));
-    ON_CALL(*dmFlow_, GetDisplayById(_)).WillByDefault(Return(display));
-    ON_CALL(*smFlow_, MakeMirror(_, _, _)).WillByDefault(Return(DMError::DM_OK));
-
-    server_->captureConfig_.captureMode = CAPTURE_SPECIFIED_WINDOW;
-    server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
-    server_->displayIds_.clear();
-    server_->captureState_ = AVScreenCaptureState::CREATED;
-    std::vector<ScreenId> mirrorIds = {TEST_VIRTUAL_SCREEN_ID};
-    EXPECT_EQ(server_->SetupVirtualScreenMirror(mirrorIds), MSERR_OK);
-    EXPECT_EQ(server_->sourceDisplayIds_.front(), TEST_SCREEN_ID);
-}
-
 // ---- CAPTURE_SPECIFIED_SCREEN: GetAllDisplayIds non-empty, MakeMirror ----
 HWTEST_F(ScreenCaptureServerDisplayDmTest, SetupVirtualScreenMirror_SpecifiedScreen_Success, TestSize.Level2)
 {
     auto display = MakeMockDisplay(TEST_SCREEN_ID);
     ON_CALL(*dmFlow_, GetDefaultDisplaySync(_, _)).WillByDefault(Return(display));
-    ON_CALL(*dmFlow_, GetDisplayById(_)).WillByDefault(Return(display));
     std::vector<DisplayId> allIds = {TEST_SCREEN_ID};
     ON_CALL(*dmFlow_, GetAllDisplayIds(_)).WillByDefault(Return(allIds));
     ON_CALL(*smFlow_, MakeMirror(_, _, _)).WillByDefault(Return(DMError::DM_OK));
+    auto screen = MakeMockScreen(TEST_VIRTUAL_SCREEN_ID);
+    ON_CALL(*smFlow_, GetScreenById(_)).WillByDefault(Return(screen));
 
     server_->captureConfig_.captureMode = CAPTURE_SPECIFIED_SCREEN;
+    server_->captureScene_.store(Scene::SCREEN);
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     server_->displayIds_ = {TEST_SCREEN_ID};
     server_->captureState_ = AVScreenCaptureState::CREATED;
     std::vector<ScreenId> mirrorIds = {TEST_VIRTUAL_SCREEN_ID};
-    EXPECT_EQ(server_->SetupVirtualScreenMirror(mirrorIds), MSERR_OK);
-    EXPECT_EQ(server_->sourceDisplayIds_.front(), TEST_SCREEN_ID);
+    EXPECT_EQ(server_->PrepareVirtualScreenMirror(), MSERR_OK);
+    EXPECT_EQ(server_->virtualScreen_->GetSourceDisplayId(), TEST_SCREEN_ID);
 }
 
-// ---- MakeVirtualScreenMirror (non-region) -> SetupVirtualScreenMirror ----
-HWTEST_F(ScreenCaptureServerDisplayDmTest, MakeVirtualScreenMirror_Success, TestSize.Level2)
-{
-    auto display = MakeMockDisplay(TEST_SCREEN_ID);
-    ON_CALL(*dmFlow_, GetDefaultDisplaySync(_, _)).WillByDefault(Return(display));
-    ON_CALL(*dmFlow_, GetDisplayById(_)).WillByDefault(Return(display));
-    ON_CALL(*smFlow_, MakeMirror(_, _, _)).WillByDefault(Return(DMError::DM_OK));
-
-    server_->captureConfig_.captureMode = CAPTURE_HOME_SCREEN;
-    server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
-    server_->isRegionCapture_.store(false);
-    server_->captureState_ = AVScreenCaptureState::CREATED;
-    EXPECT_EQ(server_->MakeVirtualScreenMirror(), MSERR_OK);
-}
-
+// ---- PrepareVirtualScreenMirror (non-region) -> SetupVirtualScreenMirror ----
 // ---- MakeVirtualScreenExtended success: GetDisplayById + Convert + SetMulti ----
 HWTEST_F(ScreenCaptureServerDisplayDmTest, MakeVirtualScreenExtended_Success, TestSize.Level2)
 {
@@ -287,8 +261,8 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, MakeVirtualScreenExtended_Success, Te
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     server_->displayIds_ = {TEST_MAIN_SCREEN_ID};
     EXPECT_EQ(server_->MakeVirtualScreenExtended(), MSERR_OK);
-    ASSERT_FALSE(server_->sourceDisplayIds_.empty());
-    EXPECT_EQ(server_->sourceDisplayIds_.front(), TEST_VIRTUAL_SCREEN_ID);
+    ASSERT_FALSE(server_->virtualScreen_->GetSourceDisplayId() == SCREEN_ID_INVALID);
+    EXPECT_EQ(server_->virtualScreen_->GetSourceDisplayId(), TEST_VIRTUAL_SCREEN_ID);
 }
 
 // ---- PrepareVirtualScreenMirror success (mirror branch): GetScreenById non-null ----
@@ -366,11 +340,11 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, ChangeMirrorScreen_Success, TestSize.
 
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     server_->displayIds_ = {TEST_SCREEN_ID};
-    server_->sourceDisplayIds_.clear();
+    server_->virtualScreen_->SetSourceDisplayIds({});
     server_->captureState_ = AVScreenCaptureState::CREATED;
-    server_->ChangeMirrorScreen();
-    ASSERT_FALSE(server_->sourceDisplayIds_.empty());
-    EXPECT_EQ(server_->sourceDisplayIds_.front(), TEST_SCREEN_ID);
+    EXPECT_EQ(ScreenCaptureTestParam::TrySwitchMirror(server_.get()), MSERR_OK);
+    ASSERT_FALSE(server_->virtualScreen_->GetSourceDisplayId() == SCREEN_ID_INVALID);
+    EXPECT_EQ(server_->virtualScreen_->GetSourceDisplayId(), TEST_SCREEN_ID);
 }
 
 // ---- CreateVirtualScreen success (file/home): full CreateVirtualScreen impl ----
@@ -408,23 +382,21 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, CreateVirtualScreen_FileHome_Success,
 HWTEST_F(ScreenCaptureServerDisplayDmTest, SetupVirtualScreenMirror_DefaultDisplayNull, TestSize.Level2)
 {
     ON_CALL(*dmFlow_, GetDefaultDisplaySync(_, _)).WillByDefault(Return(sptr<Rosen::Display>(nullptr)));
+    auto screen = MakeMockScreen(TEST_VIRTUAL_SCREEN_ID);
+    ON_CALL(*smFlow_, GetScreenById(_)).WillByDefault(Return(screen));
     server_->captureConfig_.captureMode = CAPTURE_HOME_SCREEN;
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     server_->captureState_ = AVScreenCaptureState::CREATED;
     std::vector<ScreenId> mirrorIds = {TEST_VIRTUAL_SCREEN_ID};
-    EXPECT_EQ(server_->SetupVirtualScreenMirror(mirrorIds), MSERR_UNKNOWN);
+    EXPECT_EQ(server_->PrepareVirtualScreenMirror(), MSERR_UNKNOWN);
 }
 
-HWTEST_F(ScreenCaptureServerDisplayDmTest, SetupVirtualScreenMirror_MakeMirrorFail, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_CreateMirror_ForRecord_Fail_001, TestSize.Level2)
 {
-    auto display = MakeMockDisplay(TEST_SCREEN_ID);
-    ON_CALL(*dmFlow_, GetDefaultDisplaySync(_, _)).WillByDefault(Return(display));
-    ON_CALL(*smFlow_, MakeMirror(_, _, _)).WillByDefault(Return(DMError::DM_ERROR_INVALID_MODE_ID));
-    server_->captureConfig_.captureMode = CAPTURE_HOME_SCREEN;
+    ON_CALL(*smFlow_, MakeMirrorForRecord(_, _, _)).WillByDefault(Return(DMError::DM_ERROR_INVALID_MODE_ID));
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
-    server_->captureState_ = AVScreenCaptureState::CREATED;
-    std::vector<ScreenId> mirrorIds = {TEST_VIRTUAL_SCREEN_ID};
-    EXPECT_EQ(server_->SetupVirtualScreenMirror(mirrorIds), MSERR_UNKNOWN);
+    EXPECT_EQ(server_->virtualScreen_->CreateMirror(RegularMirror{true, {}}, MirrorContext{{TEST_SCREEN_ID}}),
+        MSERR_UNKNOWN);
 }
 
 HWTEST_F(ScreenCaptureServerDisplayDmTest, SetupVirtualScreenMirror_SpecifiedScreen_AllIdsEmpty, TestSize.Level2)
@@ -432,12 +404,15 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, SetupVirtualScreenMirror_SpecifiedScr
     auto display = MakeMockDisplay(TEST_SCREEN_ID);
     ON_CALL(*dmFlow_, GetDefaultDisplaySync(_, _)).WillByDefault(Return(display));
     ON_CALL(*dmFlow_, GetAllDisplayIds(_)).WillByDefault(Return(std::vector<Rosen::DisplayId>{}));
+    auto screen = MakeMockScreen(TEST_VIRTUAL_SCREEN_ID);
+    ON_CALL(*smFlow_, GetScreenById(_)).WillByDefault(Return(screen));
     server_->captureConfig_.captureMode = CAPTURE_SPECIFIED_SCREEN;
+    server_->captureScene_.store(Scene::SCREEN);
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     server_->displayIds_ = {TEST_SCREEN_ID};
     server_->captureState_ = AVScreenCaptureState::CREATED;
     std::vector<ScreenId> mirrorIds = {TEST_VIRTUAL_SCREEN_ID};
-    EXPECT_EQ(server_->SetupVirtualScreenMirror(mirrorIds), MSERR_UNKNOWN);
+    EXPECT_EQ(server_->PrepareVirtualScreenMirror(), MSERR_UNKNOWN);
 }
 
 HWTEST_F(ScreenCaptureServerDisplayDmTest, MakeVirtualScreenExtended_DisplayNull, TestSize.Level2)
@@ -604,7 +579,10 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_CreateVirtualScreen_DisplayNull_
 {
     ON_CALL(*dmFlow_, GetDefaultDisplaySync(_, _)).WillByDefault(Return(sptr<Rosen::Display>(nullptr)));
     auto screen = MakeMockScreen(TEST_VIRTUAL_SCREEN_ID);
-    ON_CALL(*smFlow_, CreateVirtualScreen(_, _)).WillByDefault(Return(TEST_VIRTUAL_SCREEN_ID));
+    EXPECT_CALL(*smFlow_,
+        CreateVirtualScreen(
+            ::testing::Truly([](const Rosen::VirtualScreenOption &option) { return option.density_ == 0.0f; }), _))
+        .WillOnce(Return(TEST_VIRTUAL_SCREEN_ID));
     ON_CALL(*smFlow_, SetVirtualScreenAutoRotation(_, _)).WillByDefault(Return(DMError::DM_OK));
     ON_CALL(*smFlow_, SetScreenSkipProtectedWindow(_, _)).WillByDefault(Return(DMError::DM_OK));
     ON_CALL(*smFlow_, SetScreenPrivacyWindowTagSwitch(_, _, _)).WillByDefault(Return(DMError::DM_OK));
@@ -618,7 +596,7 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_CreateVirtualScreen_DisplayNull_
     server_->captureConfig_.videoInfo.videoCapInfo.videoFrameHeight = TEST_DISPLAY_HEIGHT;
     server_->showCursor_ = true;
     server_->consumer_ = OHOS::Surface::CreateSurfaceAsConsumer();
-    EXPECT_EQ(server_->CreateVirtualScreen(), MSERR_UNKNOWN_MAKE_MIRROR);
+    EXPECT_EQ(server_->CreateVirtualScreen(), MSERR_UNKNOWN);
 }
 
 // canvasRotation_ true -> SetCanvasRotationInner invoked inside PrepareVirtualScreenMirror
@@ -663,7 +641,7 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_PrepareVirtualScreenMirror_MakeV
     ON_CALL(*dmFlow_, SetVirtualScreenSecurityExemption(_, _, _)).WillByDefault(Return(DMError::DM_OK));
     server_->captureConfig_.captureMode = CAPTURE_HOME_SCREEN;
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
-    server_->isRegionCapture_.store(false);
+    server_->captureScene_.store(Scene::HOME);
     server_->canvasRotation_ = false;
     EXPECT_EQ(server_->PrepareVirtualScreenMirror(), MSERR_UNKNOWN_MAKE_MIRROR);
 }
@@ -674,35 +652,32 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_SetupVirtualScreenMirror_Specifi
     auto display = MakeMockDisplay(TEST_SCREEN_ID);
     ON_CALL(*dmFlow_, GetDefaultDisplaySync(_, _)).WillByDefault(Return(display));
     ON_CALL(*smFlow_, MakeMirror(_, _, _)).WillByDefault(Return(DMError::DM_OK));
-    server_->captureConfig_.captureMode = CAPTURE_SPECIFIED_WINDOW;
+    auto screen = MakeMockScreen(TEST_VIRTUAL_SCREEN_ID);
+    ON_CALL(*smFlow_, GetScreenById(_)).WillByDefault(Return(screen));
+    server_->captureScene_.store(Scene::WINDOW);
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
-    server_->displayIds_ = {TEST_SCREEN_ID};
+    server_->displayIds_ = {5};
     server_->captureState_ = AVScreenCaptureState::CREATED;
     std::vector<ScreenId> mirrorIds = {TEST_VIRTUAL_SCREEN_ID};
-    EXPECT_EQ(server_->SetupVirtualScreenMirror(mirrorIds), MSERR_OK);
-    EXPECT_EQ(server_->sourceDisplayIds_.front(), TEST_SCREEN_ID);
+    EXPECT_EQ(server_->PrepareVirtualScreenMirror(), MSERR_OK);
+    EXPECT_EQ(server_->virtualScreen_->GetSourceDisplayId(), 5u);
 }
 
 // CreateMirror in ACTIVE (STARTED) state -> plain MakeMirror (skips GetDisplayById)
-HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_CreateMirror_ActiveState, TestSize.Level2)
-{
-    EXPECT_CALL(*smFlow_, MakeMirror(_, _, _)).WillOnce(Return(DMError::DM_OK));
-    server_->captureState_ = AVScreenCaptureState::STARTED;
-    std::vector<uint64_t> displayIds = {TEST_SCREEN_ID};
-    std::vector<ScreenId> mirrorIds = {TEST_VIRTUAL_SCREEN_ID};
-    EXPECT_EQ(server_->CreateMirror(displayIds, mirrorIds), DMError::DM_OK);
-}
-
-// isRegionCapture_ true -> delegates to SetCaptureAreaInner
-HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_MakeVirtualScreenMirror_RegionCapture, TestSize.Level2)
+// scene REGION -> delegates to SetCaptureAreaInner
+HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_PrepareVirtualScreenMirror_RegionCapture, TestSize.Level2)
 {
     ON_CALL(*smFlow_, MakeMirrorWithRegion(_, _, _, _)).WillByDefault(Return(DMError::DM_OK));
     ON_CALL(*dmFlow_, GetScreenAreaOfDisplayArea(_, _, _, _)).WillByDefault(Return(DMError::DM_OK));
+    auto screen = MakeMockScreen(TEST_VIRTUAL_SCREEN_ID);
+    ON_CALL(*smFlow_, GetScreenById(_)).WillByDefault(Return(screen));
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
-    server_->isRegionCapture_.store(true);
+    server_->captureScene_.store(Scene::REGION);
     server_->regionDisplayId_ = TEST_SCREEN_ID;
     server_->regionArea_ = {0, 0, 100, 100};
-    EXPECT_EQ(server_->MakeVirtualScreenMirror(), MSERR_OK);
+    EXPECT_EQ(server_->PrepareVirtualScreenMirror(), MSERR_OK);
+    ASSERT_NE(server_->virtualScreen_->GetSourceDisplayId(), SCREEN_ID_INVALID);
+    EXPECT_EQ(server_->virtualScreen_->GetSourceDisplayId(), TEST_SCREEN_ID);
 }
 
 HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_SetCaptureAreaInner_Success, TestSize.Level2)
@@ -712,8 +687,8 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_SetCaptureAreaInner_Success, Tes
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     OHOS::Rect area = {0, 0, 100, 100};
     EXPECT_EQ(server_->SetCaptureAreaInner(TEST_SCREEN_ID, area), MSERR_OK);
-    ASSERT_FALSE(server_->sourceDisplayIds_.empty());
-    EXPECT_EQ(server_->sourceDisplayIds_.front(), TEST_SCREEN_ID);
+    ASSERT_FALSE(server_->virtualScreen_->GetSourceDisplayId() == SCREEN_ID_INVALID);
+    EXPECT_EQ(server_->virtualScreen_->GetSourceDisplayId(), TEST_SCREEN_ID);
 }
 
 HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_SetCaptureAreaInner_GetScreenAreaFail, TestSize.Level2)
@@ -740,8 +715,19 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_SetCaptureArea_NotRunning_Ok, Te
     server_->captureState_ = AVScreenCaptureState::CREATED;
     OHOS::Rect area = {0, 0, 100, 100};
     EXPECT_EQ(server_->SetCaptureArea(TEST_SCREEN_ID, area), MSERR_OK);
-    EXPECT_TRUE(server_->isRegionCapture_.load());
+    EXPECT_EQ(server_->captureScene_.load(), Scene::REGION);
     EXPECT_EQ(server_->regionDisplayId_, TEST_SCREEN_ID);
+}
+
+HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_SetCaptureArea_ClearContentOnlyFlag, TestSize.Level2)
+{
+    auto display = MakeMockDisplay(TEST_SCREEN_ID, TEST_DISPLAY_WIDTH, TEST_DISPLAY_HEIGHT);
+    ON_CALL(*dmFlow_, GetDisplayById(_)).WillByDefault(Return(display));
+    server_->captureState_ = AVScreenCaptureState::CREATED;
+    server_->captureScene_.store(Scene::WINDOW_CONTENT_ONLY);
+    OHOS::Rect area = {0, 0, 100, 100};
+    EXPECT_EQ(server_->SetCaptureArea(TEST_SCREEN_ID, area), MSERR_OK);
+    EXPECT_EQ(server_->captureScene_.load(), Scene::REGION);
 }
 
 // Running + SetCaptureAreaInner success
@@ -1110,38 +1096,6 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, OnReceiveUserPrivacyAuthority_CapRunn
 
 // ===================== Branch-cov: SetupVirtualScreenMirror / MakeVirtualScreenExtended =====================
 
-HWTEST_F(ScreenCaptureServerDisplayDmTest, SetupVirtualScreenMirror_SpecifiedApp_001, TestSize.Level2)
-{
-    auto display = MakeMockDisplay(TEST_SCREEN_ID);
-    ON_CALL(*dmFlow_, GetDefaultDisplaySync(_, _)).WillByDefault(Return(display));
-    ON_CALL(*dmFlow_, GetDisplayById(_)).WillByDefault(Return(display));
-    ON_CALL(*smFlow_, MakeMirror(_, _, _)).WillByDefault(Return(DMError::DM_OK));
-
-    server_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_APP;
-    server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
-    server_->displayIds_ = {TEST_SCREEN_ID};
-    server_->captureState_ = AVScreenCaptureState::CREATED;
-    std::vector<ScreenId> mirrorIds = {TEST_VIRTUAL_SCREEN_ID};
-    EXPECT_EQ(server_->SetupVirtualScreenMirror(mirrorIds), MSERR_OK);
-}
-
-HWTEST_F(ScreenCaptureServerDisplayDmTest, SetupVirtualScreenMirror_SpecifiedScreen_EmptyAllDisp_001, TestSize.Level2)
-{
-    auto display = MakeMockDisplay(TEST_SCREEN_ID);
-    ON_CALL(*dmFlow_, GetDefaultDisplaySync(_, _)).WillByDefault(Return(display));
-    ON_CALL(*dmFlow_, GetDisplayById(_)).WillByDefault(Return(display));
-    std::vector<DisplayId> emptyIds;
-    ON_CALL(*dmFlow_, GetAllDisplayIds(_)).WillByDefault(Return(emptyIds));
-    ON_CALL(*smFlow_, MakeMirror(_, _, _)).WillByDefault(Return(DMError::DM_OK));
-
-    server_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_SCREEN;
-    server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
-    server_->displayIds_ = {TEST_SCREEN_ID};
-    server_->captureState_ = AVScreenCaptureState::CREATED;
-    std::vector<ScreenId> mirrorIds = {TEST_VIRTUAL_SCREEN_ID};
-    EXPECT_EQ(server_->SetupVirtualScreenMirror(mirrorIds), MSERR_UNKNOWN);
-}
-
 HWTEST_F(ScreenCaptureServerDisplayDmTest, MakeVirtualScreenExtended_ConvertFail_001, TestSize.Level2)
 {
     auto mainDisplay = MakeMockDisplay(TEST_MAIN_SCREEN_ID, TEST_DISPLAY_WIDTH, TEST_DISPLAY_HEIGHT);
@@ -1276,22 +1230,6 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, SetVirtualScreenAutoRotation_NullScre
     EXPECT_EQ(server_->SetVirtualScreenAutoRotation(), MSERR_INVALID_OPERATION);
 }
 
-HWTEST_F(ScreenCaptureServerDisplayDmTest, SetupVirtualScreenMirror_SpecifiedScreen_FilteredEmpty_001, TestSize.Level2)
-{
-    auto display = MakeMockDisplay(TEST_SCREEN_ID);
-    ON_CALL(*dmFlow_, GetDefaultDisplaySync(_, _)).WillByDefault(Return(display));
-    ON_CALL(*dmFlow_, GetDisplayById(_)).WillByDefault(Return(display));
-    std::vector<DisplayId> allIds = {TEST_SCREEN_ID};
-    ON_CALL(*dmFlow_, GetAllDisplayIds(_)).WillByDefault(Return(allIds));
-    ON_CALL(*smFlow_, MakeMirror(_, _, _)).WillByDefault(Return(DMError::DM_OK));
-    server_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_SCREEN;
-    server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
-    server_->displayIds_ = {999}; // 999 not in allDisplayIds {100} -> filtered out -> displayIds empty
-    server_->captureState_ = AVScreenCaptureState::CREATED;
-    std::vector<ScreenId> mirrorIds = {TEST_VIRTUAL_SCREEN_ID};
-    EXPECT_EQ(server_->SetupVirtualScreenMirror(mirrorIds), MSERR_UNKNOWN);
-}
-
 HWTEST_F(ScreenCaptureServerDisplayDmTest, GetDisplayIdOfWindows_DefaultDisplayNull_001, TestSize.Level2)
 {
     server_->missionInfos_.clear();
@@ -1374,8 +1312,8 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, SkipPrivacyMode_CheckAppVersionUnsupp
     server_->captureState_ = AVScreenCaptureState::STARTED; // CAP_ACTIVE -> reaches SkipPrivacyModeInner
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     server_->appVersion_ = 100000;
-    ON_CALL(*dmFlow_, SetVirtualScreenSecurityExemption(_, _, _)).WillByDefault(
-        Return(DMError::DM_ERROR_DEVICE_NOT_SUPPORT));
+    ON_CALL(*dmFlow_, SetVirtualScreenSecurityExemption(_, _, _))
+        .WillByDefault(Return(DMError::DM_ERROR_DEVICE_NOT_SUPPORT));
     std::vector<uint64_t> windowIDs = {100};
     EXPECT_EQ(server_->SkipPrivacyMode(windowIDs), MSERR_UNKNOWN_UNSUPPORT);
 }
@@ -1385,11 +1323,10 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, SetMaxVideoFrameRate_CheckAppVersionU
     server_->captureState_ = AVScreenCaptureState::STARTED;
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     server_->appVersion_ = 100000;
-    ON_CALL(*smFlow_, SetVirtualScreenMaxRefreshRate(_, _, _)).WillByDefault(
-        Return(DMError::DM_ERROR_DEVICE_NOT_SUPPORT));
+    ON_CALL(*smFlow_, SetVirtualScreenMaxRefreshRate(_, _, _))
+        .WillByDefault(Return(DMError::DM_ERROR_DEVICE_NOT_SUPPORT));
     EXPECT_EQ(server_->SetMaxVideoFrameRate(30), MSERR_UNSUPPORT);
 }
 
 } // namespace Media
 } // namespace OHOS
-

@@ -70,6 +70,13 @@ typedef enum OH_CaptureMode {
      * @since 26.1.0
      */
     OH_CAPTURE_VIRTUAL_EXTENDED_SCREEN = 3,
+    /**
+     * @brief Records only the valid content of a window. When the aspect ratio of the window matches that of the
+     * video output, the valid window content fills the canvas; whereas the enum "OH_CAPTURE_SPECIFIED_WINDOW"
+     * actually outputs the layout of the specified window on the screen.
+     * @since 26.1.0
+     */
+    OH_CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY = 4,
     OH_CAPTURE_INVAILD = -1
 } OH_CaptureMode;
 
@@ -774,11 +781,28 @@ typedef void (*OH_AVScreenCapture_OnPrivacyProtect)(OH_AVScreenCapture* capture,
 /**
  * @brief Key for obtaining the valid content area information in the screen recording image frame.
  * The returned value is an int32_t array. The array length is 4.
- * The array elements are defined as [top,left,width,height].
+ * The array elements are defined as [left,top,width,height].
  * The value can be obtained from {@link OH_AVFormat_GetIntBuffer}.
  * @since 26.0.0
  */
 extern const char *OH_SCREEN_CAPTURE_CONTENT_RECT;
+
+/**
+ * @brief Key for obtaining the position information of the valid content in the original screen.
+ * The returned value is an int32_t array. The array length is 4.
+ * The array elements are defined as [left,top,width,height].
+ * The value can be obtained from {@link OH_AVFormat_GetIntBuffer}.
+ * @since 26.1.0
+ */
+extern const char *OH_SCREEN_CAPTURE_SCREEN_RECT;
+
+/**
+ * @brief Key for obtaining the device orientation when the current frame is captured.
+ * The value type is int32_t. Value range: {0, 90, 180, 270}.
+ * Use {@link OH_AVFormat_GetIntValue} with this key to obtain the value.
+ * @since 26.1.0
+ */
+extern const char *OH_SCREEN_CAPTURE_SCREEN_ORIENTATION;
 
 #ifdef __cplusplus
 }

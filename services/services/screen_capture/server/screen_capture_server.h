@@ -24,6 +24,7 @@
 #include "screen_capture_callback_proxy.h"
 #include "screen_capture_listener_manager.h"
 #include "screen_capture_server_base.h"
+#include "virtual_screen.h"
 #ifdef SCREEN_CAPTURE_SUPPORT_POWER
 #include "thermal_observer.h"
 #endif
@@ -82,49 +83,6 @@ struct AudioCaptureSyncFlags {
     bool micStart = false;
     bool innerStart = false;
     bool innerStop = false;
-};
-
-class VirtualScreen {
-public:
-    explicit VirtualScreen(const Rosen::VirtualScreenOption &option)
-    {
-        screenId_ = Rosen::ScreenManager::GetInstance().CreateVirtualScreen(option, &error_);
-    }
-    explicit VirtualScreen(Rosen::ScreenId id) : screenId_(id) {}
-
-    ~VirtualScreen()
-    {
-        if (screenId_ != Rosen::SCREEN_ID_INVALID) {
-            std::vector<Rosen::ScreenId> screenIds = {screenId_};
-            Rosen::ScreenManager::GetInstance().StopMirror(screenIds);
-            Rosen::ScreenManager::GetInstance().DestroyVirtualScreen(screenId_);
-        }
-    }
-
-    VirtualScreen(const VirtualScreen &) = delete;
-    VirtualScreen &operator=(const VirtualScreen &) = delete;
-    VirtualScreen(VirtualScreen &&) = delete;
-    VirtualScreen &operator=(VirtualScreen &&) = delete;
-
-    Rosen::ScreenId GetScreenId() const
-    {
-        return screenId_;
-    }
-
-    Rosen::DMError GetError() const
-    {
-        return error_;
-    }
-    
-    bool IsValid() const
-    {
-        return screenId_ != Rosen::SCREEN_ID_INVALID;
-    }
-
-private:
-    VirtualScreen() = default;
-    Rosen::ScreenId screenId_ = Rosen::SCREEN_ID_INVALID;
-    Rosen::DMError error_ = Rosen::DMError::DM_OK;
 };
 
 class ScreenCaptureServer : public std::enable_shared_from_this<ScreenCaptureServer>,
@@ -206,6 +164,7 @@ public:
     void OnBatchLifecycleEvent(
         const std::vector<Rosen::ISessionLifecycleListener::LifecycleEventPayload> &payloads) override;
     void OnAppInstanceLifecycleEvent(const Rosen::ISessionLifecycleListener::LifecycleEventPayload &payload) override;
+    void HandleAppLifecycleEvent(uint64_t missionId, Rosen::SessionState sessionState);
 
     void SetSessionId(int32_t sessionId);
     void GetAndSetAppVersion();
@@ -222,10 +181,8 @@ public:
     int32_t ShowCursorInner();
     void SetDisplayId(uint64_t displayId);
     void SetDisplayId(std::vector<uint64_t> &&displayIds);
-    void ChangeMirrorScreen();
     void NotifyWindowVisible(uint64_t missionId);
-    int32_t FinishPrepareSelectWindow();
-    uint8_t UpdateMissionData(uint64_t missionId, Rosen::SessionState state, std::vector<uint64_t> &allIds);
+    uint8_t UpdateMissionData(uint64_t missionId, Rosen::SessionState state);
     void NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent event, ScreenCaptureRect *area);
     void NotifyprivacyProtect();
     bool IsState(uint32_t cap) const;
@@ -283,12 +240,16 @@ private:
     bool StopMicAudio();
     void ReleaseInner();
 
+    std::vector<uint64_t> GetMissionIds();
     Rosen::VirtualScreenOption InitVirtualScreenOption(sptr<OHOS::Surface> consumer);
+    MirrorVariant BuildMirrorVariant();
+    MirrorContext BuildMirrorContext();
+    int32_t ValidateMirrorDisplayIds(MirrorContext &ctx, Scene scene);
+    Scene SceneFromMode();
     std::string GetVirtualScreenName() const;
-    int32_t SetupVirtualScreenMirror(std::vector<Rosen::ScreenId> &mirrorIds);
-    Rosen::DMError CreateMirror(const std::vector<uint64_t> &displayIds, std::vector<Rosen::ScreenId> &mirrorIds);
-    int32_t MakeVirtualScreenMirror();
     int32_t MakeVirtualScreenExtended();
+    int32_t RegisterSceneListeners(uint32_t baseFlags);
+    int32_t FinishSelectWindow(uint64_t displayId);
     int32_t CreateVirtualScreen();
     int32_t SetVirtualScreenAutoRotation();
     int32_t PrepareVirtualScreenMirror();
@@ -304,7 +265,7 @@ private:
     int32_t RequestUserPrivacyAuthority(bool &isSkipPrivacyWindow);
     int32_t StartPrivacyWindow(const std::string &cmdStr);
     int32_t StartAuthWindow();
-    void SetCaptureConfig(CaptureMode captureMode, int32_t missionId = -1); // -1 invalid
+    void SetMissionInfos(int32_t missionId = -1); // -1 invalid
     Rosen::ScreenScaleMode GetScreenScaleMode(const AVScreenCaptureFillMode &fillMode);
     int32_t ReportAVScreenCaptureUserChoiceImpl(const std::string &content);
     int32_t HandlePopupWindowCase(Json::Value &root, const std::string &content);
@@ -405,12 +366,10 @@ private:
     sptr<OHOS::Surface> consumer_ = nullptr;
     bool isSystemUI2_ = false;
     std::unique_ptr<VirtualScreen> virtualScreen_;
-    std::vector<Rosen::ScreenId> sourceDisplayIds_;
     std::vector<Rosen::ScreenId> displayIds_;
     std::vector<MissionInfo> missionInfos_;
     int32_t interestWindowId_ = -1;
 
-    std::atomic<bool> isGetAppMissionId_ = true;
     std::atomic<Rosen::ScreenId> curWindowInDisplayId_{Rosen::SCREEN_ID_INVALID};
     std::atomic<AVScreenCaptureContentChangedEvent>
         curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
@@ -423,7 +382,8 @@ private:
     sptr<UIExtensionAbilityConnection> connection_ = nullptr;
     std::unique_ptr<IScreenCaptureServiceProviders> providers_;
     std::shared_ptr<ScreenCaptureListenerManager> listenerManager_ = nullptr;
-    std::atomic<bool> isRegionCapture_{false};
+    std::atomic<Scene> captureScene_{Scene::HOME};
+    std::atomic<bool> appMissionArrived_{false};
     uint64_t regionDisplayId_ = 0;
     OHOS::Rect regionArea_ = {0, 0, 0, 0};
 

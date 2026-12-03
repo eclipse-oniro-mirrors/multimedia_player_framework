@@ -34,6 +34,8 @@
 #include <v1_0/buffer_handle_meta_key_type.h>
 
 const char *OH_SCREEN_CAPTURE_CONTENT_RECT = "screen_capture_content_rect";
+const char *OH_SCREEN_CAPTURE_SCREEN_RECT = "screen_capture_screen_rect";
+const char *OH_SCREEN_CAPTURE_SCREEN_ORIENTATION = "screen_capture_screen_orientation";
 
 namespace OHOS {
 namespace Media {
@@ -62,6 +64,46 @@ OHOS::Rect GetCropRegionFromMetadata(const OHOS::sptr<OHOS::SurfaceBuffer> &surf
         MEDIA_LOGD("GetCropRegionFromMetadata get crop region metadata failed, ret:%{public}d", metaRet);
     }
     return rsRect;
+}
+
+void SetVideoBufferMetadata(const OHOS::sptr<OHOS::SurfaceBuffer> &surfaceBuffer,
+    const OHOS::sptr<OH_AVBuffer> &ohAvBuffer)
+{
+    auto setRectKey = [&ohAvBuffer](OH_AVFormat *format, const char *key, const OHOS::Rect &rect) {
+        int32_t rectData[4] = {rect.x, rect.y, rect.w, rect.h};
+        bool formatRes = OH_AVFormat_SetIntBuffer(format, key, rectData, sizeof(rectData) / sizeof(rectData[0]));
+        OH_AVErrCode paramRes = OH_AVBuffer_SetParameter(
+            reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()), format);
+        TRUE_LOG(!formatRes || paramRes != AV_ERR_OK, MEDIA_LOGE,
+            "OH_AVFormat_SetIntBuffer %{public}s or OH_AVBuffer_SetParameter failed.", key);
+    };
+    OH_AVFormat *format = OH_AVFormat_Create();
+    if (format == nullptr) {
+        return;
+    }
+    OHOS::Rect rsRect = GetCropRegionFromMetadata(surfaceBuffer);
+    if (rsRect.x >= 0 && rsRect.y >= 0 && rsRect.w >= 0 && rsRect.h >= 0) {
+        setRectKey(format, OH_SCREEN_CAPTURE_CONTENT_RECT, rsRect);
+        OH_AVFormat_Destroy(format);
+        return;
+    }
+    OHOS::Rect currentFrameRect{0, 0, 0, 0};
+    OHOS::Rect originalRect{0, 0, 0, 0};
+    float angle = 0.0f;
+    surfaceBuffer->GetSurfaceBufferScreenInfo(currentFrameRect, originalRect, angle);
+    if (currentFrameRect.w > 0 && currentFrameRect.h > 0) {
+        setRectKey(format, OH_SCREEN_CAPTURE_CONTENT_RECT, currentFrameRect);
+    }
+    if (originalRect.w > 0 && originalRect.h > 0) {
+        setRectKey(format, OH_SCREEN_CAPTURE_SCREEN_RECT, originalRect);
+    }
+    int32_t orientation = static_cast<int32_t>(angle);
+    bool formatRes = OH_AVFormat_SetIntValue(format, OH_SCREEN_CAPTURE_SCREEN_ORIENTATION, orientation);
+    OH_AVErrCode paramRes = OH_AVBuffer_SetParameter(reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()),
+        format);
+    TRUE_LOG(!formatRes || paramRes != AV_ERR_OK, MEDIA_LOGE,
+        "OH_AVFormat_SetIntValue SCREEN_ORIENTATION or OH_AVBuffer_SetParameter failed.");
+    OH_AVFormat_Destroy(format);
 }
 } // namespace
 
@@ -167,20 +209,7 @@ OH_AVSCREEN_CAPTURE_ErrCode NativeScreenCaptureDataCallback::AcquireVideoBuffer(
     CHECK_AND_RETURN_RET_LOG(ohAvBuffer != nullptr, AV_SCREEN_CAPTURE_ERR_NO_MEMORY,
         "AcquireVideoBuffer failed ohAvBuffer no memory!");
 
-    OH_AVFormat *format = OH_AVFormat_Create();
-    if (format != nullptr) {
-        OHOS::Rect rsRect = GetCropRegionFromMetadata(surfaceBuffer);
-        if (rsRect.x >= 0 && rsRect.y >= 0 && rsRect.w >= 0 && rsRect.h >= 0) {
-            int32_t rectData[4] = {rsRect.x, rsRect.y, rsRect.w, rsRect.h};
-            bool formatRes = OH_AVFormat_SetIntBuffer(format, OH_SCREEN_CAPTURE_CONTENT_RECT, rectData,
-                sizeof(rectData));
-            OH_AVErrCode paramRes = OH_AVBuffer_SetParameter(reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()),
-                format);
-            TRUE_LOG(!formatRes || paramRes != AV_ERR_OK, MEDIA_LOGE,
-                "OH_AVFormat_SetIntBuffer or OH_AVBuffer_SetParameter failed.");
-        }
-        OH_AVFormat_Destroy(format);
-    }
+    SetVideoBufferMetadata(surfaceBuffer, ohAvBuffer);
 
     return AV_SCREEN_CAPTURE_ERR_OK;
 }

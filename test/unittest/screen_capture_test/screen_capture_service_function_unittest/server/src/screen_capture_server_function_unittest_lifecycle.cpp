@@ -26,21 +26,21 @@ namespace Media {
 
 HWTEST_F(ScreenCaptureServerFunctionTest, IsCaptureScreen_001, TestSize.Level2)
 {
-    screenCaptureServer_->sourceDisplayIds_.clear();
-    screenCaptureServer_->sourceDisplayIds_.push_back(100);
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({100});
     ASSERT_EQ(screenCaptureServer_->IsCaptureScreen(100), true);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, IsCaptureScreen_002, TestSize.Level2)
 {
-    screenCaptureServer_->sourceDisplayIds_.clear();
-    screenCaptureServer_->sourceDisplayIds_.push_back(100);
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({100});
     ASSERT_EQ(screenCaptureServer_->IsCaptureScreen(999), false);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_001, TestSize.Level2)
 {
-    screenCaptureServer_->sourceDisplayIds_.clear();
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
     screenCaptureServer_->curWindowInDisplayId_ = 999;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
     screenCaptureServer_->OnCaptureContentChanged(true);
@@ -50,7 +50,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_001, TestSize.
 
 HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_002, TestSize.Level2)
 {
-    screenCaptureServer_->sourceDisplayIds_.clear();
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
     screenCaptureServer_->curWindowInDisplayId_ = 999;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
     screenCaptureServer_->OnCaptureContentChanged(false);
@@ -59,7 +59,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_002, TestSize.
 
 HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_003, TestSize.Level2)
 {
-    screenCaptureServer_->sourceDisplayIds_.clear();
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
     screenCaptureServer_->curWindowInDisplayId_ = 999;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE;
     screenCaptureServer_->OnCaptureContentChanged(false);
@@ -68,8 +68,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_003, TestSize.
 
 HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_004, TestSize.Level2)
 {
-    screenCaptureServer_->sourceDisplayIds_.clear();
-    screenCaptureServer_->sourceDisplayIds_.push_back(100);
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({100});
     screenCaptureServer_->curWindowInDisplayId_ = 100;
     screenCaptureServer_->curWindowLifecycle_ = ISessionLifecycleListener::SessionLifecycleEvent::BACKGROUND;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
@@ -80,8 +80,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_004, TestSize.
 
 HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_005, TestSize.Level2)
 {
-    screenCaptureServer_->sourceDisplayIds_.clear();
-    screenCaptureServer_->sourceDisplayIds_.push_back(100);
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({100});
     screenCaptureServer_->curWindowInDisplayId_ = 100;
     screenCaptureServer_->curWindowLifecycle_ = ISessionLifecycleListener::SessionLifecycleEvent::FOREGROUND;
     screenCaptureServer_->interestWindowId_ = -1;
@@ -178,11 +178,11 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureStream_InvalidState_
 
 HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCaptureSuccessAction_WithDisplayId_B2, TestSize.Level2)
 {
-    screenCaptureServer_->sourceDisplayIds_.clear();
-    screenCaptureServer_->sourceDisplayIds_.push_back(100);
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({100});
     screenCaptureServer_->PostStartScreenCaptureSuccessAction();
     EXPECT_EQ(screenCaptureServer_->captureState_, AVScreenCaptureState::STARTED);
-    screenCaptureServer_->sourceDisplayIds_.clear();
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
 }
 
 // ===================== StartScreenCapture / WithSurface (L2388-2420) =====================

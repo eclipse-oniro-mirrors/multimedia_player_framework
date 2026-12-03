@@ -74,7 +74,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ReportAVScreenCaptureUserChoice_003, T
     screenCaptureServer_->checkBoxSelected_ = false;
     screenCaptureServer_->isInnerAudioBoxSelected_ = true;
     std::string choice = "{\"choice\": \"true\", \"checkBoxSelected\": true, "
-        "\"isInnerAudioBoxSelected\": false, \"displayId\": -1, \"missionId\": -1}";
+                         "\"isInnerAudioBoxSelected\": false, \"displayId\": -1, \"missionId\": -1}";
     ASSERT_EQ(screenCaptureServer_->ReportAVScreenCaptureUserChoice(choice), MSERR_OK);
     // 验证被测函数对隐私保护开关和内录音频开关的副作用
     EXPECT_TRUE(screenCaptureServer_->checkBoxSelected_);
@@ -765,7 +765,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_002, TestSize.Leve
     reader.parse(rawString, root);
     screenCaptureServer_->PrepareSelectWindow(root);
     ASSERT_EQ(screenCaptureServer_->missionInfos_.size(), 1);
-    EXPECT_EQ(screenCaptureServer_->captureConfig_.captureMode, CaptureMode::CAPTURE_SPECIFIED_WINDOW);
+    EXPECT_EQ(screenCaptureServer_->captureScene_.load(), Scene::WINDOW);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_003, TestSize.Level2)
@@ -808,16 +808,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_006, TestSize.Leve
     ASSERT_EQ(screenCaptureServer_->displayIds_[0], 1);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_007, TestSize.Level2)
-{
-    Json::Value root;
-    const std::string rawString = "{\"displayId\" : 1, \"missionId\" : \"hello\"}";
-    Json::Reader reader;
-    reader.parse(rawString, root);
-    screenCaptureServer_->PrepareSelectWindow(root);
-    ASSERT_EQ(screenCaptureServer_->displayIds_[0], 1);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_008, TestSize.Level2)
 {
     Json::Value root;
@@ -825,7 +815,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_008, TestSize.Leve
     Json::Reader reader;
     reader.parse(rawString, root);
     screenCaptureServer_->PrepareSelectWindow(root);
-    ASSERT_EQ(screenCaptureServer_->captureConfig_.captureMode, CaptureMode::CAPTURE_SPECIFIED_SCREEN);
+    ASSERT_EQ(screenCaptureServer_->displayIds_[0], 1);
+    EXPECT_EQ(screenCaptureServer_->captureScene_.load(), Scene::SCREEN);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, DestroyPopWindow_001, TestSize.Level2)
@@ -961,8 +952,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMissionData_BackgroundForeground
 {
     screenCaptureServer_->missionInfos_.clear();
     screenCaptureServer_->missionInfos_.push_back({10, true});
-    std::vector<uint64_t> allIds;
-    auto flags = screenCaptureServer_->UpdateMissionData(10, SessionState::STATE_BACKGROUND, allIds);
+    auto flags = screenCaptureServer_->UpdateMissionData(10, SessionState::STATE_BACKGROUND);
     EXPECT_EQ(flags & UPDATE_MIRROR, UPDATE_MIRROR);
     EXPECT_FALSE(screenCaptureServer_->missionInfos_[0].isForeground);
 }
@@ -971,8 +961,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMissionData_DisconnectForeground
 {
     screenCaptureServer_->missionInfos_.clear();
     screenCaptureServer_->missionInfos_.push_back({10, true});
-    std::vector<uint64_t> allIds;
-    auto flags = screenCaptureServer_->UpdateMissionData(10, SessionState::STATE_DISCONNECT, allIds);
+    auto flags = screenCaptureServer_->UpdateMissionData(10, SessionState::STATE_DISCONNECT);
     EXPECT_EQ(flags & UPDATE_MIRROR, UPDATE_MIRROR);
     EXPECT_EQ(flags & REMOVE_WHITE_LIST, REMOVE_WHITE_LIST);
 }
@@ -981,8 +970,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMissionData_DisconnectEmptyList_
 {
     screenCaptureServer_->missionInfos_.clear();
     screenCaptureServer_->missionInfos_.push_back({10, false});
-    std::vector<uint64_t> allIds;
-    auto flags = screenCaptureServer_->UpdateMissionData(10, SessionState::STATE_DISCONNECT, allIds);
+    auto flags = screenCaptureServer_->UpdateMissionData(10, SessionState::STATE_DISCONNECT);
     EXPECT_EQ(flags & NOTIFY_UNAVAILABLE, NOTIFY_UNAVAILABLE);
     EXPECT_TRUE(screenCaptureServer_->missionInfos_.empty());
 }
@@ -1127,6 +1115,21 @@ HWTEST_F(ScreenCaptureServerFunctionTest, InitVideoCap_PickerModePopUp_004, Test
 #endif
 }
 
+HWTEST_F(ScreenCaptureServerFunctionTest, InitVideoCap_PickerModePopUp_ContentOnly_001, TestSize.Level2)
+{
+    screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
+    screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY;
+    VideoCaptureInfo videoInfo;
+    videoInfo.videoFrameWidth = 1920;
+    videoInfo.videoFrameHeight = 1080;
+    videoInfo.videoSource = VIDEO_SOURCE_SURFACE_RGBA;
+    videoInfo.taskIDs.push_back(1001);
+    ASSERT_EQ(screenCaptureServer_->InitVideoCap(videoInfo), MSERR_OK);
+#ifdef PC_STANDARD
+    ASSERT_EQ(screenCaptureServer_->IsPickerPopUp(), false);
+#endif
+}
+
 HWTEST_F(ScreenCaptureServerFunctionTest, InitVideoCap_PickerModePopUp_005, TestSize.Level2)
 {
     screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
@@ -1144,7 +1147,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, InitVideoCap_PickerModePopUp_005, Test
 HWTEST_F(ScreenCaptureServerFunctionTest, InitVideoCap_PickerModePopUp_006, TestSize.Level2)
 {
     screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
-    screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_APP;
+    screenCaptureServer_->captureScene_.store(Scene::APP);
     VideoCaptureInfo videoInfo;
     videoInfo.videoFrameWidth = 1920;
     videoInfo.videoFrameHeight = 1080;

@@ -86,7 +86,7 @@ CaptureMode ScreenCaptureAudioCapturerWrapperFuzzer::PickCaptureMode(FuzzedDataP
         CaptureMode::CAPTURE_HOME_SCREEN,
         CaptureMode::CAPTURE_SPECIFIED_SCREEN,
         CaptureMode::CAPTURE_SPECIFIED_WINDOW,
-        CaptureMode::CAPTURE_SPECIFIED_APP,
+        CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY,
     };
     uint32_t idx = fdp.ConsumeIntegralInRange<uint32_t>(0, sizeof(captureModes) / sizeof(captureModes[0]) - 1);
     return captureModes[idx];

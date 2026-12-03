@@ -110,10 +110,7 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     videoCapInfo_.videoFrameHeight = VIDEO_FRAME_HEIGHT;
     videoCapInfo_.videoFrameWidth = VIDEO_FRAME_WIDTH;
     videoCapInfo_.videoSource = VIDEO_SOURCE_SURFACE_RGBA;
-    rect_.x = 0;
-    rect_.y = 0;
-    rect_.w = 5;
-    rect_.h = 5;
+    rect_ = {0, 0, 5, 5};
     return 0;
 }
 } // namespace Media
