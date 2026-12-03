@@ -609,16 +609,26 @@ int32_t TransCoderServer::DumpInfo(int32_t fd)
     std::string dumpString;
     dumpString += "In TransCoderServer::DumpInfo\n";
     dumpString += "TransCoderServer current state is: " + std::to_string(static_cast<int32_t>(status_.load())) + "\n";
-    if (lastErrMsg_.size() != 0) {
-        dumpString += "TransCoderServer last error is: " + lastErrMsg_ + "\n";
+    ConfigInfo curConfig;
+    std::string curErrMsg;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        curConfig = config_;
     }
-    dumpString += "TransCoderServer videoCodec is: " + std::to_string(config_.videoCodec) + "\n";
-    dumpString += "TransCoderServer audioCodec is: " + std::to_string(config_.audioCodec) + "\n";
-    dumpString += "TransCoderServer width is: " + std::to_string(config_.width) + "\n";
-    dumpString += "TransCoderServer height is: " + std::to_string(config_.height) + "\n";
-    dumpString += "TransCoderServer bitRate is: " + std::to_string(config_.videoBitRate) + "\n";
-    dumpString += "TransCoderServer audioBitRate is: " + std::to_string(config_.audioBitRate) + "\n";
-    dumpString += "TransCoderServer format is: " + std::to_string(config_.format) + "\n";
+    {
+        std::lock_guard<std::mutex> cbLock(cbMutex_);
+        curErrMsg = lastErrMsg_;
+    }
+    if (curErrMsg.size() != 0) {
+        dumpString += "TransCoderServer last error is: " + curErrMsg + "\n";
+    }
+    dumpString += "TransCoderServer videoCodec is: " + std::to_string(curConfig.videoCodec) + "\n";
+    dumpString += "TransCoderServer audioCodec is: " + std::to_string(curConfig.audioCodec) + "\n";
+    dumpString += "TransCoderServer width is: " + std::to_string(curConfig.width) + "\n";
+    dumpString += "TransCoderServer height is: " + std::to_string(curConfig.height) + "\n";
+    dumpString += "TransCoderServer bitRate is: " + std::to_string(curConfig.videoBitRate) + "\n";
+    dumpString += "TransCoderServer audioBitRate is: " + std::to_string(curConfig.audioBitRate) + "\n";
+    dumpString += "TransCoderServer format is: " + std::to_string(curConfig.format) + "\n";
     write(fd, dumpString.c_str(), dumpString.size());
 
     return MSERR_OK;
