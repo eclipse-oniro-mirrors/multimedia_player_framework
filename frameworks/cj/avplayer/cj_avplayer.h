@@ -16,6 +16,9 @@
 #ifndef CJ_AVPLAYER_H
 #define CJ_AVPLAYER_H
 
+#include <atomic>
+#include <condition_variable>
+
 #include "audio_effect.h"
 #include "cj_avplayer_callback.h"
 #include "cj_avplayer_utils.h"
@@ -95,6 +98,9 @@ public:
     int32_t OnSpeedDone(int64_t callbackId);
     int32_t OffSpeedDone(int64_t callbackId);
     int32_t OffSpeedDoneAll();
+    int32_t OnPlaybackRateDone(int64_t callbackId);
+    int32_t OffPlaybackRateDone(int64_t callbackId);
+    int32_t OffPlaybackRateDoneAll();
     int32_t OnBitRateDone(int64_t callbackId);
     int32_t OffBitRateDone(int64_t callbackId);
     int32_t OffBitRateDoneAll();
@@ -174,6 +180,8 @@ public:
     void SetSurface(const std::string &surfaceStr);
 
 private:
+    bool WaitTargetState(std::unique_lock<std::recursive_mutex> &lock, PlayerStates target,
+        bool interruptible, bool breakOnError);
     uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<Player> player_ = nullptr;
     std::shared_ptr<CJAVPlayerCallback> playerCb_ = nullptr;
@@ -192,7 +200,10 @@ private:
     std::mutex mutex_;
     std::recursive_mutex taskMutex_;
     PlayerStates state_ = PLAYER_IDLE;
-    std::condition_variable stateChangeCond_;
+    // taskMutex_ is a recursive_mutex (GetCurrentState/NotifyState re-enter it while a task holds
+    // the lock), so use condition_variable_any which accepts unique_lock<recursive_mutex>.
+    std::condition_variable_any stateChangeCond_;
+    std::atomic<bool> stopWait_ = false;
     int32_t width_ = 0;
     int32_t height_ = 0;
     int32_t position_ = -1;

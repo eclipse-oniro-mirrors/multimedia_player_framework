@@ -46,16 +46,19 @@ void CJAVTranscoderCallback::SaveCallbackReference(CJAVTranscoderEvent event, in
         onprogressfunc = [lambda = CJLambda::Create(func)](int32_t progress) {
             lambda(progress);
         };
+        onprogressfuncId = callbackId;
     } else if (event == CJAVTranscoderEvent::EVENT_COMPLETE) {
         auto func = reinterpret_cast<void (*)(void)>(callbackId);
         oncompletefunc = [lambda = CJLambda::Create(func)]() {
             lambda();
         };
+        oncompletefuncId = callbackId;
     } else if (event == CJAVTranscoderEvent::EVENT_ERROR) {
         auto func = reinterpret_cast<void (*)(int32_t, const char*)>(callbackId);
         onerrorfunc = [lambda = CJLambda::Create(func)](int32_t errCode, const char* msg) {
             lambda(errCode, msg);
         };
+        onerrorfuncId = callbackId;
     }
 
     if (EVENT2CSTR.find(event) != EVENT2CSTR.end()) {
@@ -70,10 +73,13 @@ void CJAVTranscoderCallback::CancelCallbackReference(CJAVTranscoderEvent event)
     std::lock_guard<std::mutex> lock(mutex_);
     if (event == CJAVTranscoderEvent::EVENT_PROGRESS_UPDATE) {
         onprogressfunc = nullptr;
+        onprogressfuncId = CJ_INVALID_CALLBACK_ID;
     } else if (event == CJAVTranscoderEvent::EVENT_COMPLETE) {
         oncompletefunc = nullptr;
+        oncompletefuncId = CJ_INVALID_CALLBACK_ID;
     } else if (event == CJAVTranscoderEvent::EVENT_ERROR) {
         onerrorfunc = nullptr;
+        onerrorfuncId = CJ_INVALID_CALLBACK_ID;
     }
 
     if (EVENT2CSTR.find(event) != EVENT2CSTR.end()) {
@@ -83,23 +89,57 @@ void CJAVTranscoderCallback::CancelCallbackReference(CJAVTranscoderEvent event)
     }
 }
 
+void CJAVTranscoderCallback::CancelCallbackReference(CJAVTranscoderEvent event, int64_t callbackId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (event == CJAVTranscoderEvent::EVENT_PROGRESS_UPDATE) {
+        if (onprogressfuncId == callbackId) {
+            onprogressfunc = nullptr;
+            onprogressfuncId = CJ_INVALID_CALLBACK_ID;
+        }
+    } else if (event == CJAVTranscoderEvent::EVENT_COMPLETE) {
+        if (oncompletefuncId == callbackId) {
+            oncompletefunc = nullptr;
+            oncompletefuncId = CJ_INVALID_CALLBACK_ID;
+        }
+    } else if (event == CJAVTranscoderEvent::EVENT_ERROR) {
+        if (onerrorfuncId == callbackId) {
+            onerrorfunc = nullptr;
+            onerrorfuncId = CJ_INVALID_CALLBACK_ID;
+        }
+    }
+
+    if (EVENT2CSTR.find(event) != EVENT2CSTR.end()) {
+        MEDIA_LOGI("Cancel callback type: %{public}s with callbackId", EVENT2CSTR.at(event));
+    }
+}
+
 void CJAVTranscoderCallback::ClearCallbackReference()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     onprogressfunc = nullptr;
     oncompletefunc = nullptr;
     onerrorfunc = nullptr;
+    onprogressfuncId = CJ_INVALID_CALLBACK_ID;
+    oncompletefuncId = CJ_INVALID_CALLBACK_ID;
+    onerrorfuncId = CJ_INVALID_CALLBACK_ID;
     MEDIA_LOGI("ClearCallback!");
 }
 
 void CJAVTranscoderCallback::SendErrorCallback(int32_t errCode, const std::string &msg)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (onerrorfunc == nullptr) {
-        MEDIA_LOGW("can not find error callback!");
-        return;
+    std::function<void(int32_t, const char*)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (onerrorfunc == nullptr) {
+            MEDIA_LOGW("can not find error callback!");
+            return;
+        }
+        callback = onerrorfunc;
     }
-    onerrorfunc(errCode, msg.c_str());
+    // Invoke outside the lock: the callback runs user code synchronously, which may
+    // re-enter off()/release() acquiring mutex_.
+    callback(errCode, msg.c_str());
 }
 
 void CJAVTranscoderCallback::SendStateCallback(CjAVTransCoderState state, const StateChangeReason &reason)
@@ -110,22 +150,30 @@ void CJAVTranscoderCallback::SendStateCallback(CjAVTransCoderState state, const 
 
 void CJAVTranscoderCallback::SendCompleteCallback()
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (oncompletefunc == nullptr) {
-        MEDIA_LOGW("can not find complete callback!");
-        return;
+    std::function<void()> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (oncompletefunc == nullptr) {
+            MEDIA_LOGW("can not find complete callback!");
+            return;
+        }
+        callback = oncompletefunc;
     }
-    oncompletefunc();
+    callback();
 }
 
 void CJAVTranscoderCallback::SendProgressUpdateCallback(int32_t progress)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (onprogressfunc == nullptr) {
-        MEDIA_LOGW("can not find progress callback!");
-        return;
+    std::function<void(int32_t)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (onprogressfunc == nullptr) {
+            MEDIA_LOGW("can not find progress callback!");
+            return;
+        }
+        callback = onprogressfunc;
     }
-    onprogressfunc(progress);
+    callback(progress);
 }
 
 CjAVTransCoderState CJAVTranscoderCallback::GetState()

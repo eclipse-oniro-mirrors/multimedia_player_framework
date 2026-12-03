@@ -100,10 +100,13 @@ public:
 
     int32_t OnProgressUpdate(int64_t callbackId);
     int32_t OffProgressUpdate();
+    int32_t OffProgressUpdate(int64_t callbackId); // precise unregister
     int32_t OnComplete(int64_t callbackId);
     int32_t OffComplete();
+    int32_t OffComplete(int64_t callbackId); // precise unregister
     int32_t OnError(int64_t callbackId);
     int32_t OffError();
+    int32_t OffError(int64_t callbackId); // precise unregister
 
     std::shared_ptr<TransCoder> transCoder_ = nullptr;
     std::shared_ptr<TransCoderCallback> transCoderCb_ = nullptr;

@@ -41,6 +41,8 @@ const int32_t EVENT_AUDIO_CAPTURE_CHANGE = 3;
 const int32_t EVENT_PHOTO_ASSET_AVAILABLE = 4;
 }
 
+constexpr int64_t INVALID_CALLBACK_ID = -1;
+
 class CJAVRecorderCallback : public RecorderCallback {
 public:
     CJAVRecorderCallback() = default;
@@ -48,6 +50,7 @@ public:
 
     void Register(const int32_t type, int64_t id);
     void UnRegister(const int32_t type);
+    void UnRegister(const int32_t type, int64_t callbackId); // precise: only clears when the stored id matches
     std::string GetState();
     void ExecuteStateCallback(CStateChangeHandler &handler);
 
@@ -62,6 +65,11 @@ private:
     std::function<void(CAudioCapturerChangeInfo)> onAudioCapturerChange = nullptr;
     std::function<void(CStateChangeHandler)> onStateChange = nullptr;
     std::function<void(int64_t)> onPhotoAssetAvailable = nullptr;
+
+    int64_t onErrorId = INVALID_CALLBACK_ID;
+    int64_t onAudioCapturerChangeId = INVALID_CALLBACK_ID;
+    int64_t onStateChangeId = INVALID_CALLBACK_ID;
+    int64_t onPhotoAssetAvailableId = INVALID_CALLBACK_ID;
 
     void InitError(int64_t id);
     void InitStateChange(int64_t id);

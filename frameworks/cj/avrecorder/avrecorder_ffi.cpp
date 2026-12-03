@@ -43,6 +43,16 @@ int32_t FfiOHOSMediaAVRecorderPrepare(int64_t id, CAVRecorderConfig config)
     return cjAVRecorder->Prepare(config);
 }
 
+int32_t FfiOHOSMediaAVRecorderPrepareV2(int64_t id, CAVRecorderConfigV2 config)
+{
+    auto cjAVRecorder = FFIData::GetData<CjAVRecorder>(id);
+    if (!cjAVRecorder) {
+        MEDIA_LOGE("FFI PrepareV2 - cjAVRecorder is nullptr!");
+        return ERROR_CODE_INVALID_PARAM;
+    }
+    return cjAVRecorder->PrepareV2(config);
+}
+
 char* FfiOHOSMediaAVRecorderGetInputSurface(int64_t id, int32_t *errCode)
 {
     auto cjAVRecorder = FFIData::GetData<CjAVRecorder>(id);
@@ -130,6 +140,20 @@ CAVRecorderConfig FfiOHOSMediaAVRecorderGetAVRecorderConfig(int64_t id, int32_t 
     return cjAVRecorder->GetAVRecorderConfig(errCode);
 }
 
+CAVRecorderConfigV2 FfiOHOSMediaAVRecorderGetAVRecorderConfigV2(int64_t id, int32_t *errCode)
+{
+    auto cjAVRecorder = FFIData::GetData<CjAVRecorder>(id);
+    if (!cjAVRecorder) {
+        MEDIA_LOGE("FFI GetAVRecorderConfigV2 - cjAVRecorder is nullptr!");
+        if (errCode) {
+            *errCode = ERROR_CODE_INVALID_PARAM;
+        }
+        CAVRecorderConfigV2 retConfig = {};
+        return retConfig;
+    }
+    return cjAVRecorder->GetAVRecorderConfigV2(errCode);
+}
+
 int32_t FfiOHOSMediaAVRecorderGetAudioCapturerMaxAmplitude(int64_t id, int32_t *errCode)
 {
     auto cjAVRecorder = FFIData::GetData<CjAVRecorder>(id);
@@ -197,6 +221,28 @@ int32_t FfiOHOSMediaAVRecorderOff(int64_t id, int32_t type)
         return -1;
     }
     Cb_->UnRegister(type);
+    return 0;
+}
+
+int32_t FfiOHOSMediaAVRecorderOffWithCallbackId(int64_t id, int32_t type, int64_t callbackId)
+{
+    auto cjAVRecorder = FFIData::GetData<CjAVRecorder>(id);
+    if (!cjAVRecorder) {
+        MEDIA_LOGE("FfiOHOSMediaAVRecorderOffWithCallbackId - cjAVRecorder is nullptr!");
+        return -1;
+    }
+
+    if (!cjAVRecorder->recorderCb_) {
+        MEDIA_LOGE("FfiOHOSMediaAVRecorderOffWithCallbackId - recorderCb_ is nullptr!");
+        return -1;
+    }
+
+    auto Cb_ = std::static_pointer_cast<CJAVRecorderCallback>(cjAVRecorder->recorderCb_);
+    if (!Cb_) {
+        MEDIA_LOGE("FfiOHOSMediaAVRecorderOffWithCallbackId - Cb_ is nullptr!");
+        return -1;
+    }
+    Cb_->UnRegister(type, callbackId);
     return 0;
 }
 

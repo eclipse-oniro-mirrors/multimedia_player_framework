@@ -26,6 +26,8 @@
 
 namespace OHOS {
 namespace Media {
+constexpr int64_t CJ_INVALID_CALLBACK_ID = -1;
+
 class CJAVTranscoderCallback : public TransCoderCallback {
 public:
     explicit CJAVTranscoderCallback();
@@ -33,6 +35,7 @@ public:
 
     void SaveCallbackReference(CJAVTranscoderEvent event, int64_t callbackId);
     void CancelCallbackReference(CJAVTranscoderEvent event);
+    void CancelCallbackReference(CJAVTranscoderEvent event, int64_t callbackId); // precise unregister
     void ClearCallbackReference();
     void SendErrorCallback(int32_t errCode, const std::string &msg);
     void SendStateCallback(CjAVTransCoderState state, const StateChangeReason &reason);
@@ -51,6 +54,9 @@ private:
     std::function<void(int32_t)> onprogressfunc;
     std::function<void(int32_t, const char*)> onerrorfunc;
     std::function<void(void)> oncompletefunc;
+    int64_t onprogressfuncId = CJ_INVALID_CALLBACK_ID;
+    int64_t onerrorfuncId = CJ_INVALID_CALLBACK_ID;
+    int64_t oncompletefuncId = CJ_INVALID_CALLBACK_ID;
 };
 }
 }

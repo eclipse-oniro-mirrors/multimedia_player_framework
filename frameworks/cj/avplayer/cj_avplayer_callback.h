@@ -16,6 +16,7 @@
 #ifndef CJ_AVPLAYER_CALLBACK_H
 #define CJ_AVPLAYER_CALLBACK_H
 
+#include <atomic>
 #include <map>
 #include <mutex>
 #include "cj_avplayer_utils.h"
@@ -65,12 +66,13 @@ public:
 
     std::atomic<bool> isSetVolume_ = false;
 
-    void OnStartRenderFrameCb() const;
+    void OnStartRenderFrameCb();
     void OnStateChangeCb(const int32_t extra, const Format &infoBody);
     void OnVolumeChangeCb(const int32_t extra, const Format &infoBody);
     void OnSeekDoneCb(const int32_t extra, const Format &infoBody);
     void OnSpeedDoneCb(const int32_t extra, const Format &infoBody);
     void OnBitRateDoneCb(const int32_t extra, const Format &infoBody);
+    void OnPlaybackRateDoneCb(const int32_t extra, const Format &infoBody);
     void OnPositionUpdateCb(const int32_t extra, const Format &infoBody);
     void OnDurationUpdateCb(const int32_t extra, const Format &infoBody);
     void OnBufferingUpdateCb(const int32_t extra, const Format &infoBody);
@@ -98,6 +100,8 @@ public:
     std::function<void(int32_t currentPositon)> seekDoneCallback = nullptr;
     int64_t speedDoneCallbackId = -1;
     std::function<void(int32_t speedMode)> speedDoneCallback = nullptr;
+    int64_t playbackRateDoneCallbackId = -1;
+    std::function<void(double speedRate)> playbackRateDoneCallback = nullptr;
     int64_t bitRateDoneCallbackId = -1;
     std::function<void(int32_t bitRate)> bitRateDoneCallback = nullptr;
     int64_t mediaKeySystemInfoUpdateCallbackId = -1;
@@ -135,7 +139,9 @@ public:
 private:
     uint64_t uniqueId_ = AllocateUniqueId();
     std::mutex mutex_;
-    CJAVPlayerNotify *listener_ = nullptr;
+    // Read by handlers outside mutex_ and cleared by Release() under mutex_; atomic keeps
+    // those unlocked loads well-defined.
+    std::atomic<CJAVPlayerNotify *> listener_ = nullptr;
     std::atomic<bool> isloaded_ = false;
     PlayerStates state_ = PLAYER_IDLE;
     std::map<uint32_t, OnInfoFunc> onInfoFuncs_;

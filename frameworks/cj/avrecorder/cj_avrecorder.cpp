@@ -157,6 +157,43 @@ int32_t CjAVRecorder::Prepare(CAVRecorderConfig config)
     return MSERR_OK;
 }
 
+int32_t CjAVRecorder::PrepareV2(CAVRecorderConfigV2 config)
+{
+    // Same as Prepare, but takes the V2 config which carries the rotation field.
+    MEDIA_LOGD("CjAVRecorder::PrepareV2");
+    const std::string &opt = CjAVRecordergOpt::PREPARE;
+    RetInfo retInfo = RetInfo(MSERR_OK, "");
+    if (!recorder_) {
+        MEDIA_LOGE("Not initialized before prepare");
+        retInfo = GetRetInfo(MSERR_INVALID_OPERATION, "Prepare", "", "recorder_ is nullptr");
+        return retInfo.first;
+    }
+    if (CheckStateMachine(opt)) {
+        retInfo = GetRetInfo(MSERR_INVALID_OPERATION, "Prepare", "");
+        return retInfo.first;
+    }
+    int32_t ret = GetConfigV2(config);
+    if (ret != MSERR_OK) {
+        retInfo = GetRetInfo(ret, "Prepare", "");
+        return retInfo.first;
+    }
+
+    retInfo = SetAVConfigParams();
+    CHECK_AND_RETURN_RET(retInfo.first == MSERR_OK, (recorder_->Reset(), retInfo.first));
+
+    ret = recorder_->Prepare();
+    if (ret != MSERR_OK) {
+        recorder_->Reset();
+        retInfo = GetRetInfo(ret, "Prepare", "");
+        return retInfo.first;
+    }
+    RemoveSurface();
+    StateCallback(CjAVRecorderState::STATE_PREPARED);
+    getVideoInputSurface_ = false;
+    withVideo_ = config_->withVideo;
+    return MSERR_OK;
+}
+
 int32_t CjAVRecorder::CheckStateMachine(const std::string &opt)
 {
     auto napiCb = std::static_pointer_cast<CJAVRecorderCallback>(recorderCb_);
@@ -191,6 +228,44 @@ int32_t CjAVRecorder::GetConfig(CAVRecorderConfig config)
         return ret;
     }
     config_->maxDuration = config.maxDuration == -1 ? INT32_MAX : config.maxDuration;
+    ret = GetAVMetaData(config.metadata);
+    if (ret != MSERR_OK) {
+        return ret;
+    }
+    return MSERR_OK;
+}
+
+int32_t CjAVRecorder::GetConfigV2(CAVRecorderConfigV2 config)
+{
+    // Same as GetConfig, but applies the rotation field before GetAVMetaData so that
+    // AVMetadata.videoOrientation takes precedence when both are set (aligned with ArkTS).
+    CAVRecorderConfig legacy {};
+    legacy.profile = config.profile;
+    legacy.url = config.url;
+    legacy.audioSourceType = config.audioSourceType;
+    legacy.videoSourceType = config.videoSourceType;
+    legacy.fileGenerationMode = config.fileGenerationMode;
+    legacy.metadata = config.metadata;
+
+    int32_t ret = GetSourceType(legacy);
+    if (ret != MSERR_OK) {
+        return ret;
+    }
+    ret = GetProfile(config.profile);
+    if (ret != MSERR_OK) {
+        return ret;
+    }
+    ret = GetModeAndUrl(legacy);
+    if (ret != MSERR_OK) {
+        return ret;
+    }
+    config_->maxDuration = config.maxDuration == -1 ? INT32_MAX : config.maxDuration;
+    if (config.rotation != INVALID_RECORDER_VALUE) {
+        CHECK_AND_RETURN_RET(config.rotation == VIDEO_ROTATION_0 || config.rotation == VIDEO_ROTATION_90 ||
+            config.rotation == VIDEO_ROTATION_180 || config.rotation == VIDEO_ROTATION_270, MSERR_INVALID_VAL);
+        config_->rotation = config.rotation;
+        MEDIA_LOGI("rotation: %{public}d", config_->rotation);
+    }
     ret = GetAVMetaData(config.metadata);
     if (ret != MSERR_OK) {
         return ret;
@@ -631,6 +706,32 @@ CAVRecorderConfig CjAVRecorder::GetAVRecorderConfig(int32_t *errCode)
     return retConfig;
 }
 
+CAVRecorderConfigV2 CjAVRecorder::GetAVRecorderConfigV2(int32_t *errCode)
+{
+    // Same as GetAVRecorderConfig, but returns the V2 config which carries the rotation field.
+    const std::string &opt = CjAVRecordergOpt::GET_AV_RECORDER_CONFIG;
+    CAVRecorderConfigV2 retConfig = {};
+    if (!errCode) {
+        MEDIA_LOGE("Nullptr");
+        return retConfig;
+    }
+    RetInfo retInfo = RetInfo(MSERR_OK, "");
+    if (!config_ || !recorder_) {
+        retInfo = GetRetInfo(MSERR_INVALID_OPERATION, "GetAVRecorderConfig", "");
+        *errCode = retInfo.first;
+        return retConfig;
+    }
+
+    if (CheckStateMachine(opt) == MSERR_OK && DoGetAVRecorderConfig(config_) == MSERR_OK) {
+        int32_t ret = ToCAVRecorderConfigV2(retConfig);
+        retInfo = GetRetInfo(ret, "GetAVRecorderConfig", "");
+    } else {
+        retInfo = GetRetInfo(MSERR_INVALID_OPERATION, "GetAVRecorderConfig", "", "CheckStateMachine failed");
+    }
+    *errCode = retInfo.first;
+    return retConfig;
+}
+
 int32_t CjAVRecorder::GetCurrentAudioCapturerInfo(AudioRecorderChangeInfo &changeInfo)
 {
     const std::string &opt = CjAVRecordergOpt::GET_CURRENT_AUDIO_CAPTURER_INFO;
@@ -843,6 +944,26 @@ int32_t CjAVRecorder::ToCAVRecorderConfig(CAVRecorderConfig &retConfig)
         }
         retConfig.profile.fileFormat = MallocCString(fileFormat);
     }
+    return MSERR_OK;
+}
+
+int32_t CjAVRecorder::ToCAVRecorderConfigV2(CAVRecorderConfigV2 &retConfig)
+{
+    // Reuse the legacy conversion, then move the ownership of the allocated strings
+    // into the V2 struct and append the rotation field.
+    CAVRecorderConfig legacy {};
+    int32_t ret = ToCAVRecorderConfig(legacy);
+    if (ret != MSERR_OK) {
+        return ret;
+    }
+    retConfig.profile = legacy.profile;
+    retConfig.url = legacy.url;
+    retConfig.audioSourceType = legacy.audioSourceType;
+    retConfig.videoSourceType = legacy.videoSourceType;
+    retConfig.fileGenerationMode = legacy.fileGenerationMode;
+    retConfig.metadata = legacy.metadata;
+    retConfig.maxDuration = legacy.maxDuration;
+    retConfig.rotation = config_->rotation;
     return MSERR_OK;
 }
 

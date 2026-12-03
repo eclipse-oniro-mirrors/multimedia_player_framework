@@ -23,6 +23,7 @@
 extern "C" {
     FFI_EXPORT int64_t FfiOHOSMediaAVRecorderCreateAVRecorder(int32_t *errCode);
     FFI_EXPORT int32_t FfiOHOSMediaAVRecorderPrepare(int64_t id, CAVRecorderConfig config);
+    FFI_EXPORT int32_t FfiOHOSMediaAVRecorderPrepareV2(int64_t id, CAVRecorderConfigV2 config);
     FFI_EXPORT char* FfiOHOSMediaAVRecorderGetInputSurface(int64_t id, int32_t *errCode);
     FFI_EXPORT int32_t FfiOHOSMediaAVRecorderStart(int64_t id);
     FFI_EXPORT int32_t FfiOHOSMediaAVRecorderPause(int64_t id);
@@ -31,11 +32,13 @@ extern "C" {
     FFI_EXPORT int32_t FfiOHOSMediaAVRecorderReset(int64_t id);
     FFI_EXPORT int32_t FfiOHOSMediaAVRecorderRelease(int64_t id);
     FFI_EXPORT CAVRecorderConfig FfiOHOSMediaAVRecorderGetAVRecorderConfig(int64_t id, int32_t *errCode);
+    FFI_EXPORT CAVRecorderConfigV2 FfiOHOSMediaAVRecorderGetAVRecorderConfigV2(int64_t id, int32_t *errCode);
     FFI_EXPORT int32_t FfiOHOSMediaAVRecorderGetAudioCapturerMaxAmplitude(int64_t id, int32_t *errCode);
     FFI_EXPORT void FfiOHOSMediaAVRecorderUpdateRotation(int64_t id, int32_t rotation, int32_t *errCode);
 
     FFI_EXPORT int32_t FfiOHOSMediaAVRecorderOn(int64_t id, int32_t type, int64_t callback);
     FFI_EXPORT int32_t FfiOHOSMediaAVRecorderOff(int64_t id, int32_t type);
+    FFI_EXPORT int32_t FfiOHOSMediaAVRecorderOffWithCallbackId(int64_t id, int32_t type, int64_t callbackId);
     FFI_EXPORT CAudioCapturerChangeInfo FfiOHOSMediaAVRecorderGetCurrentAudioCapturerInfo(int64_t id, int32_t *errCode);
     FFI_EXPORT CArrEncoderInfo FfiOHOSMediaAVRecorderGetEncoderInfo(int64_t id, int32_t *errCode);
     FFI_EXPORT char* FfiOHOSMediaAVRecorderGetState(int64_t id, int32_t *errCode);

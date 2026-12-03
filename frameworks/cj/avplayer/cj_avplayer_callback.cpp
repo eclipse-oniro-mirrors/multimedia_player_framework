@@ -36,6 +36,8 @@ CJAVPlayerCallback::CJAVPlayerCallback(CJAVPlayerNotify *listener) : listener_(l
          [this](const int32_t extra, const Format &infoBody) { OnVolumeChangeCb(extra, infoBody); }},
         {INFO_TYPE_SEEKDONE, [this](const int32_t extra, const Format &infoBody) { OnSeekDoneCb(extra, infoBody); }},
         {INFO_TYPE_SPEEDDONE, [this](const int32_t extra, const Format &infoBody) { OnSpeedDoneCb(extra, infoBody); }},
+        {INFO_TYPE_RATEDONE,
+         [this](const int32_t extra, const Format &infoBody) { OnPlaybackRateDoneCb(extra, infoBody); }},
         {INFO_TYPE_BITRATEDONE,
          [this](const int32_t extra, const Format &infoBody) { OnBitRateDoneCb(extra, infoBody); }},
         {INFO_TYPE_POSITION_UPDATE,
@@ -71,7 +73,12 @@ void CJAVPlayerCallback::OnAudioDeviceChangeCb(const int32_t extra, const Format
 {
     (void)extra;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
-    if (audioDeviceChangeCallback == nullptr) {
+    std::function<void(AudioStandard::AudioDeviceDescriptor, int32_t)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = audioDeviceChangeCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGD("%{public}" PRIu64 " can not find audio AudioDeviceChange callback!", uniqueId_);
         return;
     }
@@ -87,7 +94,7 @@ void CJAVPlayerCallback::OnAudioDeviceChangeCb(const int32_t extra, const Format
     int32_t reason;
     infoBody.GetIntValue(PlayerKeys::AUDIO_DEVICE_CHANGE_REASON, reason);
 
-    audioDeviceChangeCallback(deviceInfo, reason);
+    callback(deviceInfo, reason);
 }
 
 CJAVPlayerCallback::~CJAVPlayerCallback()
@@ -111,22 +118,34 @@ void CJAVPlayerCallback::OnErrorCb(MediaServiceExtErrCodeAPI9 errorCode, const s
 {
     std::string message = MSExtAVErrorToString(errorCode) + errorMsg;
     MEDIA_LOGE("OnErrorCb:errorCode %{public}d, errorMsg %{public}s", errorCode, message.c_str());
-    if (errorCallback == nullptr) {
+    std::function<void(int32_t, const std::string &)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = errorCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGW("%{public}" PRIu64 " can not find error callback!", uniqueId_);
         return;
     }
-    errorCallback(errorCode, errorMsg);
+    callback(errorCode, errorMsg);
 }
 
 void CJAVPlayerCallback::OnInfo(PlayerOnInfoType type, int32_t extra, const Format &infoBody)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     MEDIA_LOGD("OnInfo is called, PlayerOnInfoType: %{public}d", type);
-    if (onInfoFuncs_.count(type) > 0) {
-        onInfoFuncs_[type](extra, infoBody);
-    } else {
-        MEDIA_LOGD("%{public}" PRIu64 " OnInfo: no member func supporting, %{public}d", uniqueId_, type);
+    OnInfoFunc handler;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto it = onInfoFuncs_.find(type);
+        if (it == onInfoFuncs_.end()) {
+            MEDIA_LOGD("%{public}" PRIu64 " OnInfo: no member func supporting, %{public}d", uniqueId_, type);
+            return;
+        }
+        handler = it->second;
     }
+    // Handlers run user code synchronously via CJLambda, and user code may re-enter
+    // on()/off() which acquires mutex_. Never run a handler under the lock.
+    handler(extra, infoBody);
 }
 
 bool CJAVPlayerCallback::IsValidState(PlayerStates state, std::string &stateStr)
@@ -171,26 +190,34 @@ void CJAVPlayerCallback::OnStateChangeCb(const int32_t extra, const Format &info
     MEDIA_LOGI("%{public}" PRIu64 " Instance OnStateChanged is called, current state: %{public}d",
                uniqueId_, state);
 
+    // NotifyState acquires CJAVPlayer::taskMutex_; it must not run under mutex_ to avoid the
+    // lock-order inversion with the release task (taskMutex_ then mutex_).
     if (listener_ != nullptr) {
-        listener_->NotifyState(state);
+        listener_.load()->NotifyState(state);
     }
 
-    if (state_ != state) {
-        state_ = state;
-        std::string stateStr;
-        if (IsValidState(state, stateStr)) {
-            if (stateChangeCallback == nullptr) {
-                MEDIA_LOGW("can not find state change callback!");
-                return;
-            }
-
-            int32_t reason = StateChangeReason::USER;
-            if (infoBody.ContainKey(PlayerKeys::PLAYER_STATE_CHANGED_REASON)) {
-                (void)infoBody.GetIntValue(PlayerKeys::PLAYER_STATE_CHANGED_REASON, reason);
-            }
-            stateChangeCallback(stateStr, reason);
+    std::function<void(std::string &stateStr, int32_t reason)> callback;
+    std::string stateStr;
+    int32_t reason = StateChangeReason::USER;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (state_ == state) {
+            return;
         }
+        state_ = state;
+        if (!IsValidState(state, stateStr)) {
+            return;
+        }
+        if (infoBody.ContainKey(PlayerKeys::PLAYER_STATE_CHANGED_REASON)) {
+            (void)infoBody.GetIntValue(PlayerKeys::PLAYER_STATE_CHANGED_REASON, reason);
+        }
+        callback = stateChangeCallback;
     }
+    if (callback == nullptr) {
+        MEDIA_LOGW("can not find state change callback!");
+        return;
+    }
+    callback(stateStr, reason);
 }
 
 void CJAVPlayerCallback::OnVolumeChangeCb(const int32_t extra, const Format &infoBody)
@@ -202,11 +229,16 @@ void CJAVPlayerCallback::OnVolumeChangeCb(const int32_t extra, const Format &inf
 
     isSetVolume_ = false;
     MEDIA_LOGD("OnVolumeChangeCb in volume=%{public}f", volumeLevel);
-    if (volumeChangeCallback == nullptr) {
+    std::function<void(float)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = volumeChangeCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGD("can not find vol change callback!");
         return;
     }
-    volumeChangeCallback(volumeLevel);
+    callback(volumeLevel);
 }
 
 void CJAVPlayerCallback::OnSeekDoneCb(const int32_t extra, const Format &infoBody)
@@ -216,11 +248,16 @@ void CJAVPlayerCallback::OnSeekDoneCb(const int32_t extra, const Format &infoBod
     int32_t currentPositon = extra;
     MEDIA_LOGI("%{public}" PRIu64 " OnSeekDone is called, currentPositon: %{public}d", uniqueId_,
                currentPositon);
-    if (seekDoneCallback == nullptr) {
+    std::function<void(int32_t)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = seekDoneCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGW("%{public}" PRIu64 " can not find seekdone callback!", uniqueId_);
         return;
     }
-    seekDoneCallback(currentPositon);
+    callback(currentPositon);
 }
 
 void CJAVPlayerCallback::OnSpeedDoneCb(const int32_t extra, const Format &infoBody)
@@ -229,11 +266,35 @@ void CJAVPlayerCallback::OnSpeedDoneCb(const int32_t extra, const Format &infoBo
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     int32_t speedMode = extra;
     MEDIA_LOGI("OnSpeedDoneCb is called, speedMode: %{public}d", speedMode);
-    if (speedDoneCallback == nullptr) {
-        MEDIA_LOGW("can not find speeddone callback!");
+    std::function<void(int32_t)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = speedDoneCallback;
+    }
+    if (callback == nullptr) {
+        MEDIA_LOGW("%{public}" PRIu64 " can not find speeddone callback!", uniqueId_);
         return;
     }
-    speedDoneCallback(speedMode);
+    callback(speedMode);
+}
+
+void CJAVPlayerCallback::OnPlaybackRateDoneCb(const int32_t extra, const Format &infoBody)
+{
+    (void)extra;
+    CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
+    float speedRate = 0.0f;
+    (void)infoBody.GetFloatValue(PlayerKeys::PLAYER_PLAYBACK_RATE, speedRate);
+    MEDIA_LOGI("OnPlaybackRateDoneCb is called, speedRate: %{public}f", speedRate);
+    std::function<void(double)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = playbackRateDoneCallback;
+    }
+    if (callback == nullptr) {
+        MEDIA_LOGW("%{public}" PRIu64 " can not find playbackRateDone callback!", uniqueId_);
+        return;
+    }
+    callback(static_cast<double>(speedRate));
 }
 
 void CJAVPlayerCallback::OnBitRateDoneCb(const int32_t extra, const Format &infoBody)
@@ -242,11 +303,16 @@ void CJAVPlayerCallback::OnBitRateDoneCb(const int32_t extra, const Format &info
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     int32_t bitRate = extra;
     MEDIA_LOGI("OnBitRateDoneCb is called, bitRate: %{public}d", bitRate);
-    if (bitRateDoneCallback == nullptr) {
-        MEDIA_LOGW("can not find bitrate callback!");
+    std::function<void(int32_t)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = bitRateDoneCallback;
+    }
+    if (callback == nullptr) {
+        MEDIA_LOGW("%{public}" PRIu64 " can not find bitrate callback!", uniqueId_);
         return;
     }
-    bitRateDoneCallback(bitRate);
+    callback(bitRate);
 }
 
 void CJAVPlayerCallback::OnPositionUpdateCb(const int32_t extra, const Format &infoBody)
@@ -257,14 +323,19 @@ void CJAVPlayerCallback::OnPositionUpdateCb(const int32_t extra, const Format &i
     MEDIA_LOGD("OnPositionUpdateCb is called, position: %{public}d", position);
 
     if (listener_ != nullptr) {
-        listener_->NotifyPosition(position);
+        listener_.load()->NotifyPosition(position);
     }
 
-    if (timeUpdateCallback == nullptr) {
+    std::function<void(int32_t)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = timeUpdateCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGD("can not find timeupdate callback!");
         return;
     }
-    timeUpdateCallback(position);
+    callback(position);
 }
 
 void CJAVPlayerCallback::OnDurationUpdateCb(const int32_t extra, const Format &infoBody)
@@ -276,21 +347,31 @@ void CJAVPlayerCallback::OnDurationUpdateCb(const int32_t extra, const Format &i
                duration);
 
     if (listener_ != nullptr) {
-        listener_->NotifyDuration(duration);
+        listener_.load()->NotifyDuration(duration);
     }
 
-    if (durationUpdateCallback == nullptr) {
+    std::function<void(int32_t)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = durationUpdateCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGD("%{public}" PRIu64 " can not find duration update callback!", uniqueId_);
         return;
     }
-    durationUpdateCallback(duration);
+    callback(duration);
 }
 
 void CJAVPlayerCallback::OnBufferingUpdateCb(const int32_t extra, const Format &infoBody)
 {
     (void)extra;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
-    if (bufferingUpdateCallback == nullptr) {
+    std::function<void(int32_t, int32_t)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = bufferingUpdateCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGD("can not find buffering update callback!");
         return;
     }
@@ -312,7 +393,7 @@ void CJAVPlayerCallback::OnBufferingUpdateCb(const int32_t extra, const Format &
     } else {
         return;
     }
-    bufferingUpdateCallback(bufferingType, val);
+    callback(bufferingType, val);
 }
 
 void CJAVPlayerCallback::OnMessageCb(const int32_t extra, const Format &infoBody)
@@ -325,15 +406,20 @@ void CJAVPlayerCallback::OnMessageCb(const int32_t extra, const Format &infoBody
     }
 }
 
-void CJAVPlayerCallback::OnStartRenderFrameCb() const
+void CJAVPlayerCallback::OnStartRenderFrameCb()
 {
     MEDIA_LOGI("OnStartRenderFrameCb is called");
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
-    if (startRenderFrameCallback == nullptr) {
+    std::function<void()> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = startRenderFrameCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGW("can not find start render callback!");
         return;
     }
-    startRenderFrameCallback();
+    callback();
 }
 
 void CJAVPlayerCallback::OnVideoSizeChangedCb(const int32_t extra, const Format &infoBody)
@@ -348,21 +434,31 @@ void CJAVPlayerCallback::OnVideoSizeChangedCb(const int32_t extra, const Format 
                uniqueId_, width, height);
 
     if (listener_ != nullptr) {
-        listener_->NotifyVideoSize(width, height);
+        listener_.load()->NotifyVideoSize(width, height);
     }
 
-    if (videoSizeChangeCallback == nullptr) {
+    std::function<void(int32_t, int32_t)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = videoSizeChangeCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGW("can not find video size changed callback!");
         return;
     }
-    videoSizeChangeCallback(width, height);
+    callback(width, height);
 }
 
 void CJAVPlayerCallback::OnAudioInterruptCb(const int32_t extra, const Format &infoBody)
 {
     (void)extra;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
-    if (audioInterruptCallback == nullptr) {
+    std::function<void(int32_t, int32_t, int32_t)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = audioInterruptCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGW("can not find audio interrupt callback!");
         return;
     }
@@ -374,14 +470,19 @@ void CJAVPlayerCallback::OnAudioInterruptCb(const int32_t extra, const Format &i
     (void)infoBody.GetIntValue(PlayerKeys::AUDIO_INTERRUPT_HINT, hintType);
     MEDIA_LOGI("OnAudioInterruptCb is called, eventType = %{public}d, forceType = %{public}d, hintType = %{public}d",
                eventType, forceType, hintType);
-    audioInterruptCallback(eventType, forceType, hintType);
+    callback(eventType, forceType, hintType);
 }
 
 void CJAVPlayerCallback::OnBitRateCollectedCb(const int32_t extra, const Format &infoBody)
 {
     (void)extra;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
-    if (availableBitratesCallback == nullptr) {
+    std::function<void(std::vector<int32_t>)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = availableBitratesCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGW("can not find bitrate collected callback!");
         return;
     }
@@ -406,14 +507,19 @@ void CJAVPlayerCallback::OnBitRateCollectedCb(const int32_t extra, const Format 
             bitrateVec.push_back(static_cast<int32_t>(bitrate));
         }
     }
-    availableBitratesCallback(bitrateVec);
+    callback(bitrateVec);
 }
 
 void CJAVPlayerCallback::OnMaxAmplitudeCollectedCb(const int32_t extra, const Format &infoBody)
 {
     (void)extra;
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
-    if (amplitudeUpdateCallback == nullptr) {
+    std::function<void(std::vector<float>)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = amplitudeUpdateCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGD("can not find max amplitude collected callback!");
         return;
     }
@@ -439,7 +545,7 @@ void CJAVPlayerCallback::OnMaxAmplitudeCollectedCb(const int32_t extra, const Fo
         }
     }
 
-    amplitudeUpdateCallback(MaxAmplitudeVec);
+    callback(MaxAmplitudeVec);
 }
 
 int32_t CJAVPlayerCallback::SetDrmInfoData(const uint8_t *drmInfoAddr, int32_t infoCount,
@@ -465,7 +571,7 @@ int32_t CJAVPlayerCallback::SetDrmInfoData(const uint8_t *drmInfoAddr, int32_t i
     }
 
     if (listener_ != nullptr) {
-        listener_->NotifyDrmInfoUpdated(drmInfoMap);
+        listener_.load()->NotifyDrmInfoUpdated(drmInfoMap);
     }
     return MSERR_OK;
 }
@@ -511,7 +617,12 @@ void CJAVPlayerCallback::OnDrmInfoUpdatedCb(const int32_t extra, const Format &i
 {
     (void)extra;
     MEDIA_LOGI("CJAVPlayerCallback OnDrmInfoUpdatedCb is called");
-    if (mediaKeySystemInfoUpdateCallback == nullptr) {
+    std::function<void(CArrCMediaKeySystemInfo)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = mediaKeySystemInfoUpdateCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGW("can not find drm info updated callback!");
         return;
     }
@@ -536,7 +647,7 @@ void CJAVPlayerCallback::OnDrmInfoUpdatedCb(const int32_t extra, const Format &i
     int32_t ret = SetDrmInfoData(drmInfoAddr, infoCount, drmInfoMap);
     CHECK_AND_RETURN_LOG(ret == MSERR_OK, "SetDrmInfoData err");
     CArrCMediaKeySystemInfo cArrCMediaKeySystemInfo = Convert2CArrCMediaKeySystemInfo(drmInfoMap);
-    mediaKeySystemInfoUpdateCallback(cArrCMediaKeySystemInfo);
+    callback(cArrCMediaKeySystemInfo);
     if (cArrCMediaKeySystemInfo.head != nullptr) {
         for (int64_t i = 0; i < cArrCMediaKeySystemInfo.size; i++) {
             free(cArrCMediaKeySystemInfo.head[i].uuid);
@@ -557,9 +668,14 @@ void CJAVPlayerCallback::OnSubtitleInfoCb(const int32_t extra, const Format &inf
     infoBody.GetIntValue(std::string(PlayerKeys::SUBTITLE_DURATION), duration);
     MEDIA_LOGI("OnSubtitleInfoCb pts %{public}d, duration = %{public}d", pts, duration);
 
-    CHECK_AND_RETURN_LOG(subtitleUpdateCallback != nullptr, "can not find Subtitle callback!");
+    std::function<void(std::string, int32_t, int32_t)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = subtitleUpdateCallback;
+    }
+    CHECK_AND_RETURN_LOG(callback != nullptr, "can not find Subtitle callback!");
 
-    subtitleUpdateCallback(text, pts, duration);
+    callback(text, pts, duration);
 }
 
 void CJAVPlayerCallback::OnEosCb(const int32_t extra, const Format &infoBody)
@@ -568,11 +684,16 @@ void CJAVPlayerCallback::OnEosCb(const int32_t extra, const Format &infoBody)
     CHECK_AND_RETURN_LOG(isloaded_.load(), "current source is unready");
     int32_t isLooping = extra;
     MEDIA_LOGI("%{public}" PRIu64 " OnEndOfStream is called, isloop: %{public}d", uniqueId_, isLooping);
-    if (endOfStreamCallback == nullptr) {
+    std::function<void()> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = endOfStreamCallback;
+    }
+    if (callback == nullptr) {
         MEDIA_LOGW("%{public}" PRIu64 " can not find EndOfStream callback!", uniqueId_);
         return;
     }
-    endOfStreamCallback();
+    callback();
 }
 
 void CJAVPlayerCallback::OnTrackChangedCb(const int32_t extra, const Format &infoBody)
@@ -584,9 +705,14 @@ void CJAVPlayerCallback::OnTrackChangedCb(const int32_t extra, const Format &inf
     infoBody.GetIntValue(std::string(PlayerKeys::PLAYER_IS_SELECT), isSelect);
     MEDIA_LOGI("OnTrackChangedCb index %{public}d, isSelect = %{public}d", index, isSelect);
 
-    CHECK_AND_RETURN_LOG(trackChangeCallback != nullptr, "can not find trackChange callback!");
+    std::function<void(int32_t, int32_t)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = trackChangeCallback;
+    }
+    CHECK_AND_RETURN_LOG(callback != nullptr, "can not find trackChange callback!");
 
-    trackChangeCallback(index, isSelect);
+    callback(index, isSelect);
 }
 
 void CJAVPlayerCallback::OnTrackInfoUpdate(const int32_t extra, const Format &infoBody)
@@ -597,9 +723,14 @@ void CJAVPlayerCallback::OnTrackInfoUpdate(const int32_t extra, const Format &in
 
     MEDIA_LOGI("OnTrackInfoUpdate callback");
 
-    CHECK_AND_RETURN_LOG(trackInfoUpdateCallback != nullptr, "can not find trackInfoUpdate callback!");
+    std::function<void(CArrCMediaDescription)> callback;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        callback = trackInfoUpdateCallback;
+    }
+    CHECK_AND_RETURN_LOG(callback != nullptr, "can not find trackInfoUpdate callback!");
 
-    trackInfoUpdateCallback(Convert2CArrCMediaDescription(trackInfo));
+    callback(Convert2CArrCMediaDescription(trackInfo));
 }
 
 void CJAVPlayerCallback::Start()
@@ -614,11 +745,14 @@ void CJAVPlayerCallback::Pause()
 
 void CJAVPlayerCallback::Release()
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-
+    // OnStateChangeCb acquires mutex_ internally and runs the user callback, which may
+    // re-enter on()/off(); it must not be called with mutex_ held.
     Format infoBody;
     CJAVPlayerCallback::OnStateChangeCb(PlayerStates::PLAYER_RELEASED, infoBody);
-    listener_ = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        listener_ = nullptr;
+    }
 }
 
 } // namespace Media
