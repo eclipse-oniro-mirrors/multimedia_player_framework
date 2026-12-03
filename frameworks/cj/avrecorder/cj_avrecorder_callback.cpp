@@ -43,15 +43,19 @@ void CJAVRecorderCallback::Register(const int32_t type, int64_t id)
     switch (type) {
         case CJAVRecorderEvent::EVENT_STATE_CHANGE:
             InitStateChange(id);
+            onStateChangeId = id;
             break;
         case CJAVRecorderEvent::EVENT_ERROR:
             InitError(id);
+            onErrorId = id;
             break;
         case CJAVRecorderEvent::EVENT_AUDIO_CAPTURE_CHANGE:
             InitAudioRecorderChange(id);
+            onAudioCapturerChangeId = id;
             break;
         case CJAVRecorderEvent::EVENT_PHOTO_ASSET_AVAILABLE:
             InitPhotoAssetAvailable(id);
+            onPhotoAssetAvailableId = id;
             break;
         default:
             MEDIA_LOGE("invalid type");
@@ -65,15 +69,53 @@ void CJAVRecorderCallback::UnRegister(const int32_t type)
     switch (type) {
         case CJAVRecorderEvent::EVENT_STATE_CHANGE:
             onStateChange = nullptr;
+            onStateChangeId = INVALID_CALLBACK_ID;
             break;
         case CJAVRecorderEvent::EVENT_ERROR:
             onError = nullptr;
+            onErrorId = INVALID_CALLBACK_ID;
             break;
         case CJAVRecorderEvent::EVENT_AUDIO_CAPTURE_CHANGE:
             onAudioCapturerChange = nullptr;
+            onAudioCapturerChangeId = INVALID_CALLBACK_ID;
             break;
         case CJAVRecorderEvent::EVENT_PHOTO_ASSET_AVAILABLE:
             onPhotoAssetAvailable = nullptr;
+            onPhotoAssetAvailableId = INVALID_CALLBACK_ID;
+            break;
+        default:
+            MEDIA_LOGE("invalid type");
+            return;
+    }
+}
+
+void CJAVRecorderCallback::UnRegister(const int32_t type, int64_t callbackId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    switch (type) {
+        case CJAVRecorderEvent::EVENT_STATE_CHANGE:
+            if (onStateChangeId == callbackId) {
+                onStateChange = nullptr;
+                onStateChangeId = INVALID_CALLBACK_ID;
+            }
+            break;
+        case CJAVRecorderEvent::EVENT_ERROR:
+            if (onErrorId == callbackId) {
+                onError = nullptr;
+                onErrorId = INVALID_CALLBACK_ID;
+            }
+            break;
+        case CJAVRecorderEvent::EVENT_AUDIO_CAPTURE_CHANGE:
+            if (onAudioCapturerChangeId == callbackId) {
+                onAudioCapturerChange = nullptr;
+                onAudioCapturerChangeId = INVALID_CALLBACK_ID;
+            }
+            break;
+        case CJAVRecorderEvent::EVENT_PHOTO_ASSET_AVAILABLE:
+            if (onPhotoAssetAvailableId == callbackId) {
+                onPhotoAssetAvailable = nullptr;
+                onPhotoAssetAvailableId = INVALID_CALLBACK_ID;
+            }
             break;
         default:
             MEDIA_LOGE("invalid type");

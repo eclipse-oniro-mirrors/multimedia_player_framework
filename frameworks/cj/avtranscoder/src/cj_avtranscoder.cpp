@@ -382,6 +382,16 @@ int32_t CJAVTranscoder::OffProgressUpdate()
     return MSERR_EXT_API9_OK;
 }
 
+int32_t CJAVTranscoder::OffProgressUpdate(int64_t callbackId)
+{
+    if (transCoderCb_ == nullptr) {
+        return MSERR_EXT_API9_NO_MEMORY;
+    }
+    auto cjCb = std::static_pointer_cast<CJAVTranscoderCallback>(transCoderCb_);
+    cjCb->CancelCallbackReference(CJAVTranscoderEvent::EVENT_PROGRESS_UPDATE, callbackId);
+    return MSERR_EXT_API9_OK;
+}
+
 
 int32_t CJAVTranscoder::OnComplete(int64_t callbackId)
 {
@@ -404,6 +414,16 @@ int32_t CJAVTranscoder::OffComplete()
     return MSERR_EXT_API9_OK;
 }
 
+int32_t CJAVTranscoder::OffComplete(int64_t callbackId)
+{
+    if (transCoderCb_ == nullptr) {
+        return MSERR_EXT_API9_NO_MEMORY;
+    }
+    auto cjCb = std::static_pointer_cast<CJAVTranscoderCallback>(transCoderCb_);
+    cjCb->CancelCallbackReference(CJAVTranscoderEvent::EVENT_COMPLETE, callbackId);
+    return MSERR_EXT_API9_OK;
+}
+
 int32_t CJAVTranscoder::OnError(int64_t callbackId)
 {
     if (transCoderCb_ == nullptr) {
@@ -422,6 +442,16 @@ int32_t CJAVTranscoder::OffError()
     }
     auto cjCb = std::static_pointer_cast<CJAVTranscoderCallback>(transCoderCb_);
     cjCb->CancelCallbackReference(CJAVTranscoderEvent::EVENT_ERROR);
+    return MSERR_EXT_API9_OK;
+}
+
+int32_t CJAVTranscoder::OffError(int64_t callbackId)
+{
+    if (transCoderCb_ == nullptr) {
+        return MSERR_EXT_API9_NO_MEMORY;
+    }
+    auto cjCb = std::static_pointer_cast<CJAVTranscoderCallback>(transCoderCb_);
+    cjCb->CancelCallbackReference(CJAVTranscoderEvent::EVENT_ERROR, callbackId);
     return MSERR_EXT_API9_OK;
 }
 }

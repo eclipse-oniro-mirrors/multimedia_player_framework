@@ -493,6 +493,33 @@ int32_t FfiMediaAVPlayerOffSpeedDoneAll(int64_t id)
     return avPlayerImpl->OffSpeedDoneAll();
 }
 
+int32_t FfiMediaAVPlayerOnPlaybackRateDone(int64_t id, int64_t callbackId)
+{
+    auto avPlayerImpl = FFIData::GetData<CJAVPlayer>(id);
+    if (avPlayerImpl == nullptr) {
+        return MSERR_EXT_API9_NO_MEMORY;
+    }
+    return avPlayerImpl->OnPlaybackRateDone(callbackId);
+}
+
+int32_t FfiMediaAVPlayerOffPlaybackRateDone(int64_t id, int64_t callbackId)
+{
+    auto avPlayerImpl = FFIData::GetData<CJAVPlayer>(id);
+    if (avPlayerImpl == nullptr) {
+        return MSERR_EXT_API9_NO_MEMORY;
+    }
+    return avPlayerImpl->OffPlaybackRateDone(callbackId);
+}
+
+int32_t FfiMediaAVPlayerOffPlaybackRateDoneAll(int64_t id)
+{
+    auto avPlayerImpl = FFIData::GetData<CJAVPlayer>(id);
+    if (avPlayerImpl == nullptr) {
+        return MSERR_EXT_API9_NO_MEMORY;
+    }
+    return avPlayerImpl->OffPlaybackRateDoneAll();
+}
+
 int32_t FfiMediaAVPlayerOnBitRateDone(int64_t id, int64_t callbackId)
 {
     auto avPlayerImpl = FFIData::GetData<CJAVPlayer>(id);

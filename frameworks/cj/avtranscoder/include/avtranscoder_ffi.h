@@ -50,10 +50,13 @@ FFI_EXPORT int32_t FfiAVTranscoderSetFdDst(int64_t id, int32_t fdDst);
 
 FFI_EXPORT int32_t FfiAVTranscoderOnProgressUpdate(int64_t id, int64_t callbackId);
 FFI_EXPORT int32_t FfiAVTranscoderOffProgressUpdate(int64_t id);
+FFI_EXPORT int32_t FfiAVTranscoderOffProgressUpdateWithCallbackId(int64_t id, int64_t callbackId);
 FFI_EXPORT int32_t FfiAVTranscoderOnComplete(int64_t id, int64_t callbackId);
 FFI_EXPORT int32_t FfiAVTranscoderOffComplete(int64_t id);
+FFI_EXPORT int32_t FfiAVTranscoderOffCompleteWithCallbackId(int64_t id, int64_t callbackId);
 FFI_EXPORT int32_t FfiAVTranscoderOnError(int64_t id, int64_t callbackId);
 FFI_EXPORT int32_t FfiAVTranscoderOffError(int64_t id);
+FFI_EXPORT int32_t FfiAVTranscoderOffErrorWithCallbackId(int64_t id, int64_t callbackId);
 }
 }
 }

@@ -214,6 +214,16 @@ int32_t FfiAVTranscoderOffProgressUpdate(int64_t id)
     return cjAVTranscoder->OffProgressUpdate();
 }
 
+int32_t FfiAVTranscoderOffProgressUpdateWithCallbackId(int64_t id, int64_t callbackId)
+{
+    auto cjAVTranscoder = FFIData::GetData<CJAVTranscoder>(id);
+    if (cjAVTranscoder == nullptr) {
+        MEDIA_LOGE("[CJAVTranscoder] instance is nullptr!");
+        return MSERR_EXT_API9_NO_MEMORY;
+    }
+    return cjAVTranscoder->OffProgressUpdate(callbackId);
+}
+
 int32_t FfiAVTranscoderOnComplete(int64_t id, int64_t callbackId)
 {
     auto cjAVTranscoder = FFIData::GetData<CJAVTranscoder>(id);
@@ -234,6 +244,16 @@ int32_t FfiAVTranscoderOffComplete(int64_t id)
     return cjAVTranscoder->OffComplete();
 }
 
+int32_t FfiAVTranscoderOffCompleteWithCallbackId(int64_t id, int64_t callbackId)
+{
+    auto cjAVTranscoder = FFIData::GetData<CJAVTranscoder>(id);
+    if (cjAVTranscoder == nullptr) {
+        MEDIA_LOGE("[CJAVTranscoder] instance is nullptr!");
+        return MSERR_EXT_API9_NO_MEMORY;
+    }
+    return cjAVTranscoder->OffComplete(callbackId);
+}
+
 int32_t FfiAVTranscoderOnError(int64_t id, int64_t callbackId)
 {
     auto cjAVTranscoder = FFIData::GetData<CJAVTranscoder>(id);
@@ -252,6 +272,16 @@ int32_t FfiAVTranscoderOffError(int64_t id)
         return MSERR_EXT_API9_NO_MEMORY;
     }
     return cjAVTranscoder->OffError();
+}
+
+int32_t FfiAVTranscoderOffErrorWithCallbackId(int64_t id, int64_t callbackId)
+{
+    auto cjAVTranscoder = FFIData::GetData<CJAVTranscoder>(id);
+    if (cjAVTranscoder == nullptr) {
+        MEDIA_LOGE("[CJAVTranscoder] instance is nullptr!");
+        return MSERR_EXT_API9_NO_MEMORY;
+    }
+    return cjAVTranscoder->OffError(callbackId);
 }
 }
 }
