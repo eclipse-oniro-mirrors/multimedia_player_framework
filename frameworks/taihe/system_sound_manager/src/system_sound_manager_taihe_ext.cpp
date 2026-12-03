@@ -50,6 +50,7 @@ static const std::map<OHOS::Media::SystemSoundError, int32_t> ANI_SYSTEMSOUNDERR
     {OHOS::Media::SystemSoundError::ERROR_TOO_MANY_FILES, 5},
     {OHOS::Media::SystemSoundError::ERROR_INSUFFICIENT_ROM, 6},
     {OHOS::Media::SystemSoundError::ERROR_INVALID_PARAM, 7},
+    {OHOS::Media::SystemSoundError::ERROR_IO_ERROR, 8},
 };
 
 using namespace ANI::Media;
@@ -531,7 +532,7 @@ void SystemSoundManagerImpl::FactoryResetSync()
         if (ret == static_cast<int32_t>(OHOS::Media::SystemSoundError::ERROR_UNSUPPORTED_OPERATION)) {
             CommonTaihe::ThrowError(TAIHE_ERR_UNSUPPORTED_OPERATION, TAIHE_ERR_UNSUPPORTED_OPERATION_INFO);
         } else {
-            CommonTaihe::ThrowError(TAIHE_ERR_FACTORY_RESET_IO_ERROR, TAIHE_ERR_FACTORY_RESET_IO_ERROR_INFO);
+            CommonTaihe::ThrowError(TAIHE_ERROR_IO_ERROR, TAIHE_ERROR_IO_ERROR_INFO);
         }
     }
 }

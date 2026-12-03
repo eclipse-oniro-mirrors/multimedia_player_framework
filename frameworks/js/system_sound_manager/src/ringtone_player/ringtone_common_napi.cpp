@@ -69,6 +69,9 @@ std::string RingtoneCommonNapi::GetMessageByCode(int32_t &code)
         case NAPI_ERR_INPUT_INVALID:
             errMessage = NAPI_ERR_INPUT_INVALID_INFO;
             break;
+        case NAPI_ERROR_IO_ERROR:
+            errMessage = NAPI_ERROR_IO_ERROR_INFO;
+            break;
         default:
             errMessage = NAPI_ERR_SYSTEM_INFO;
             code = NAPI_ERR_SYSTEM;

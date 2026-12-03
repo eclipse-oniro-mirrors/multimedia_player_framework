@@ -123,6 +123,7 @@ enum SystemSoundError: i32  {
   ERROR_TOO_MANY_FILES = 20700005,
   ERROR_INSUFFICIENT_ROM = 20700006,
   ERROR_INVALID_PARAM = 20700007,
+  ERROR_IO_ERROR = 20700008,
 }
 
 enum SystemSoundType: i32 {
@@ -246,6 +247,9 @@ interface SystemSoundManager {
 
   OpenToneListSync(uriList: Array<String>): Array<@sts_type("[string, long, SystemSoundError]") Opaque>;
   @promise OpenToneList(uriList: Array<String>): Array<@sts_type("[string, long, SystemSoundError]") Opaque>;
+
+  FactoryResetSync(): void;
+  @promise FactoryReset(): void;
 
 }
 

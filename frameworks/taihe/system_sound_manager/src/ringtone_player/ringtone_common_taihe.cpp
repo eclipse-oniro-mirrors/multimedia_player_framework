@@ -45,6 +45,9 @@ std::string RingtoneCommonTaihe::GetMessageByCode(int32_t &code)
         case TAIHE_ERR_INPUT_INVALID:
             errMessage = TAIHE_ERR_INPUT_INVALID_INFO;
             break;
+        case TAIHE_ERROR_IO_ERROR:
+            errMessage = TAIHE_ERROR_IO_ERROR_INFO;
+            break;
         default:
             errMessage = TAIHE_ERR_SYSTEM_INFO;
             code = TAIHE_ERR_SYSTEM;
