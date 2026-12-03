@@ -38,10 +38,6 @@ static const int32_t VIDEO_BIT_RATE = 2000000;
 static const int32_t VIDEO_FRAME_RATE = 30;
 static const int32_t VIDEO_FRAME_HEIGHT = 1280;
 static const int32_t VIDEO_FRAME_WIDTH = 720;
-static const int32_t RECT_X = 0;
-static const int32_t RECT_Y = 0;
-static const int32_t RECT_W = 5;
-static const int32_t RECT_H = 5;
 
 enum ScreenCaptureServiceMsg {
     RELEASE = 0,
@@ -114,10 +110,10 @@ extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
     videoCapInfo_.videoFrameHeight = VIDEO_FRAME_HEIGHT;
     videoCapInfo_.videoFrameWidth = VIDEO_FRAME_WIDTH;
     videoCapInfo_.videoSource = VIDEO_SOURCE_SURFACE_RGBA;
-    rect_.x = RECT_X;
-    rect_.y = RECT_Y;
-    rect_.w = RECT_W;
-    rect_.h = RECT_H;
+    rect_.x = 0;
+    rect_.y = 0;
+    rect_.w = 5;
+    rect_.h = 5;
     return 0;
 }
 } // namespace Media
