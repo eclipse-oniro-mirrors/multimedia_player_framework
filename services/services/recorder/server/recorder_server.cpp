@@ -416,9 +416,9 @@ int32_t RecorderServer::SetVideoEnableRoi(int32_t sourceId, bool enableRoi)
     CHECK_STATUS_FAILED_AND_LOGE_RET(status_ != REC_CONFIGURED, MSERR_INVALID_OPERATION);
     CHECK_AND_RETURN_RET_LOG(recorderEngine_ != nullptr, MSERR_NULL_POINTER_5400101, "engine is nullptr");
 
-    if (!enableRoi && !IsSystemApp()) {
-        MEDIA_LOGW("SetVideoEnableRoi: caller is not system app, force enableRoi to true");
-        enableRoi = true;
+    if (!IsSystemApp()) {
+        MEDIA_LOGE("SetVideoEnableRoi: caller is not system app, reject (system api)");
+        return MSERR_INVALID_OPERATION;
     }
     config_.enableRoi = enableRoi;
     VidEnableRoi vidEnableRoi(enableRoi);

@@ -632,6 +632,7 @@ int32_t HiRecorderImpl::CreateAndConfigureEncoder(bool setWatermarkMode)
     if (isRGBA) {
         videoEncFormat->Set<Tag::VIDEO_PIXEL_FORMAT>(Plugins::VideoPixelFormat::RGBA);
     }
+    videoEncFormat->Set<Tag::VIDEO_ENCODER_IGNORE_ROI_PARAMS>(!enableRoi_);
     encoderFilter->SetCodecFormat(videoEncFormat);
     encoderFilter->Init(eventReceiver, recorderCallback);
     if (setWatermarkMode) {
@@ -789,6 +790,7 @@ void HiRecorderImpl::ClearAllConfiguration(bool isDrainAll)
     muxerFilter_ = nullptr;
     isHardWatermarkSupported_ = false;
     hasWatermark_ = false;
+    enableRoi_ = true;
     videoSourceSet_ = false;
     videoSourceIsYuv_ = false;
     videoSourceIsRGBA_ = false;

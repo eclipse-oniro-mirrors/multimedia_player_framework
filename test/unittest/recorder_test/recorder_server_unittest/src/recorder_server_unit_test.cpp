@@ -3180,9 +3180,10 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetVideoEnableRoi_ForceEnable_001, Tes
         g_videoRecorderConfig.videoSourceId));
     EXPECT_EQ(MSERR_OK, recorderServer_->SetOutputFormat(g_videoRecorderConfig.outPutFormat));
     // Given: REC_CONFIGURED state and a non-system caller.
-    // When: the caller sets enableRoi to false.
-    // Then: the call still succeeds and the effective config value is forced back to true.
-    EXPECT_EQ(MSERR_OK, recorderServer_->SetVideoEnableRoi(g_videoRecorderConfig.videoSourceId, false));
+    // When: the caller sets enableRoi (any value).
+    // Then: the call is rejected and config_.enableRoi keeps its default value (never set).
+    EXPECT_EQ(MSERR_INVALID_OPERATION,
+        recorderServer_->SetVideoEnableRoi(g_videoRecorderConfig.videoSourceId, false));
     EXPECT_TRUE(RS()->config_.enableRoi);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     close(g_videoRecorderConfig.outputFd);

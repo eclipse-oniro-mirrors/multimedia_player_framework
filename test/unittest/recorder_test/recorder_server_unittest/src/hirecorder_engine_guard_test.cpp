@@ -310,8 +310,6 @@ HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_ConfigureVidEnableRoi_001, Te
 
     EXPECT_EQ(static_cast<int32_t>(Status::OK), impl_->Configure(videoSourceId, VidEnableRoi(false)));
     EXPECT_FALSE(impl_->enableRoi_);
-    // Companion codec SR 00849352 delivered: disable path must tell the encoder to ignore
-    // the per-frame ROI params carried in the input surface buffer.
     bool ignoreRoiParams = false;
     EXPECT_TRUE(impl_->videoEncFormat_->Get<Tag::VIDEO_ENCODER_IGNORE_ROI_PARAMS>(ignoreRoiParams));
     EXPECT_TRUE(ignoreRoiParams);
@@ -339,6 +337,37 @@ HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_ConfigureVidEnableRoi_002, Te
     bool ignoreRoiParams = false;
     EXPECT_TRUE(impl_->videoEncFormat_->Get<Tag::VIDEO_ENCODER_IGNORE_ROI_PARAMS>(ignoreRoiParams));
     EXPECT_FALSE(ignoreRoiParams);
+}
+
+/**
+ * @tc.name: hirecorder_ConfigureVidEnableRoi_003
+ * @tc.desc: Reset (ClearAllConfiguration) restores enableRoi_ to the default true and clears the
+ *           stale ignore tag from the encoder format, so a second recording on the same engine
+ *           instance that leaves enableRoi unset is not affected by the first recording's value.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_ConfigureVidEnableRoi_003, TestSize.Level2)
+{
+    impl_->outputFormatType_.store(OutputFormatType::FORMAT_MPEG_4);
+    int32_t videoSourceId = INVALID_SOURCE_ID;
+    ASSERT_EQ(static_cast<int32_t>(Status::OK), impl_->SetVideoSource(
+        VideoSourceType::VIDEO_SOURCE_SURFACE_YUV, videoSourceId));
+    ASSERT_NE(videoSourceId, INVALID_SOURCE_ID);
+
+    // First recording: explicitly disable ROI -> member false, ignore tag true.
+    EXPECT_EQ(static_cast<int32_t>(Status::OK), impl_->Configure(videoSourceId, VidEnableRoi(false)));
+    EXPECT_FALSE(impl_->enableRoi_);
+    bool ignoreRoiParams = false;
+    EXPECT_TRUE(impl_->videoEncFormat_->Get<Tag::VIDEO_ENCODER_IGNORE_ROI_PARAMS>(ignoreRoiParams));
+    EXPECT_TRUE(ignoreRoiParams);
+
+    // Stop/Reset path: member restored to the default and the stale tag cleared from the format;
+    // CreateAndConfigureEncoder then re-sets the tag explicitly from the (default) member.
+    impl_->ClearAllConfiguration(false);
+    EXPECT_TRUE(impl_->enableRoi_);
+    ignoreRoiParams = true;
+    EXPECT_FALSE(impl_->videoEncFormat_->Get<Tag::VIDEO_ENCODER_IGNORE_ROI_PARAMS>(ignoreRoiParams));
 }
 
 /**

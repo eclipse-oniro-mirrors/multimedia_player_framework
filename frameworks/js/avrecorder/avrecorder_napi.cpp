@@ -307,6 +307,19 @@ RetInfo GetRetInfo(int32_t msErrCode, const std::string &operation, const std::s
     return RetInfo(extErrCode, message);
 }
 
+bool AVRecorderNapi::IsSystemApp()
+{
+    static bool isSystemApp = false;
+#ifndef CROSS_PLATFORM
+    static std::once_flag once;
+    std::call_once(once, [] {
+        uint64_t tokenId = IPCSkeleton::GetSelfTokenID();
+        isSystemApp = Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(tokenId);
+    });
+#endif
+    return isSystemApp;
+}
+
 // Shared execute body of the recorder async work: waits for the queued task result and records any
 // error on the async context, which the completion callback reports to the JS caller.
 void AVRecorderNapi::ExecuteRecorderTask(napi_env env, void *data)
@@ -2278,9 +2291,17 @@ void AVRecorderNapi::ParseVideoOptionalBoolFields(napi_env env, napi_value item,
         MEDIA_LOGI("avRecorderProfile enableBFrame is not set.");
         profile.enableBFrame = false;
     }
-    if (!CommonNapi::GetPropertyBool(env, item, "enableRoi", profile.enableRoi)) {
+    profile.enableRoi = true;
+    profile.enableRoiSet = false;
+    bool enableRoiExist = false;
+    if (napi_has_named_property(env, item, "enableRoi", &enableRoiExist) == napi_ok && enableRoiExist) {
+        profile.enableRoiSet = true;
+        if (!CommonNapi::GetPropertyBool(env, item, "enableRoi", profile.enableRoi)) {
+            MEDIA_LOGW("avRecorderProfile enableRoi exists but get value fail, keep default true.");
+            profile.enableRoi = true;
+        }
+    } else {
         MEDIA_LOGI("avRecorderProfile enableRoi is not set, default true.");
-        profile.enableRoi = true;
     }
 }
 
@@ -2667,8 +2688,13 @@ RetInfo AVRecorderNapi::SetVideoProfileConfig(const std::string &operation,
     ret = recorder_->SetVideoSqrFactor(videoSourceID_, profile.sqrFactor);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetRetInfo(ret, operation, "config.profile.sqrFactor", state));
 
-    ret = recorder_->SetVideoEnableRoi(videoSourceID_, profile.enableRoi);
-    CHECK_AND_RETURN_RET(ret == MSERR_OK, GetRetInfo(ret, operation, "config.profile.enableRoi", state));
+    if (profile.enableRoiSet) {
+        CHECK_AND_RETURN_RET(IsSystemApp(), RetInfo(MSERR_EXT_API9_PERMISSION_DENIED,
+            "Permission verification failed. A non-system application calls a system API."));
+        ret = recorder_->SetVideoEnableRoi(videoSourceID_, profile.enableRoi);
+        CHECK_AND_RETURN_RET(ret == MSERR_OK,
+            GetRetInfo(ret, operation, "config.profile.enableRoi", state));
+    }
 
     return RetInfo(MSERR_EXT_API9_OK, "");
 }
