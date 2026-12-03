@@ -147,8 +147,7 @@ public:
         const std::string &toneUri, std::shared_ptr<ToneHapticsAttrs> &toneHapticsAttrs) override;
     int32_t OpenToneHaptics(const std::shared_ptr<AbilityRuntime::Context> &context,
         const std::string &hapticsUri) override;
-    std::string GetDefaultHapticsUri(const DatabaseTool &databaseTool);
-    std::string GetNonSyncHapticsUriFromCfg();
+    std::string GetNonSyncHapticsUriFromCfg(ToneHapticsType toneHapticsType);
 
     // other public functions
     std::string GetRingtoneTitle(const std::string &ringtoneUri);
@@ -171,6 +170,7 @@ public:
         const std::string &toneUri, ToneHapticsType toneHapticsType, const ToneHapticsSettings &settings,
         AudioStandard::AudioRingerMode ringerMode);
     bool CheckVibrateSwitchStatus();
+    void SendPlaybackFailedEvent(const int32_t &errorCode);
     int32_t OpenToneUri(const std::shared_ptr<AbilityRuntime::Context> &context,
         const std::string &uri, int32_t toneType) override;
     std::vector<std::tuple<std::string, int64_t, SystemSoundError>> OpenToneList(
@@ -242,10 +242,9 @@ private:
 
     std::string GetHapticsUriByStyle(const DatabaseTool &databaseTool,
         const std::string &standardHapticsUri, HapticsStyle hapticsStyle, const std::string &vibrateFilesUri);
-    std::string GetToneSyncedHapticsUri(const DatabaseTool &databaseTool,
-        const std::string &toneUri);
-    std::string GetDefaultNonSyncedHapticsUri(const DatabaseTool &databaseTool,
-        ToneHapticsType toneHapticsType);
+    std::string GetToneSyncedHapticsUri(const DatabaseTool &databaseTool, const std::string &toneUri);
+    std::string GetDefaultNonSyncedHapticsName(ToneHapticsType toneHapticsType);
+    std::string GetDefaultNonSyncedHapticsUri(const DatabaseTool &databaseTool, ToneHapticsType toneHapticsType);
     std::string GetFirstNonSyncedHapticsUri();
     int32_t GetDefaultToneHapticsSettings(const DatabaseTool &databaseTool,
         const std::string &currentToneUri, ToneHapticsType toneHapticsType, ToneHapticsSettings &settings);
@@ -270,7 +269,6 @@ private:
     int32_t SetExtRingToneUri(const std::string &uri, const std::string &title, int32_t toneType);
     void SendCustomizedToneEvent(bool flag, const std::shared_ptr<ToneAttrs> &toneAttrs, off_t fileSize,
         std::string mimeType, int result);
-    void SendPlaybackFailedEvent(const int32_t &errorCode);
     std::string CustomizedToneWriteFile(std::shared_ptr<DataShare::DataShareHelper> &dataShareHelper,
         const std::shared_ptr<ToneAttrs> &toneAttrs, ParamsForAddCustomizedTone &paramsForAddCustomizedTone);
     void OpenOneFile(std::shared_ptr<DataShare::DataShareHelper> &dataShareHelper,

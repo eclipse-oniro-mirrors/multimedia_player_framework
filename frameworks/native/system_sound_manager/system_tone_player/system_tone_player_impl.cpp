@@ -16,7 +16,6 @@
 #include "system_tone_player_impl.h"
 
 #include <fcntl.h>
-#include <sys/stat.h>
 #include <thread>
 
 #include "audio_info.h"
@@ -43,47 +42,10 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_AUDIO_NAPI, 
 
 namespace OHOS {
 namespace Media {
-const std::string FDHEAD = "fd://";
-const std::string AUDIO_FORMAT_STR = ".ogg";
-const std::string HAPTIC_FORMAT_STR = ".json";
 const int32_t MAX_STREAM_ID = 128;
 const std::string GENTLE_HAPTIC_PATH = "/sys_prod/resource/media/haptics/gentle/synchronized/notifications";
-const std::string RINGTONE_PATH = "/media/audio/";
-const std::string STANDARD_HAPTICS_PATH = "/media/haptics/standard/synchronized/";
 const std::string GENTLE_HAPTICS_PATH = "/media/haptics/gentle/synchronized/";
 const int32_t DEFAULT_DELAY = 100;
-
-static std::string FormatHapticUri(const std::string &audioUri, ToneHapticsFeature feature)
-{
-    std::string hapticUri = audioUri;
-    if (feature == ToneHapticsFeature::GENTLE) {
-        hapticUri.replace(0, hapticUri.rfind("/"), GENTLE_HAPTIC_PATH);
-    }
-    hapticUri.replace(hapticUri.rfind(AUDIO_FORMAT_STR), AUDIO_FORMAT_STR.length(), HAPTIC_FORMAT_STR);
-    return hapticUri;
-}
-
-static bool IsFileExisting(const std::string &fileUri)
-{
-    struct stat buffer;
-    return (stat(fileUri.c_str(), &buffer) == 0);
-}
-
-static std::string FindSameNameLocalHapticUri(const std::string &audioUri, ToneHapticsFeature feature,
-    bool &isSupported)
-{
-    std::string hapticUri = "";
-    if (audioUri.length() <= AUDIO_FORMAT_STR.length() ||
-        audioUri.rfind(AUDIO_FORMAT_STR) != audioUri.length() - AUDIO_FORMAT_STR.length()) {
-        MEDIA_LOGW("invalid audio uri: %{public}s", audioUri.c_str());
-        isSupported = false;
-        return hapticUri;
-    }
-    // the end of default system tone uri is ".ogg"
-    hapticUri = FormatHapticUri(audioUri, feature);
-    isSupported = !hapticUri.empty() && IsFileExisting(hapticUri);
-    return hapticUri;
-}
 
 SystemTonePlayerImpl::SystemTonePlayerImpl(const shared_ptr<Context> &context,
     SystemSoundManagerImpl &systemSoundMgr, SystemToneType systemToneType)
@@ -135,30 +97,6 @@ int32_t SystemTonePlayerImpl::InitPlayer(const std::string &audioUri)
 {
     MEDIA_LOGI("Enter InitPlayer() with audio type: %{public}d",
         SystemSoundManagerUtils::GetTypeForSystemSoundUri(audioUri));
-    if (audioUri == NO_SYSTEM_SOUND) {
-        ToneHapticsSettings settings;
-        int32_t result = systemSoundMgr_.GetToneHapticsSettings(databaseTool_, audioUri,
-            ConvertToToneHapticsType(systemToneType_), settings, systemSoundMgr_.GetRingerMode());
-        if (result == MSERR_OK) {
-            isNoneHaptics_ = settings.mode == ToneHapticsMode::NONE;
-            defaultNonSyncHapticUri_ = settings.hapticsUri;
-            MEDIA_LOGI("Default haptics uri: %{public}s, mode: %{public}d", settings.hapticsUri.c_str(), settings.mode);
-            configuredUri_ = NO_SYSTEM_SOUND;
-            systemToneState_ = SystemToneState::STATE_NEW;
-            return MSERR_OK;
-        }
-        MEDIA_LOGW("Failed to get tone haptics settings: %{public}d", result);
-
-        if (!configuredUri_.empty() && configuredUri_ == audioUri) {
-            MEDIA_LOGI("The right system tone uri has been registered. Return directly.");
-            systemToneState_ = SystemToneState::STATE_PREPARED;
-            return MSERR_OK;
-        }
-        defaultNonSyncHapticUri_ = systemSoundMgr_.GetNonSyncHapticsUriFromCfg();
-        configuredUri_ = NO_SYSTEM_SOUND;
-        systemToneState_ = SystemToneState::STATE_NEW;
-        return MSERR_OK;
-    }
 
     std::map<ToneHapticsFeature, std::string> hapticUriMap;
     GetCurrentHapticSettings(audioUri, hapticUriMap);
@@ -194,7 +132,23 @@ int32_t SystemTonePlayerImpl::CreatePlayerWithOptions(const AudioHapticPlayerOpt
     CHECK_AND_RETURN_RET_LOG(callbackMap_[streamId_] != nullptr, MSERR_OPEN_FILE_FAILED,
         "Failed to create system tone player callback object");
     (void)playerMap_[streamId_]->SetAudioHapticPlayerCallback(callbackMap_[streamId_]);
-    playerMap_[streamId_]->SetHapticsMode(hapticsMode_);
+    HapticsMode hapticsMode = hapticsMode_;
+    if (!SystemSoundManagerUtils::IsSupportVibrator()) {
+        MEDIA_LOGW("Vibrator is not supported. Set haptics mode to none.");
+        hapticsMode = HapticsMode::HAPTICS_MODE_NONE;
+    } else if (hapticsMode != HapticsMode::HAPTICS_MODE_NONE) {
+        std::string hapticUri = "";
+        auto hapticUriIter = hapticUriMap_.find(hapticsFeature_);
+        if (hapticUriIter != hapticUriMap_.end()) {
+            hapticUri = hapticUriIter->second;
+        }
+        if (hapticUri.empty() || !SystemSoundManagerUtils::IsFileExisting(hapticUri)) {
+            MEDIA_LOGW("Haptic uri is invalid, mute haptic. uri: %{public}s", hapticUri.c_str());
+            systemSoundMgr_.SendPlaybackFailedEvent(SystemSoundManagerUtils::HAPTIC_SOURCE_INVALID);
+            hapticsMode = HapticsMode::HAPTICS_MODE_NONE;
+        }
+    }
+    playerMap_[streamId_]->SetHapticsMode(hapticsMode);
 
     int32_t result = playerMap_[streamId_]->Prepare();
     CHECK_AND_RETURN_RET_LOG(result == MSERR_OK, result,
@@ -232,44 +186,24 @@ SystemToneOptions SystemTonePlayerImpl::GetOptionsFromRingerMode()
     return options;
 }
 
-std::string SystemTonePlayerImpl::GetHapticUriInHapticDir(const std::string &audioUri,
-    const std::string &ringtonePath, const std::string& hapticsPath)
-{
-    string hapticUri = audioUri;
-    size_t pos = hapticUri.find(ringtonePath);
-    if (pos == string::npos) {
-        return "";
-    }
-    hapticUri.replace(pos, ringtonePath.size(), hapticsPath);
-    if (hapticUri.length() > AUDIO_FORMAT_STR.length() &&
-        hapticUri.rfind(AUDIO_FORMAT_STR) == hapticUri.length() - AUDIO_FORMAT_STR.length()) {
-        hapticUri.replace(hapticUri.rfind(AUDIO_FORMAT_STR), AUDIO_FORMAT_STR.length(), HAPTIC_FORMAT_STR);
-        if (IsFileExisting(hapticUri)) {
-            return hapticUri;
-        }
-    }
-    return "";
-}
-
 void SystemTonePlayerImpl::GetHapticUriInHapticDir(const std::string &audioUri,
     std::map<ToneHapticsFeature, std::string> &hapticsUriMap)
 {
     supportedHapticsFeatures_.clear();
     std::string currAudioUri = audioUri;
-    std::string hapticUri = GetHapticUriInHapticDir(audioUri, RINGTONE_PATH, STANDARD_HAPTICS_PATH);
+    std::string hapticUri = SystemSoundManagerUtils::GetHapticUriInHapticDir(currAudioUri,
+        SystemSoundManagerUtils::RINGTONE_PATH, SystemSoundManagerUtils::STANDARD_HAPTICS_PATH);
     if (hapticUri.empty()) {
         MEDIA_LOGW("Failed to find the default json file. Play system tone without vibration.");
-        // the device can not support vibrate mute, but need supply hapticsUri file
-        hapticUri = systemSoundMgr_.GetDefaultHapticsUri(databaseTool_);
-        supportedHapticsFeatures_.push_back(ToneHapticsFeature::STANDARD);
-        hapticsUriMap[ToneHapticsFeature::STANDARD] = hapticUri;
         isHapticUriEmpty_ = true;
         return;
     }
+
     supportedHapticsFeatures_.push_back(ToneHapticsFeature::STANDARD);
     hapticsUriMap[ToneHapticsFeature::STANDARD] = hapticUri;
     MEDIA_LOGI("GetHapticUriInHapticDir: STANDARD hapticUri %{public}s ", hapticUri.c_str());
-    hapticUri = GetHapticUriInHapticDir(currAudioUri, RINGTONE_PATH, GENTLE_HAPTICS_PATH);
+    hapticUri = SystemSoundManagerUtils::GetHapticUriInHapticDir(currAudioUri,
+        SystemSoundManagerUtils::RINGTONE_PATH, GENTLE_HAPTICS_PATH);
     if (!hapticUri.empty()) {
         supportedHapticsFeatures_.push_back(ToneHapticsFeature::GENTLE);
         hapticsUriMap[ToneHapticsFeature::GENTLE] = hapticUri;
@@ -281,10 +215,9 @@ void SystemTonePlayerImpl::GetHapticUriInAudioDir(const std::string &audioUri,
     std::map<ToneHapticsFeature, std::string> &hapticsUriMap)
 {
     supportedHapticsFeatures_.clear();
-    bool isSupported = false;
     std::string currAudioUri = audioUri;
-    std::string hapticUri = FindSameNameLocalHapticUri(currAudioUri, ToneHapticsFeature::STANDARD, isSupported);
-    if (!isSupported) {
+    std::string hapticUri = SystemSoundManagerUtils::GetHapticUriInAudioDir(currAudioUri);
+    if (hapticUri.empty()) {
         MEDIA_LOGW("Failed to find the default json file. Play system tone without vibration.");
         isHapticUriEmpty_ = true;
         return;
@@ -292,12 +225,27 @@ void SystemTonePlayerImpl::GetHapticUriInAudioDir(const std::string &audioUri,
     supportedHapticsFeatures_.push_back(ToneHapticsFeature::STANDARD);
     hapticsUriMap[ToneHapticsFeature::STANDARD] = hapticUri;
     MEDIA_LOGI("GetHapticUriInAudioDir: STANDARD hapticUri %{public}s ", hapticUri.c_str());
-    hapticUri = FindSameNameLocalHapticUri(currAudioUri, ToneHapticsFeature::GENTLE, isSupported);
-    if (isSupported) {
+    hapticUri = SystemSoundManagerUtils::GetHapticUriInAudioDir(currAudioUri, GENTLE_HAPTIC_PATH);
+    if (!hapticUri.empty()) {
         supportedHapticsFeatures_.push_back(ToneHapticsFeature::GENTLE);
         hapticsUriMap[ToneHapticsFeature::GENTLE] = hapticUri;
         MEDIA_LOGI("GetHapticUriInAudioDir: GENTLE hapticUri %{public}s ", hapticUri.c_str());
     }
+}
+
+void SystemTonePlayerImpl::GetNonSyncHapticsUriFromCfg(std::map<ToneHapticsFeature, std::string> &hapticsUriMap)
+{
+    supportedHapticsFeatures_.clear();
+    std::string hapticUri = systemSoundMgr_.GetNonSyncHapticsUriFromCfg(ConvertToToneHapticsType(systemToneType_));
+    if (hapticUri.empty()) {
+        MEDIA_LOGW("GetNonSyncHapticsUriFromCfg failed. Play system tone without vibration.");
+        isHapticUriEmpty_ = true;
+        return;
+    }
+
+    supportedHapticsFeatures_.push_back(ToneHapticsFeature::STANDARD);
+    hapticsUriMap[ToneHapticsFeature::STANDARD] = hapticUri;
+    MEDIA_LOGI("GetNonSyncHapticsUriFromCfg: STANDARD hapticUri %{public}s ", hapticUri.c_str());
 }
 
 bool SystemTonePlayerImpl::InitDatabaseTool()
@@ -389,8 +337,7 @@ int32_t SystemTonePlayerImpl::Start(const SystemToneOptions &systemToneOptions)
                     systemToneOptions.muteHaptics);
                 return ERROR_IO;
             }
-            std::string hapticUri = (configuredUri_ == NO_SYSTEM_SOUND) ?
-                defaultNonSyncHapticUri_ : hapticUriMap_[hapticsFeature_];
+            std::string hapticUri = hapticUriMap_[hapticsFeature_];
             (void)SystemSoundVibrator::StartVibratorForSystemTone(
                 systemSoundMgr_.OpenHapticsUri(databaseTool_, hapticUri));
             delayTime = SystemSoundVibrator::GetVibratorDuration(
@@ -700,21 +647,27 @@ void SystemTonePlayerImpl::GetHapticUriInRingtoneLibrary(const std::string &audi
 void SystemTonePlayerImpl::GetCurrentHapticSettings(const std::string &audioUri,
     std::map<ToneHapticsFeature, std::string> &hapticUriMap)
 {
+    isHapticUriEmpty_ = false;
     GetHapticUriInRingtoneLibrary(audioUri, hapticUriMap);
-    if (hapticUriMap.empty()) {
-        hapticsMode_ = HapticsMode::HAPTICS_MODE_SYNC;
-        GetHapticUriInHapticDir(audioUri, hapticUriMap);
-        if (hapticUriMap.empty()) {
-            GetHapticUriInAudioDir(audioUri, hapticUriMap);
-        }
-    }
+    if (!hapticUriMap.empty()) { return; }
+
+    hapticsMode_ = HapticsMode::HAPTICS_MODE_SYNC;
+    GetHapticUriInHapticDir(audioUri, hapticUriMap);
+    if (!hapticUriMap.empty()) { return; }
+    isHapticUriEmpty_ = false;
+    GetHapticUriInAudioDir(audioUri, hapticUriMap);
+    if (!hapticUriMap.empty()) { return; }
+
+    isHapticUriEmpty_ = false;
+    hapticsMode_ = HapticsMode::HAPTICS_MODE_NON_SYNC;
+    GetNonSyncHapticsUriFromCfg(hapticUriMap);
 }
 
 int32_t SystemTonePlayerImpl::RegisterSource(const std::string &audioUri, const std::string &hapticUri)
 {
     string newAudioUri = systemSoundMgr_.OpenAudioUri(databaseTool_, audioUri);
     string newHapticUri = systemSoundMgr_.OpenHapticsUri(databaseTool_, hapticUri);
-    if (newAudioUri.find(FDHEAD) == std::string::npos && newAudioUri != NO_SYSTEM_SOUND) {
+    if (newAudioUri.find(SystemSoundManagerUtils::FDHEAD) == std::string::npos && newAudioUri != NO_SYSTEM_SOUND) {
         MEDIA_LOGW("Failed to open systemtone file, select to open default systemtone and play.");
         std::string uri = "";
         std::shared_ptr<ToneAttrs> systemtoneAttrs =
@@ -726,14 +679,14 @@ int32_t SystemTonePlayerImpl::RegisterSource(const std::string &audioUri, const 
     }
     int32_t sourceId = audioHapticManager_->RegisterSource(newAudioUri, newHapticUri);
 
-    if (newAudioUri.find(FDHEAD) != std::string::npos) {
-        int32_t fd = atoi(newAudioUri.substr(FDHEAD.size()).c_str());
+    if (newAudioUri.find(SystemSoundManagerUtils::FDHEAD) != std::string::npos) {
+        int32_t fd = atoi(newAudioUri.substr(SystemSoundManagerUtils::FDHEAD.size()).c_str());
         if (fd > 0) {
             fdsan_close_with_tag(fd, FD_SYSTEM_SOUND_AUDIO_URI_TAG);
         }
     }
-    if (newHapticUri.find(FDHEAD) != std::string::npos) {
-        int32_t fd = atoi(newHapticUri.substr(FDHEAD.size()).c_str());
+    if (newHapticUri.find(SystemSoundManagerUtils::FDHEAD) != std::string::npos) {
+        int32_t fd = atoi(newHapticUri.substr(SystemSoundManagerUtils::FDHEAD.size()).c_str());
         if (fd > 0) {
             fdsan_close_with_tag(fd, FD_SYSTEM_SOUND_HAPTICS_URI_TAG);
         }

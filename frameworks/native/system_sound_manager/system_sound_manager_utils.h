@@ -30,6 +30,12 @@ namespace Media {
 
 class SystemSoundManagerUtils {
 public:
+    static const std::string AUDIO_FORMAT_STR;
+    static const std::string HAPTIC_FORMAT_STR;
+    static const std::string RINGTONE_PATH;
+    static const std::string STANDARD_HAPTICS_PATH;
+    static const std::string FDHEAD;
+
     static int32_t GetCurrentUserId();
     static std::shared_ptr<DataShare::DataShareHelper> CreateDataShareHelper(int32_t systemAbilityId);
     static void CreateDataShareHelper(int32_t systemAbilityId,
@@ -39,9 +45,16 @@ public:
     static bool CheckCurrentUser();
     static bool GetScannerFirstParameter(const char* key, int32_t maxSize);
     static int32_t GetTypeForSystemSoundUri(const std::string &audioUri);
+    static constexpr int32_t HAPTIC_SOURCE_INVALID = -5;
+    static bool IsSupportVibrator();
     static std::string GetErrorReason(const int32_t &errorCode);
     static std::string GetTonePlaybackErrorReason(const int32_t &errorCode);
     static std::string ExtractDisplayName(const std::string &uri);
+    static bool IsFileExisting(const std::string &fileUri);
+    static std::string GetHapticUriInHapticDir(const std::string &audioUri, const std::string &ringtonePath,
+        const std::string &hapticsPath);
+    static std::string GetHapticUriInAudioDir(const std::string &audioUri,
+        const std::string &hapticsPath = "");
     static std::string EncryptUri(const std::string &uri);
 private:
     static std::shared_ptr<DataShare::DataShareHelper> CreateDataShareHelperUri(int32_t systemAbilityId);

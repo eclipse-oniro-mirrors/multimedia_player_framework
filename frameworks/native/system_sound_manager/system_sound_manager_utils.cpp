@@ -16,6 +16,7 @@
 #include "system_sound_manager_utils.h"
 
 #include <fstream>
+#include <sys/stat.h>
 
 #include "ringtone_proxy_uri.h"
 #include "system_sound_log.h"
@@ -24,6 +25,7 @@
 #include "system_sound_manager.h"
 #include "system_tone_player_impl.h"
 #include "parameter.h"
+#include "parameters.h"
 #include "hitrace_meter.h"
 #include "access_token.h"
 #include "accesstoken_kit.h"
@@ -86,6 +88,12 @@ const int32_t RINGTONEPARA_SIZE = 64;
 const int32_t INVALID_DATASHARE = -2;
 const int32_t OPEN_FAILED = -3;
 const int32_t QUERY_FAILED = -4;
+
+const std::string SystemSoundManagerUtils::AUDIO_FORMAT_STR = ".ogg";
+const std::string SystemSoundManagerUtils::HAPTIC_FORMAT_STR = ".json";
+const std::string SystemSoundManagerUtils::RINGTONE_PATH = "/media/audio/";
+const std::string SystemSoundManagerUtils::STANDARD_HAPTICS_PATH = "/media/haptics/standard/synchronized/";
+const std::string SystemSoundManagerUtils::FDHEAD = "fd://";
 
 int32_t SystemSoundManagerUtils::GetCurrentUserId()
 {
@@ -252,6 +260,11 @@ std::string SystemSoundManagerUtils::GetErrorReason(const int32_t &errorCode)
     return errorReason;
 }
 
+bool SystemSoundManagerUtils::IsSupportVibrator()
+{
+    return OHOS::system::GetBoolParameter("const.vibrator.support_vibrator", true);
+}
+
 std::string SystemSoundManagerUtils::GetTonePlaybackErrorReason(const int32_t &errorCode)
 {
     std::string errorReason = "";
@@ -261,6 +274,8 @@ std::string SystemSoundManagerUtils::GetTonePlaybackErrorReason(const int32_t &e
         errorReason = "Open audio uri failed!";
     } else if (errorCode == QUERY_FAILED) {
         errorReason = "query failed, ringtone library error!";
+    } else if (errorCode == HAPTIC_SOURCE_INVALID) {
+        errorReason = "Haptic source is invalid, haptic playback is muted!";
     } else {
         errorReason = "Invalid error";
     }
@@ -279,6 +294,52 @@ std::string SystemSoundManagerUtils::ExtractDisplayName(const std::string &uri)
         }
     }
     return displayName;
+}
+
+bool SystemSoundManagerUtils::IsFileExisting(const std::string &fileUri)
+{
+    struct stat buffer;
+    return (stat(fileUri.c_str(), &buffer) == 0);
+}
+
+std::string SystemSoundManagerUtils::GetHapticUriInHapticDir(const std::string &audioUri,
+    const std::string &ringtonePath, const std::string &hapticsPath)
+{
+    std::string hapticUri = audioUri;
+    size_t pos = hapticUri.find(ringtonePath);
+    if (pos == std::string::npos) {
+        return "";
+    }
+    hapticUri.replace(pos, ringtonePath.size(), hapticsPath);
+    if (hapticUri.length() > AUDIO_FORMAT_STR.length() &&
+        hapticUri.rfind(AUDIO_FORMAT_STR) == hapticUri.length() - AUDIO_FORMAT_STR.length()) {
+        hapticUri.replace(hapticUri.rfind(AUDIO_FORMAT_STR), AUDIO_FORMAT_STR.length(), HAPTIC_FORMAT_STR);
+        if (IsFileExisting(hapticUri)) {
+            return hapticUri;
+        }
+    }
+    return "";
+}
+
+std::string SystemSoundManagerUtils::GetHapticUriInAudioDir(const std::string &audioUri,
+    const std::string &hapticsPath)
+{
+    std::string hapticUri = "";
+    if (audioUri.length() <= AUDIO_FORMAT_STR.length() ||
+        audioUri.rfind(AUDIO_FORMAT_STR) != audioUri.length() - AUDIO_FORMAT_STR.length()) {
+        MEDIA_LOGW("invalid audio uri: %{public}s", audioUri.c_str());
+        return hapticUri;
+    }
+    hapticUri = audioUri;
+    if (!hapticsPath.empty()) {
+        hapticUri.replace(0, hapticUri.rfind("/"), hapticsPath);
+    }
+    hapticUri.replace(hapticUri.rfind(AUDIO_FORMAT_STR), AUDIO_FORMAT_STR.length(), HAPTIC_FORMAT_STR);
+    if (!IsFileExisting(hapticUri)) {
+        MEDIA_LOGW("Failed to find the vibration json file for audioUri.");
+        return "";
+    }
+    return hapticUri;
 }
 
 std::string SystemSoundManagerUtils::EncryptUri(const std::string &uri)

@@ -16,6 +16,7 @@
 #include "media_errors.h"
 #include "system_tone_player_unit_test.h"
 #include "system_tone_player_impl.h"
+#include "system_sound_manager_utils.h"
 
 using namespace OHOS::AbilityRuntime;
 using namespace testing::ext;
@@ -91,7 +92,7 @@ HWTEST(SystemTonePlayerUnitTest, Media_TonePlayer_Unit_Test_002, TestSize.Level1
     std::string audioUri = "/data/test/ringtone.ogg";
     std::string ringtonePath = "/data/test/";
     std::string hapticsPath = "/data/test/";
-    std::string result = systemTonePlayerImpl_->GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
+    std::string result = SystemSoundManagerUtils::GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
     EXPECT_EQ(result, "/data/test/ringtone.json");
 }
 
@@ -109,7 +110,7 @@ HWTEST(SystemTonePlayerUnitTest, Media_TonePlayer_Unit_Test_003, TestSize.Level1
     std::string audioUri = "/media/audio/test.oggg";
     std::string ringtonePath = "/media/audio/";
     std::string hapticsPath = "/media/haptics/";
-    std::string result = systemTonePlayerImpl_->GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
+    std::string result = SystemSoundManagerUtils::GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
     EXPECT_EQ(result, "");
 }
 
@@ -127,7 +128,7 @@ HWTEST(SystemTonePlayerUnitTest, Media_TonePlayer_Unit_Test_004, TestSize.Level1
     std::string audioUri = ".ogg";
     std::string ringtonePath = ".";
     std::string hapticsPath = ".";
-    std::string result = systemTonePlayerImpl_->GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
+    std::string result = SystemSoundManagerUtils::GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
     EXPECT_EQ(result, "");
 }
 
@@ -145,7 +146,7 @@ HWTEST(SystemTonePlayerUnitTest, Media_TonePlayer_Unit_Test_005, TestSize.Level1
     std::string audioUri = "/";
     std::string ringtonePath = "/";
     std::string hapticsPath = "/";
-    std::string result = systemTonePlayerImpl_->GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
+    std::string result = SystemSoundManagerUtils::GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
     EXPECT_EQ(result, "");
 }
 
@@ -574,21 +575,6 @@ HWTEST(SystemTonePlayerUnitTest, Media_TonePlayer_Unit_Test_031, TestSize.Level1
     ToneHapticsFeature feature;
     result = systemTonePlayerImpl_->GetHapticsFeature(feature);
     EXPECT_EQ(result, MSERR_OK);
-}
-
-/**
- * @tc.name  : Test MediaTonePlayer
- * @tc.number: Media_TonePlayert_032
- * @tc.desc  : Test GetNonSyncHapticsUriFromCfg
- */
-HWTEST(SystemTonePlayerUnitTest, Media_TonePlayer_Unit_Test_032, TestSize.Level1)
-{
-    auto context_ = std::make_shared<ContextImpl>();
-    auto systemSoundMgr_ = std::make_shared<SystemSoundManagerImpl>();
-    SystemToneType systemToneType = SYSTEM_TONE_TYPE_SIM_CARD_0;
-    auto systemTonePlayerImpl_ = std::make_shared<SystemTonePlayerImpl>(context_, *systemSoundMgr_, systemToneType);
-    std::string result = systemSoundMgr_->GetNonSyncHapticsUriFromCfg();
-    EXPECT_NE(result, " ");
 }
 
 /**

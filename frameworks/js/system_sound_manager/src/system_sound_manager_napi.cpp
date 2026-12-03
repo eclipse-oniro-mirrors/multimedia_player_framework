@@ -486,17 +486,17 @@ napi_value SystemSoundManagerNapi::Init(napi_env env, napi_value exports)
 
 shared_ptr<AbilityRuntime::Context> SystemSoundManagerNapi::GetAbilityContext(napi_env env, napi_value contextArg)
 {
-    MEDIA_LOGI("SystemSoundManagerNapi::GetAbilityContext");
+    MEDIA_LOGD("SystemSoundManagerNapi::GetAbilityContext");
     bool stageMode = false;
 
     napi_status status = AbilityRuntime::IsStageContext(env, contextArg, stageMode);
     if (status == napi_ok && stageMode) {
-        MEDIA_LOGI("GetAbilityContext: Getting context with stage model");
+        MEDIA_LOGD("GetAbilityContext: Getting context with stage model");
         auto context = AbilityRuntime::GetStageModeContext(env, contextArg);
         CHECK_AND_RETURN_RET_LOG(context != nullptr, nullptr, "Failed to obtain ability in STAGE mode");
         return context;
     } else {
-        MEDIA_LOGI("GetAbilityContext: Getting context with FA model");
+        MEDIA_LOGD("GetAbilityContext: Getting context with FA model");
         auto ability = AbilityRuntime::GetCurrentAbility(env);
         CHECK_AND_RETURN_RET_LOG(ability != nullptr, nullptr, "Failed to obtain ability in FA mode");
         auto faContext = ability->GetAbilityContext();

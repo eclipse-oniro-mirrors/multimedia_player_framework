@@ -16,6 +16,7 @@
 #include "media_errors.h"
 #include "ringtone_player_unit_test.h"
 #include "ringtone_player_impl.h"
+#include "system_sound_manager_utils.h"
 
 using namespace OHOS::AbilityRuntime;
 using namespace testing::ext;
@@ -150,7 +151,7 @@ HWTEST(RingtonePlayerUnitTest, Media_RingtonePlayer_001, TestSize.Level1)
     std::string audioUri = "/data/test/ringtone.ogg";
     std::string ringtonePath = "/data/test/";
     std::string hapticsPath = "/data/test/";
-    std::string result = ringtonePlayerImpl_->GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
+    std::string result = SystemSoundManagerUtils::GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
     EXPECT_EQ(result, "/data/test/ringtone.json");
 }
 
@@ -168,7 +169,7 @@ HWTEST(RingtonePlayerUnitTest, Media_RingtonePlayer_002, TestSize.Level1)
     std::string audioUri = "/media/audio/test.oggg";
     std::string ringtonePath = "/media/audio/";
     std::string hapticsPath = "/media/haptics/";
-    std::string result = ringtonePlayerImpl_->GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
+    std::string result = SystemSoundManagerUtils::GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
     EXPECT_EQ(result, "");
 }
 
@@ -186,7 +187,7 @@ HWTEST(RingtonePlayerUnitTest, Media_RingtonePlayer_003, TestSize.Level1)
     std::string audioUri = ".ogg";
     std::string ringtonePath = ".";
     std::string hapticsPath = ".";
-    std::string result = ringtonePlayerImpl_->GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
+    std::string result = SystemSoundManagerUtils::GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
     EXPECT_EQ(result, "");
 }
 
@@ -204,7 +205,7 @@ HWTEST(RingtonePlayerUnitTest, Media_RingtonePlayer_004, TestSize.Level1)
     std::string audioUri = "/";
     std::string ringtonePath = "/";
     std::string hapticsPath = "/";
-    std::string result = ringtonePlayerImpl_->GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
+    std::string result = SystemSoundManagerUtils::GetHapticUriInHapticDir(audioUri, ringtonePath, hapticsPath);
     EXPECT_EQ(result, "");
 }
 
