@@ -115,66 +115,50 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AccountObserver_OnAccountsSwitch_False
     EXPECT_FALSE(ret);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, AccountObserver_Init_NotDied_001, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, AccountObserver_Register_CreateListener_001, TestSize.Level2)
 {
     AccountSA::MockOsAccountManagerActions mockActions;
     EXPECT_CALL(mockActions, SubscribeOsAccount(testing::_)).WillRepeatedly(Return(ERR_OK));
     EXPECT_CALL(mockActions, UnsubscribeOsAccount(testing::_)).WillRepeatedly(Return(ERR_OK));
     auto &observer = AccountObserver::GetInstance();
-    // died=true 分支会重新创建 accountListener_，用于区分 else 分支
-    observer.isAccountListenerDied_.store(true);
     observer.accountListener_ = nullptr;
-    bool ret = observer.Init();
+    auto cb = std::make_shared<MockAccountObserverCallBack>();
+    bool ret = observer.RegisterAccountObserverCallBack(cb);
     EXPECT_TRUE(ret);
-    // 验证被测函数在 died=true 分支创建监听器这一副作用
     EXPECT_NE(observer.accountListener_, nullptr);
-    observer.isAccountListenerDied_.store(true);
+    observer.UnregisterAccountObserverCallBack(cb);
     observer.accountListener_ = nullptr;
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, AccountObserver_Init_AlreadyAlive_001, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, AccountObserver_Register_ListenerKept_001, TestSize.Level2)
 {
     AccountSA::MockOsAccountManagerActions mockActions;
     EXPECT_CALL(mockActions, SubscribeOsAccount(testing::_)).WillRepeatedly(Return(ERR_OK));
     EXPECT_CALL(mockActions, UnsubscribeOsAccount(testing::_)).WillRepeatedly(Return(ERR_OK));
     auto &observer = AccountObserver::GetInstance();
-    // died=false 的 else 分支不重建监听器，accountListener_ 应保持不变
-    observer.isAccountListenerDied_.store(false);
-    observer.accountListener_ = nullptr;
-    bool ret = observer.Init();
+    AccountSA::OsAccountSubscribeInfo subscribeInfo;
+    observer.accountListener_ = std::make_shared<AccountListener>(subscribeInfo);
+    auto expectedListener = observer.accountListener_;
+    auto cb = std::make_shared<MockAccountObserverCallBack>();
+    bool ret = observer.RegisterAccountObserverCallBack(cb);
     EXPECT_TRUE(ret);
-    EXPECT_EQ(observer.accountListener_, nullptr);
-    observer.isAccountListenerDied_.store(true);
+    EXPECT_EQ(observer.accountListener_, expectedListener);
+    observer.UnregisterAccountObserverCallBack(cb);
+    observer.accountListener_ = nullptr;
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, AccountObserver_Init_SubscribeFail_001, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, AccountObserver_Register_SubscribeFail_001, TestSize.Level2)
 {
     AccountSA::MockOsAccountManagerActions mockActions;
     EXPECT_CALL(mockActions, SubscribeOsAccount(testing::_)).WillRepeatedly(Return(1));
     EXPECT_CALL(mockActions, UnsubscribeOsAccount(testing::_)).WillRepeatedly(Return(ERR_OK));
     auto &observer = AccountObserver::GetInstance();
-    observer.isAccountListenerDied_.store(true);
     observer.accountListener_ = nullptr;
-    bool ret = observer.Init();
+    auto cb = std::make_shared<MockAccountObserverCallBack>();
+    bool ret = observer.RegisterAccountObserverCallBack(cb);
     EXPECT_TRUE(ret);
-    EXPECT_TRUE(observer.isAccountListenerDied_.load());
-    observer.accountListener_ = nullptr;
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, AccountObserver_Init_SubscribeSuccess_001, TestSize.Level2)
-{
-    AccountSA::MockOsAccountManagerActions mockActions;
-    EXPECT_CALL(mockActions, SubscribeOsAccount(testing::_)).WillRepeatedly(Return(ERR_OK));
-    EXPECT_CALL(mockActions, UnsubscribeOsAccount(testing::_)).WillRepeatedly(Return(ERR_OK));
-    auto &observer = AccountObserver::GetInstance();
-    observer.isAccountListenerDied_.store(true);
-    observer.accountListener_ = nullptr;
-    bool ret = observer.Init();
-    EXPECT_TRUE(ret);
-    EXPECT_FALSE(observer.isAccountListenerDied_.load());
-    EXPECT_NE(observer.accountListener_, nullptr);
-    observer.isAccountListenerDied_.store(true);
-    observer.accountListener_ = nullptr;
+    EXPECT_EQ(observer.accountListener_, nullptr);
+    observer.UnregisterAccountObserverCallBack(cb);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, AccountObserver_UnregisterObserver_UnsubscribeCalled_001, TestSize.Level2)
@@ -183,13 +167,10 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AccountObserver_UnregisterObserver_Uns
     EXPECT_CALL(mockActions, SubscribeOsAccount(testing::_)).WillRepeatedly(Return(ERR_OK));
     EXPECT_CALL(mockActions, UnsubscribeOsAccount(testing::_)).WillRepeatedly(Return(ERR_OK));
     auto &observer = AccountObserver::GetInstance();
-    observer.isAccountListenerDied_.store(true);
-    observer.accountListener_ = nullptr;
-    observer.Init();
-    EXPECT_NE(observer.accountListener_, nullptr);
+    AccountSA::OsAccountSubscribeInfo subscribeInfo;
+    observer.accountListener_ = std::make_shared<AccountListener>(subscribeInfo);
     observer.UnregisterObserver();
-    EXPECT_TRUE(observer.isAccountListenerDied_.load());
-    observer.accountListener_ = nullptr;
+    EXPECT_EQ(observer.accountListener_, nullptr);
 }
 
 } // namespace Media

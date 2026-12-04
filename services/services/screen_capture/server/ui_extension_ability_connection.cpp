@@ -31,60 +31,64 @@ namespace Media {
 void UIExtensionAbilityConnection::OnAbilityConnectDone(const AppExecFwk::ElementName &element,
     const sptr<IRemoteObject> &remoteObject, int32_t resultCode)
 {
-    CHECK_AND_RETURN_LOG(status_ == ConnectStatus::UNKNOWN, "status is not UNKNOWN");
     CHECK_AND_RETURN_LOG(remoteObject != nullptr, "remoteObject is nullptr");
-    status_ = ConnectStatus::STARTING;
+    ConnectStatus expected = ConnectStatus::UNKNOWN;
+    CHECK_AND_RETURN_LOG(status_.compare_exchange_strong(expected, ConnectStatus::STARTING), "status is not UNKNOWN");
+    remoteObject_ = remoteObject;
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    remoteObject_ = remoteObject;
     data.WriteInt32(SIGNAL_NUM);
     data.WriteString16(u"bundleName");
-    data.WriteString16(Str8ToStr16(GetScreenCaptureSystemParam()
-        ["const.multimedia.screencapture.screenrecorderbundlename"]));
+    data.WriteString16(
+        Str8ToStr16(GetScreenCaptureSystemParam()["const.multimedia.screencapture.screenrecorderbundlename"]));
     data.WriteString16(u"abilityName");
-    data.WriteString16(Str8ToStr16(GetScreenCaptureSystemParam()
-        ["const.multimedia.screencapture.screenrecorderabilityname"]));
+    data.WriteString16(
+        Str8ToStr16(GetScreenCaptureSystemParam()["const.multimedia.screencapture.screenrecorderabilityname"]));
     data.WriteString16(u"parameters");
     data.WriteString16(Str8ToStr16(commandStr_));
-    MEDIA_LOGI("UIExtensionAbilityConnection::OnAbilityConnectDone start");
+    MEDIA_LOGI("OnAbilityConnectDone start");
     auto ret = remoteObject->SendRequest(IAbilityConnection::ON_ABILITY_CONNECT_DONE, data, reply, option);
     CHECK_AND_RETURN_LOG(ret == MSERR_OK, "on ability connect done failed, error: %{public}d", ret);
-    if (status_ == ConnectStatus::STARTING) {
-        status_ = ConnectStatus::STARTED;
-    } else if (status_ == ConnectStatus::CLOSING) {
-        status_ = ConnectStatus::STARTED;
+    expected = ConnectStatus::STARTING;
+    if (status_.compare_exchange_strong(expected, ConnectStatus::STARTED)) {
+        MEDIA_LOGI("OnAbilityConnectDone end");
+        return;
+    }
+    expected = ConnectStatus::CLOSING;
+    if (status_.compare_exchange_strong(expected, ConnectStatus::STARTED)) {
         CloseDialog();
     }
-    MEDIA_LOGI("UIExtensionAbilityConnection::OnAbilityConnectDone end");
+    MEDIA_LOGI("OnAbilityConnectDone end");
 }
 
-void UIExtensionAbilityConnection::OnAbilityDisconnectDone(const AppExecFwk::ElementName &element,
-    int32_t resultCode)
+void UIExtensionAbilityConnection::OnAbilityDisconnectDone(const AppExecFwk::ElementName &element, int32_t resultCode)
 {
-    MEDIA_LOGI("UIExtensionAbilityConnection::OnAbilityDisconnectDone start");
+    MEDIA_LOGI("OnAbilityDisconnectDone start");
 }
 
 bool UIExtensionAbilityConnection::CloseDialog()
 {
-    if (status_ != ConnectStatus::STARTED) {
-        status_ = ConnectStatus::CLOSING;
-        MEDIA_LOGI("UIExtensionAbilityConnection::CloseDialog status is not STARTED");
+    ConnectStatus expected = ConnectStatus::STARTED;
+    if (!status_.compare_exchange_strong(expected, ConnectStatus::CLOSING) &&
+        (expected == ConnectStatus::UNKNOWN || expected == ConnectStatus::STARTING)) {
+        status_.compare_exchange_strong(expected, ConnectStatus::CLOSING);
+    }
+    if (expected != ConnectStatus::STARTED) {
+        MEDIA_LOGI("CloseDialog status is not STARTED");
         return true;
     }
-    status_ = ConnectStatus::CLOSING;
+    if (remoteObject_ == nullptr) {
+        return true;
+    }
+    MEDIA_LOGI("CloseDialog send close request.");
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    if (remoteObject_ != nullptr) {
-        MEDIA_LOGI("UIExtensionAbilityConnection::CloseDialog send close request.");
-        int32_t ret = remoteObject_->SendRequest(CLOSE_CONNECTION, data, reply, option);
-        status_ = ConnectStatus::CLOSED;
-        CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, false,
-            "UIExtensionAbilityConnection::CloseDialog SendRequest failed.");
-        return reply.ReadInt32() == 0;
-    }
-    return true;
+    int32_t ret = remoteObject_->SendRequest(CLOSE_CONNECTION, data, reply, option);
+    status_.store(ConnectStatus::CLOSED);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, false, "CloseDialog SendRequest failed.");
+    return reply.ReadInt32() == 0;
 }
 } // namespace Media
 } // namespace OHOS

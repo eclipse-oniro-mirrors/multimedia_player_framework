@@ -48,12 +48,11 @@ OHOS::Rect GetCropRegionFromMetadata(const OHOS::sptr<OHOS::SurfaceBuffer> &surf
     if (surfaceBuffer == nullptr) {
         return rsRect;
     }
-    OHOS::HDI::Display::Graphic::Common::V1_0::BufferHandleMetaRegion metaRegion;
+    OHOS::HDI::Display::Graphic::Common::V1_0::BufferHandleMetaRegion metaRegion{};
     std::vector<uint8_t> metaData;
     auto metaRet = surfaceBuffer->GetMetadata(OHOS::HDI::Display::Graphic::Common::V1_0::ATTRKEY_CROP_REGION, metaData);
-    if (metaRet == OHOS::GSERROR_OK &&
-        memcpy_s(&metaRegion, sizeof(OHOS::HDI::Display::Graphic::Common::V1_0::BufferHandleMetaRegion),
-            metaData.data(), metaData.size()) == EOK) {
+    if (metaRet == OHOS::GSERROR_OK && metaData.size() == sizeof(metaRegion) &&
+        memcpy_s(&metaRegion, sizeof(metaRegion), metaData.data(), metaData.size()) == EOK) {
         rsRect.x = static_cast<int32_t>(metaRegion.left);
         rsRect.y = static_cast<int32_t>(metaRegion.top);
         rsRect.w = static_cast<int32_t>(metaRegion.width);
@@ -72,8 +71,8 @@ void SetVideoBufferMetadata(const OHOS::sptr<OHOS::SurfaceBuffer> &surfaceBuffer
     auto setRectKey = [&ohAvBuffer](OH_AVFormat *format, const char *key, const OHOS::Rect &rect) {
         int32_t rectData[4] = {rect.x, rect.y, rect.w, rect.h};
         bool formatRes = OH_AVFormat_SetIntBuffer(format, key, rectData, sizeof(rectData) / sizeof(rectData[0]));
-        OH_AVErrCode paramRes = OH_AVBuffer_SetParameter(
-            reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()), format);
+        OH_AVErrCode paramRes = OH_AVBuffer_SetParameter(reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()),
+            format);
         TRUE_LOG(!formatRes || paramRes != AV_ERR_OK, MEDIA_LOGE,
             "OH_AVFormat_SetIntBuffer %{public}s or OH_AVBuffer_SetParameter failed.", key);
     };
@@ -99,8 +98,7 @@ void SetVideoBufferMetadata(const OHOS::sptr<OHOS::SurfaceBuffer> &surfaceBuffer
     }
     int32_t orientation = static_cast<int32_t>(angle);
     bool formatRes = OH_AVFormat_SetIntValue(format, OH_SCREEN_CAPTURE_SCREEN_ORIENTATION, orientation);
-    OH_AVErrCode paramRes = OH_AVBuffer_SetParameter(reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()),
-        format);
+    OH_AVErrCode paramRes = OH_AVBuffer_SetParameter(reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()), format);
     TRUE_LOG(!formatRes || paramRes != AV_ERR_OK, MEDIA_LOGE,
         "OH_AVFormat_SetIntValue SCREEN_ORIENTATION or OH_AVBuffer_SetParameter failed.");
     OH_AVFormat_Destroy(format);
@@ -179,10 +177,10 @@ OH_AVSCREEN_CAPTURE_ErrCode NativeScreenCaptureDataCallback::OnProcessAudioBuffe
         audioSourceType);
     if (errCode == AV_SCREEN_CAPTURE_ERR_OK) {
         MEDIA_LOGD("OnProcessAudioBuffer: %{public}" PRIu64 " In",
-            reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId);
+            reinterpret_cast<ScreenCaptureObject *>(capture)->uniqueId_);
         callback_(capture, reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()), bufferType, timestamp, userData_);
         MEDIA_LOGD("OnProcessAudioBuffer: %{public}" PRIu64 " Out",
-            reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId);
+            reinterpret_cast<ScreenCaptureObject *>(capture)->uniqueId_);
         if (ohAvBuffer->buffer_ == nullptr || ohAvBuffer->buffer_->memory_ == nullptr) {
             return AV_SCREEN_CAPTURE_ERR_INVALID_VAL;
         }
@@ -235,11 +233,11 @@ OH_AVSCREEN_CAPTURE_ErrCode NativeScreenCaptureDataCallback::OnProcessVideoBuffe
     OH_AVSCREEN_CAPTURE_ErrCode errCode = AcquireVideoBuffer(screenCaptureObj->screenCapture_, ohAvBuffer, timestamp);
     if (errCode == AV_SCREEN_CAPTURE_ERR_OK) {
         MEDIA_LOGD("OnProcessVideoBuffer: %{public}" PRIu64 " In",
-            reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId);
+            reinterpret_cast<ScreenCaptureObject *>(capture)->uniqueId_);
         callback_(capture, reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()),
             OH_AVScreenCaptureBufferType::OH_SCREEN_CAPTURE_BUFFERTYPE_VIDEO, timestamp, userData_);
         MEDIA_LOGD("OnProcessVideoBuffer: %{public}" PRIu64 " Out",
-            reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId);
+            reinterpret_cast<ScreenCaptureObject *>(capture)->uniqueId_);
     }
     errCode = ReleaseVideoBuffer(screenCaptureObj->screenCapture_);
     return errCode;

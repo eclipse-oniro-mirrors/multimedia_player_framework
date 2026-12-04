@@ -393,7 +393,7 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_StopScreenCapture(struct OH_AVScr
 #endif
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
     MEDIA_LOGI("OH_AVScreenCapture_StopScreenCapture In: %{public}" PRIu64,
-        reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId);
+        reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId_);
 
     struct ScreenCaptureObject *screenCaptureObj = reinterpret_cast<ScreenCaptureObject *>(capture);
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
@@ -433,7 +433,7 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_StopScreenRecording(struct OH_AVS
 #endif
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
     MEDIA_LOGI("OH_AVScreenCapture_StopScreenRecording In: %{public}" PRIu64,
-        reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId);
+        reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId_);
 
     struct ScreenCaptureObject *screenCaptureObj = reinterpret_cast<ScreenCaptureObject *>(capture);
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
@@ -452,7 +452,7 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_PresentPicker(struct OH_AVScreenC
 #endif
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
     MEDIA_LOGI("OH_AVScreenCapture_PresentPicker In: %{public}" PRIu64,
-        reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId);
+        reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId_);
 
     struct ScreenCaptureObject *screenCaptureObj = reinterpret_cast<ScreenCaptureObject *>(capture);
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
@@ -1251,7 +1251,7 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_PauseScreenCapture(struct OH_AVSc
 #endif
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
     MEDIA_LOGI("OH_AVScreenCapture_PauseScreenCapture In: %{public}" PRIu64,
-        reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId);
+        reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId_);
 
     struct ScreenCaptureObject *screenCaptureObj = reinterpret_cast<ScreenCaptureObject *>(capture);
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
@@ -1269,7 +1269,7 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_ResumeScreenCapture(struct OH_AVS
 #endif
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
     MEDIA_LOGI("OH_AVScreenCapture_ResumeScreenCapture In: %{public}" PRIu64,
-        reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId);
+        reinterpret_cast<ScreenCaptureObject*>(capture)->uniqueId_);
 
     struct ScreenCaptureObject *screenCaptureObj = reinterpret_cast<ScreenCaptureObject *>(capture);
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,

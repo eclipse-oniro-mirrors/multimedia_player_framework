@@ -28,39 +28,50 @@ namespace Media {
 AccountObserver &AccountObserver::GetInstance()
 {
     static AccountObserver instance;
-    instance.Init();
     return instance;
 }
 
 AccountObserver::AccountObserver()
 {
-    MEDIA_LOGI("%{public}" PRIu64 " Instances create", uniqueId_);
+    MEDIA_LOGI("Instances create");
 }
 
 AccountObserver::~AccountObserver()
 {
     UnregisterObserver();
-    MEDIA_LOGI("%{public}" PRIu64 " Instances destroy", uniqueId_);
+    MEDIA_LOGI("Instances destroy");
 }
 
 bool AccountObserver::RegisterAccountObserverCallBack(std::weak_ptr<AccountObserverCallBack> callback)
 {
-    MEDIA_LOGI("AccountObserver::RegisterAccountObserverCallBack START.");
+    MEDIA_LOGI("RegisterAccountObserverCallBack START.");
     std::unique_lock<std::mutex> lock(mutex_);
+    if (accountListener_ == nullptr) {
+        MEDIA_LOGI("Register Observer");
+        AccountSA::OsAccountSubscribeInfo osAccountSubscribeInfo;
+        osAccountSubscribeInfo.SetOsAccountSubscribeType(AccountSA::OS_ACCOUNT_SUBSCRIBE_TYPE::SWITCHED);
+        osAccountSubscribeInfo.SetName("ScreenCaptureAccountSubscriber");
+        accountListener_ = std::make_shared<AccountListener>(osAccountSubscribeInfo);
+        ErrCode errCode = AccountSA::OsAccountManager::SubscribeOsAccount(accountListener_);
+        if (errCode != ERR_OK) {
+            MEDIA_LOGE("subscribe failed, error code: %{public}d", errCode);
+            accountListener_ = nullptr;
+        }
+    }
     auto callbackPtr = callback.lock();
     if (callbackPtr) {
         accountObserverCallBacks_.push_back(callback);
-        MEDIA_LOGI("AccountObserver::RegisterAccountObserverCallBack vecSize: %{public}d",
+        MEDIA_LOGI("RegisterAccountObserverCallBack vecSize: %{public}d",
             static_cast<int32_t>(accountObserverCallBacks_.size()));
         return true;
     }
-    MEDIA_LOGI("%{public}" PRIu64 "AccountObserver CallBack is null", uniqueId_);
+    MEDIA_LOGI("CallBack is null");
     return false;
 }
 
 void AccountObserver::UnregisterAccountObserverCallBack(std::weak_ptr<AccountObserverCallBack> callback)
 {
-    MEDIA_LOGI("AccountObserver::UnregisterAccountObserverCallBack START.");
+    MEDIA_LOGI("UnregisterAccountObserverCallBack START.");
     std::unique_lock<std::mutex> lock(mutex_);
     auto unregisterCallBack = callback.lock();
     CHECK_AND_RETURN(unregisterCallBack != nullptr);
@@ -94,42 +105,14 @@ bool AccountObserver::OnAccountsSwitch()
     return ret;
 }
 
-bool AccountObserver::Init()
-{
-    if (isAccountListenerDied_.load()) {
-        MEDIA_LOGI("%{public}" PRIu64 " AccountObserver Init, Register Observer", uniqueId_);
-        UnregisterObserver();
-        if (RegisterObserver()) {
-            isAccountListenerDied_.store(false);
-        }
-    } else {
-        MEDIA_LOGI("AccountObserver exist : %{public}d", isAccountListenerDied_.load());
-    }
-    return true;
-}
-
-bool AccountObserver::RegisterObserver()
-{
-    MEDIA_LOGI("AccountObserver Register");
-    std::unique_lock<std::mutex> lock(mutex_);
-    AccountSA::OsAccountSubscribeInfo osAccountSubscribeInfo;
-    osAccountSubscribeInfo.SetOsAccountSubscribeType(AccountSA::OS_ACCOUNT_SUBSCRIBE_TYPE::SWITCHED);
-    osAccountSubscribeInfo.SetName("ScreenCaptureAccountSubscriber");
-    accountListener_ = std::make_shared<AccountListener>(osAccountSubscribeInfo);
-    ErrCode errCode = AccountSA::OsAccountManager::SubscribeOsAccount(accountListener_);
-    CHECK_AND_RETURN_RET_LOG(errCode == ERR_OK, false, "subscribe failed, error code: %{public}d", errCode);
-
-    return true;
-}
-
 void AccountObserver::UnregisterObserver()
 {
-    MEDIA_LOGI("AccountObserver Unregister");
+    MEDIA_LOGI("Unregister");
     std::unique_lock<std::mutex> lock(mutex_);
     if (accountListener_) {
         AccountSA::OsAccountManager::UnsubscribeOsAccount(accountListener_);
+        accountListener_ = nullptr;
     }
-    isAccountListenerDied_.store(true);
 }
 } // namespace Media
 } // namespace OHOS
