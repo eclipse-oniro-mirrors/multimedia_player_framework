@@ -413,7 +413,7 @@ napi_value SoundPoolNapi::JsPlay(napi_env env, napi_callback_info info)
             }
             MEDIA_LOGI("The js thread of play finishes execution and returns, streamId: %{public}d", streamId);
         }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
-                NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
+        NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
         asyncCtx.release();
     } else {
         DFX_API_CALL_FAIL(play);
