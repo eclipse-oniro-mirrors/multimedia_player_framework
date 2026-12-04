@@ -92,6 +92,8 @@ constexpr int32_t MADVISE_MAX_CALLS = 10; // 10 calls in 40 minutes
 namespace OHOS {
 namespace Media {
 constexpr uint32_t SERVER_MAX_NUMBER = 16;
+constexpr size_t MAX_PLAYER_INSTANCES_PER_APP = 500;   // max AVPlayer instances per app
+constexpr size_t MAX_PLAYER_INSTANCES_TOTAL = 2000;    // max total AVPlayer instances
 MediaServerManager &MediaServerManager::GetInstance()
 {
     static MediaServerManager instance;
@@ -381,6 +383,18 @@ sptr<IRemoteObject> MediaServerManager::CreateStubObjectByType(StubType type)
 #ifdef SUPPORT_PLAYER
 sptr<IRemoteObject> MediaServerManager::CreatePlayerStubObject()
 {
+    pid_t pid = IPCSkeleton::GetCallingPid();
+    size_t pidPlayerCount = 0;
+    auto pidIt = pidToPlayerStubMap_.find(pid);
+    if (pidIt != pidToPlayerStubMap_.end()) {
+        pidPlayerCount = pidIt->second.size();
+    }
+    CHECK_AND_RETURN_RET_LOG(pidPlayerCount < MAX_PLAYER_INSTANCES_PER_APP, nullptr,
+        "The number of player services in current app has reached the per-app upper limit."
+        " Please release the applied resources.");
+    CHECK_AND_RETURN_RET_LOG(playerStubMap_.size() < MAX_PLAYER_INSTANCES_TOTAL, nullptr,
+        "The total number of player services has reached the upper limit."
+        " Please release the applied resources.");
 #ifdef PLAYER_USE_MEMORY_MANAGE
     sptr<PlayerServiceStub> playerStub;
     if (isMemMgrLoaded_.load()) {
@@ -405,7 +419,6 @@ sptr<IRemoteObject> MediaServerManager::CreatePlayerStubObject()
     sptr<IRemoteObject> object = playerStub->AsObject();
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "failed to create PlayerServiceStub");
 
-    pid_t pid = IPCSkeleton::GetCallingPid();
     playerStubMap_[object] = pid;
 
     StartMemoryReportTask();
