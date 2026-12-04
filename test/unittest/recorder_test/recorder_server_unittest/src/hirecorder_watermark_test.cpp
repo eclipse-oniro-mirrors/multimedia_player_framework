@@ -456,6 +456,7 @@ HWTEST_F(HiRecorderImplDirectTest, hirecorder_BuildWatermarkPipeline_PositionVio
 HWTEST_F(HiRecorderImplDirectTest, hirecorder_BuildPipeline_HasWatermark_001, TestSize.Level0)
 {
     impl_->source_ = VideoSourceType::VIDEO_SOURCE_SURFACE_YUV;
+    impl_->videoSourceSet_ = true;
     impl_->hasWatermark_ = true;
 
     // Create waterMarkFilter_ directly via FilterFactory
@@ -482,6 +483,7 @@ HWTEST_F(HiRecorderImplDirectTest, hirecorder_BuildPipeline_HasWatermark_001, Te
 HWTEST_F(HiRecorderImplDirectTest, hirecorder_BuildPipeline_NonYuvRgbaSource_001, TestSize.Level0)
 {
     impl_->source_ = VideoSourceType::VIDEO_SOURCE_BUTT;
+    impl_->videoSourceSet_ = true;
 
     int32_t ret = impl_->BuildPipeline();
     EXPECT_EQ(ret, MSERR_OK);
