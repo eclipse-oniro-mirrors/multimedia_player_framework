@@ -41,7 +41,7 @@ void ScreenCaptureServer::OnWindowLifecycle(SessionLifecycleEvent event)
     auto task = std::make_shared<TaskHandler<void>>([this, event] {
         switch (event) {
             case SessionLifecycleEvent::FOREGROUND: {
-                std::lock_guard<std::mutex> lock(captureIdsMutex_);
+                std::lock_guard<std::mutex> lock(mutex_);
                 curWindowLifecycle_ = event;
                 CHECK_AND_RETURN(IsCaptureScreen(curWindowInDisplayId_.load()));
                 CHECK_AND_RETURN(interestWindowId_ != -1);
@@ -49,7 +49,7 @@ void ScreenCaptureServer::OnWindowLifecycle(SessionLifecycleEvent event)
                 break;
             }
             case SessionLifecycleEvent::BACKGROUND: {
-                std::lock_guard<std::mutex> lock(captureIdsMutex_);
+                std::lock_guard<std::mutex> lock(mutex_);
                 curWindowLifecycle_ = event;
                 CHECK_AND_RETURN(IsCaptureScreen(curWindowInDisplayId_.load()));
                 NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE, nullptr);
@@ -73,7 +73,7 @@ void ScreenCaptureServer::OnWindowInfoChanged(Rosen::DisplayId displayId)
 {
     MEDIA_LOGI("OnWindowInfoChanged displayId: %{public}" PRIu64, displayId);
     auto task = std::make_shared<TaskHandler<void>>([this, displayId] {
-        if (captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW) {
+        if (IsWindowSelectionScene(captureScene_.load())) {
             curWindowInDisplayId_.store(displayId);
         }
         OnCaptureContentChanged();
@@ -101,7 +101,7 @@ void ScreenCaptureServer::OnScreenDisconnect(Rosen::ScreenId screenId)
 {
     MEDIA_LOGI("OnScreenDisconnect screenId: %{public}" PRIu64, screenId);
     auto task = std::make_shared<TaskHandler<void>>([this, screenId] {
-        std::lock_guard<std::mutex> lock(captureIdsMutex_);
+        std::lock_guard<std::mutex> lock(mutex_);
         if (IsCaptureScreen(screenId)) {
             NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_UNAVAILABLE,
                 nullptr);
@@ -248,10 +248,10 @@ void ScreenCaptureServer::OnBatchLifecycleEvent(
             {
                 std::lock_guard<std::mutex> lock(captureIdsMutex_);
                 missionInfos_ = std::move(missionInfos);
-                isGetAppMissionId_ = true;
             }
             std::lock_guard<std::mutex> lock(mutex_);
-            FinishPrepareSelectWindow();
+            appMissionArrived_.store(true);
+            FinishSelectWindow(GetDisplayIdOfWindows());
         }
         std::string events = payloadsJson.dump(4);
         MEDIA_LOGD("OnBatchLifecycleEvent payloadJsons %{public}s", events.c_str());
@@ -262,27 +262,15 @@ void ScreenCaptureServer::OnBatchLifecycleEvent(
 void ScreenCaptureServer::OnAppInstanceLifecycleEvent(
     const Rosen::ISessionLifecycleListener::LifecycleEventPayload &payload)
 {
-    MEDIA_LOGI("ScreenCaptureServer::OnAppInstanceLifecycleEvent Start. %{public}d", payload.sessionState_);
-    auto task = std::make_shared<TaskHandler<void>>([this, payload] {
-        uint64_t missionId = static_cast<uint64_t>(payload.persistentId_);
-        std::vector<uint64_t> allIds;
-        auto flags = UpdateMissionData(missionId, payload.sessionState_, allIds);
-        if (flags & ADD_WHITE_LIST) {
-            AddWhiteListWindows(allIds);
-        }
-        if (flags & NOTIFY_VISIBLE) {
-            NotifyWindowVisible(missionId);
-        }
-        if (flags & NOTIFY_UNAVAILABLE) {
-            NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_UNAVAILABLE,
-                nullptr);
-        }
-        if (flags & UPDATE_MIRROR) {
-            GetDisplayIdOfWindows();
-            ChangeMirrorScreen();
-        }
+    MEDIA_LOGI("ScreenCaptureServer: OnAppInstanceLifecycleEvent Start. %{public}d", payload.sessionState_);
+    uint64_t missionId = static_cast<uint64_t>(payload.persistentId_);
+    Rosen::SessionState sessionState = payload.sessionState_;
+    auto task = std::make_shared<TaskHandler<void>>([this, missionId, sessionState] {
+        std::lock_guard<std::mutex> lock(mutex_);
+        HandleAppLifecycleEvent(missionId, sessionState);
     });
     taskQue_.EnqueueTask(task);
 }
+
 } // namespace Media
 } // namespace OHOS

@@ -48,13 +48,13 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckCaptureMode_001, TestSize.Level2)
 
 /**
  * @tc.name: CheckCaptureMode_002
- * @tc.desc: captureMode is invalid value greater than CAPTURE_SPECIFIED_APP
+ * @tc.desc: captureMode is invalid value greater than CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY
  * @tc.type: FUNC
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckCaptureMode_002, TestSize.Level2)
 {
     int32_t ret = screenCaptureServer_->CheckCaptureMode(
-        static_cast<CaptureMode>(CaptureMode::CAPTURE_SPECIFIED_APP + 1));
+        static_cast<CaptureMode>(CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY + 1));
     ASSERT_EQ(ret, MSERR_INVALID_VAL);
 }
 
@@ -331,10 +331,14 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckDataType_002, TestSize.Level2)
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, IsSetHighlightConfig_001, TestSize.Level2)
 {
-    screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_WINDOW;
+    screenCaptureServer_->captureScene_.store(Scene::WINDOW);
     screenCaptureServer_->captureConfig_.highlightConfig.lineThickness = 4;
     screenCaptureServer_->captureConfig_.highlightConfig.lineColor = 0xffffff;
     screenCaptureServer_->captureConfig_.highlightConfig.mode = ScreenCaptureHighlightMode::HIGHLIGHT_MODE_CLOSED;
+    EXPECT_TRUE(screenCaptureServer_->IsSetHighlightConfig());
+    screenCaptureServer_->captureConfig_.highlightConfig.lineThickness = 3;
+    screenCaptureServer_->captureConfig_.highlightConfig.lineColor = 0xFF000000;
+    screenCaptureServer_->captureConfig_.highlightConfig.mode = ScreenCaptureHighlightMode::HIGHLIGHT_MODE_CORNER_WRAP;
     EXPECT_TRUE(screenCaptureServer_->IsSetHighlightConfig());
 }
 
@@ -614,7 +618,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ShowCursorInner_InvalidScreenId_001, T
 HWTEST_F(ScreenCaptureServerFunctionTest, ResizeCanvas_NotOriginalStream_001, TestSize.Level2)
 {
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
-    screenCaptureServer_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(0);
     screenCaptureServer_->captureConfig_.dataType = DataType::CAPTURE_FILE;
     EXPECT_EQ(screenCaptureServer_->ResizeCanvas(580, 1280), MSERR_INVALID_OPERATION);
 }
@@ -715,15 +718,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, IsSetHighlightConfig_NotSpecifiedWindo
     screenCaptureServer_->captureConfig_.highlightConfig.mode = ScreenCaptureHighlightMode::HIGHLIGHT_MODE_CLOSED;
     screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_HOME_SCREEN;
     EXPECT_FALSE(screenCaptureServer_->IsSetHighlightConfig());
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, IsSetHighlightConfig_Valid_001, TestSize.Level2)
-{
-    screenCaptureServer_->captureConfig_.highlightConfig.lineThickness = 3;
-    screenCaptureServer_->captureConfig_.highlightConfig.lineColor = 0xffffff;
-    screenCaptureServer_->captureConfig_.highlightConfig.mode = ScreenCaptureHighlightMode::HIGHLIGHT_MODE_CORNER_WRAP;
-    screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_WINDOW;
-    EXPECT_TRUE(screenCaptureServer_->IsSetHighlightConfig());
 }
 } // namespace Media
 } // namespace OHOS

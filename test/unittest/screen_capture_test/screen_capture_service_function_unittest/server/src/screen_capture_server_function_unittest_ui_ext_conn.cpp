@@ -17,8 +17,8 @@
 #include "mock/mock_remote_object.h"
 #include "screen_capture_server_function_unittest.h"
 #include "ui_extension_ability_connection.h"
-#include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include <gtest/gtest.h>
 
 using namespace testing::ext;
 using namespace OHOS::Media;
@@ -149,4 +149,3 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UIExtConn_CloseDialog_SendRequestFail_
 
 } // namespace Media
 } // namespace OHOS
-

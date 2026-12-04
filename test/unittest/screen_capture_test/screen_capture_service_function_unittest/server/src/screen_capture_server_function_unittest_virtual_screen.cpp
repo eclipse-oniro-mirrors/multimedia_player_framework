@@ -75,12 +75,12 @@ HWTEST_F(ScreenCaptureServerFunctionTest, MakeVirtualScreenExtended_DisplayEmpty
     screenCaptureServer_->virtualScreen_.reset();
 }
 
-// ===================== MakeVirtualScreenMirror (L2707-2719) =====================
+// ===================== PrepareVirtualScreenMirror (L2707-2719) =====================
 
-HWTEST_F(ScreenCaptureServerFunctionTest, MakeVirtualScreenMirror_InvalidScreenId_B1, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, PrepareVirtualScreenMirror_InvalidScreenId_B1, TestSize.Level2)
 {
     screenCaptureServer_->virtualScreen_.reset();
-    EXPECT_EQ(screenCaptureServer_->MakeVirtualScreenMirror(), MSERR_UNKNOWN);
+    EXPECT_EQ(screenCaptureServer_->PrepareVirtualScreenMirror(), MSERR_UNKNOWN);
 }
 
 // ===================== SetCaptureAreaInner (L3042-3075) =====================

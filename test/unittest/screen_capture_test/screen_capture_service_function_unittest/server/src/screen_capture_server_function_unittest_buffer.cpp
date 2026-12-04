@@ -42,7 +42,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_001, TestSize.Level2)
 
 HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_002, TestSize.Level2)
 {
-    screenCaptureServer_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(0);
     screenCaptureServer_->consumer_ = OHOS::Surface::CreateSurfaceAsConsumer();
     ASSERT_EQ(screenCaptureServer_->StopVideoCapture(), MSERR_OK);
 }
@@ -56,7 +55,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_003, TestSize.Level2)
 
 HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_004, TestSize.Level2)
 {
-    screenCaptureServer_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(0);
     screenCaptureServer_->consumer_ = nullptr;
     screenCaptureServer_->captureConfig_.dataType = DataType::CAPTURE_FILE;
     ASSERT_EQ(screenCaptureServer_->StopVideoCapture(), MSERR_OK);
@@ -64,7 +62,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_004, TestSize.Level2)
 
 HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_005, TestSize.Level2)
 {
-    screenCaptureServer_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(0);
     screenCaptureServer_->consumer_ = nullptr;
     screenCaptureServer_->captureConfig_.dataType = DataType::ORIGINAL_STREAM;
     ASSERT_EQ(screenCaptureServer_->StopVideoCapture(), MSERR_OK);

@@ -39,7 +39,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowLifecycle_Foreg
     MEDIA_LOGI("ServerCallback_OnWindowLifecycle_Foreground_001 start");
     ASSERT_NE(screenCaptureServer_, nullptr);
 
-    screenCaptureServer_->sourceDisplayIds_.push_back(screenCaptureServer_->curWindowInDisplayId_.load());
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({screenCaptureServer_->curWindowInDisplayId_.load()});
     screenCaptureServer_->interestWindowId_ = 1;
     screenCaptureServer_->OnWindowLifecycle(Rosen::ISessionLifecycleListener::SessionLifecycleEvent::FOREGROUND);
     WaitForTaskComplete();
@@ -54,7 +54,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowLifecycle_Foreg
     MEDIA_LOGI("ServerCallback_OnWindowLifecycle_Foreground_NotCaptureScreen_001 start");
     ASSERT_NE(screenCaptureServer_, nullptr);
 
-    screenCaptureServer_->sourceDisplayIds_.clear();
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
     screenCaptureServer_->interestWindowId_ = 1;
     screenCaptureServer_->OnWindowLifecycle(Rosen::ISessionLifecycleListener::SessionLifecycleEvent::FOREGROUND);
     WaitForTaskComplete();
@@ -69,7 +69,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowLifecycle_Foreg
     MEDIA_LOGI("ServerCallback_OnWindowLifecycle_Foreground_EmptyWindowIdList_001 start");
     ASSERT_NE(screenCaptureServer_, nullptr);
 
-    screenCaptureServer_->sourceDisplayIds_.push_back(screenCaptureServer_->curWindowInDisplayId_.load());
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({screenCaptureServer_->curWindowInDisplayId_.load()});
     screenCaptureServer_->interestWindowId_ = -1;
     screenCaptureServer_->OnWindowLifecycle(Rosen::ISessionLifecycleListener::SessionLifecycleEvent::FOREGROUND);
     WaitForTaskComplete();
@@ -83,7 +83,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowLifecycle_Backg
     MEDIA_LOGI("ServerCallback_OnWindowLifecycle_Background_001 start");
     ASSERT_NE(screenCaptureServer_, nullptr);
 
-    screenCaptureServer_->sourceDisplayIds_.push_back(screenCaptureServer_->curWindowInDisplayId_.load());
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({screenCaptureServer_->curWindowInDisplayId_.load()});
     screenCaptureServer_->OnWindowLifecycle(Rosen::ISessionLifecycleListener::SessionLifecycleEvent::BACKGROUND);
     WaitForTaskComplete();
 
@@ -97,7 +97,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowLifecycle_Backg
     MEDIA_LOGI("ServerCallback_OnWindowLifecycle_Background_NotCaptureScreen_001 start");
     ASSERT_NE(screenCaptureServer_, nullptr);
 
-    screenCaptureServer_->sourceDisplayIds_.clear();
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
     screenCaptureServer_->OnWindowLifecycle(Rosen::ISessionLifecycleListener::SessionLifecycleEvent::BACKGROUND);
     WaitForTaskComplete();
 
@@ -134,7 +134,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowInfoChanged_001
     MEDIA_LOGI("ServerCallback_OnWindowInfoChanged_001 start");
     ASSERT_NE(screenCaptureServer_, nullptr);
 
-    screenCaptureServer_->captureConfig_.captureMode = CAPTURE_SPECIFIED_WINDOW;
+    screenCaptureServer_->captureScene_.store(Scene::WINDOW);
     Rosen::DisplayId displayId = 12345;
     screenCaptureServer_->OnWindowInfoChanged(displayId);
     WaitForTaskComplete();
@@ -150,7 +150,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnScreenDisconnect_InLi
     screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
     Rosen::ScreenId screenId = 111;
-    screenCaptureServer_->sourceDisplayIds_.push_back(screenId);
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({screenId});
     screenCaptureServer_->OnScreenDisconnect(screenId);
     WaitForTaskComplete();
 
@@ -339,7 +339,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnScreenDisconnect_NotI
 
     screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
-    screenCaptureServer_->sourceDisplayIds_.clear();
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
     Rosen::ScreenId screenId = 999;
 
     screenCaptureServer_->OnScreenDisconnect(screenId);
@@ -517,14 +517,12 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnBatchLifecycleEvent_E
     ASSERT_NE(screenCaptureServer_, nullptr);
 
     screenCaptureServer_->missionInfos_.clear();
-    screenCaptureServer_->isGetAppMissionId_ = false;
 
     std::vector<Rosen::ISessionLifecycleListener::LifecycleEventPayload> emptyPayloads;
     screenCaptureServer_->OnBatchLifecycleEvent(emptyPayloads);
     WaitForTaskComplete();
 
     ASSERT_TRUE(screenCaptureServer_->missionInfos_.empty());
-    ASSERT_FALSE(screenCaptureServer_->isGetAppMissionId_);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnAppInstanceLifecycleEvent_DisconnectEmptyList_001,
@@ -622,7 +620,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowLifecycle_Foreg
     MEDIA_LOGI("ServerCallback_OnWindowLifecycle_Foreground_AllConditions_001 start");
     ASSERT_NE(screenCaptureServer_, nullptr);
 
-    screenCaptureServer_->sourceDisplayIds_.push_back(screenCaptureServer_->curWindowInDisplayId_.load());
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({screenCaptureServer_->curWindowInDisplayId_.load()});
     screenCaptureServer_->interestWindowId_ = 42;
     screenCaptureServer_->OnWindowLifecycle(Rosen::ISessionLifecycleListener::SessionLifecycleEvent::FOREGROUND);
     WaitForTaskComplete();
@@ -639,7 +637,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnScreenDisconnect_InLi
     screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE;
     Rosen::ScreenId screenId = 555;
-    screenCaptureServer_->sourceDisplayIds_.push_back(screenId);
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({screenId});
     screenCaptureServer_->OnScreenDisconnect(screenId);
     WaitForTaskComplete();
 

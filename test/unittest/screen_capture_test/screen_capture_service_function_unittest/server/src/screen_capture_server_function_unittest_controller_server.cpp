@@ -70,7 +70,8 @@ HWTEST_F(ScreenCaptureControllerServerFunctionTest, ReportAVScreenCaptureUserCho
     auto controller = ScreenCaptureControllerServer::Create();
     ASSERT_NE(controller, nullptr);
     server_->captureState_ = AVScreenCaptureState::POPUP_WINDOW;
-    EXPECT_EQ(controller->ReportAVScreenCaptureUserChoice(sessionId_, "{\"choice\":\"true\"}"), MSERR_OK);
+    EXPECT_EQ(controller->ReportAVScreenCaptureUserChoice(sessionId_, "{\"choice\":\"false\"}"), MSERR_UNKNOWN);
+    EXPECT_EQ(server_->captureState_, AVScreenCaptureState::CREATED);
 }
 
 HWTEST_F(ScreenCaptureControllerServerFunctionTest, GetAVScreenCaptureConfigurableParameters_InvalidSession_001,

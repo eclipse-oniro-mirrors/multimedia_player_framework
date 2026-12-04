@@ -18,8 +18,8 @@
 #include "media_errors.h"
 #include "mock/mock_os_account_manager.h"
 #include "screen_capture_server_function_unittest.h"
-#include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include <gtest/gtest.h>
 #include <memory>
 
 using namespace testing::ext;

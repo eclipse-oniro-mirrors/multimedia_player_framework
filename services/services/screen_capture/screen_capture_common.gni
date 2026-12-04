@@ -30,6 +30,7 @@ screen_capture_sources = [
   "$_sc/server/screen_capture_controller_server.cpp",
   "$_sc/server/screen_capture_listener_manager.cpp",
   "$_sc/server/screen_capture_server.cpp",
+  "$_sc/server/virtual_screen.cpp",
   "$_sc/server/screen_capture_server_callback.cpp",
   "$_sc/server/screen_capture_server_manager.cpp",
   "$_sc/server/ui_extension_ability_connection.cpp",

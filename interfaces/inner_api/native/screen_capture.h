@@ -89,8 +89,8 @@ enum CaptureMode : int32_t {
     CAPTURE_SPECIFIED_WINDOW = 2,
     /* capture virtual extended screen */
     CAPTURE_VIRTUAL_EXTENDED_SCREEN = 3,
-    /* capture a specified app */
-    CAPTURE_SPECIFIED_APP = 4,
+    /* capture specified window content only */
+    CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY = 4,
     CAPTURE_INVAILD = -1
 };
 

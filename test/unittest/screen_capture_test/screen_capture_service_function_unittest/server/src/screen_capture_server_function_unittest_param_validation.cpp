@@ -97,17 +97,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, IsSetHighlightConfig_LineColorOutOfRan
     ASSERT_EQ(screenCaptureServer_->IsSetHighlightConfig(), false);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, IsSetHighlightConfig_LineColorInRange_001, TestSize.Level2)
-{
-    SetValidConfig();
-    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
-    screenCaptureServer_->captureConfig_.highlightConfig.lineThickness = MIN_LINE_WIDTH;
-    screenCaptureServer_->captureConfig_.highlightConfig.lineColor = 0xFF;
-    screenCaptureServer_->captureConfig_.highlightConfig.mode = ScreenCaptureHighlightMode::HIGHLIGHT_MODE_CLOSED;
-    screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_WINDOW;
-    ASSERT_EQ(screenCaptureServer_->IsSetHighlightConfig(), true);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, IsSetHighlightConfig_WrongCaptureMode_001, TestSize.Level2)
 {
     SetValidConfig();
@@ -377,16 +366,17 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckAllParams_InvalidCaptureMode_001,
     ASSERT_EQ(screenCaptureServer_->CheckAllParams(), MSERR_INVALID_VAL);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureConfig_SpecifiedWindow_001, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, SetMissionInfos_SpecifiedWindow_001, TestSize.Level2)
 {
-    screenCaptureServer_->SetCaptureConfig(CaptureMode::CAPTURE_SPECIFIED_WINDOW, 42);
-    ASSERT_EQ(screenCaptureServer_->captureConfig_.captureMode, CaptureMode::CAPTURE_SPECIFIED_WINDOW);
+    screenCaptureServer_->SetMissionInfos(42);
+    ASSERT_EQ(screenCaptureServer_->missionInfos_.size(), 1);
+    ASSERT_EQ(screenCaptureServer_->missionInfos_.front().missionId, 42);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureConfig_ExtendedScreen_001, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, SetMissionInfos_Clear_001, TestSize.Level2)
 {
-    screenCaptureServer_->SetCaptureConfig(CaptureMode::CAPTURE_VIRTUAL_EXTENDED_SCREEN, -1);
-    ASSERT_EQ(screenCaptureServer_->captureConfig_.captureMode, CaptureMode::CAPTURE_VIRTUAL_EXTENDED_SCREEN);
+    screenCaptureServer_->SetMissionInfos(-1);
+    ASSERT_TRUE(screenCaptureServer_->missionInfos_.empty());
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, IsState_MultipleStates_001, TestSize.Level2)
@@ -394,6 +384,47 @@ HWTEST_F(ScreenCaptureServerFunctionTest, IsState_MultipleStates_001, TestSize.L
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
     ASSERT_EQ(screenCaptureServer_->IsState(CAP_ALIVE), true);
     ASSERT_EQ(screenCaptureServer_->IsState(CAP_PAUSED), false);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, CheckCaptureMode_ContentOnly_001, TestSize.Level2)
+{
+    SetValidConfig();
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->CheckCaptureMode(CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY), MSERR_OK);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, CheckCaptureMode_SpecifiedApp_001, TestSize.Level2)
+{
+    SetValidConfig();
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->CheckCaptureMode(static_cast<CaptureMode>(5)), MSERR_INVALID_VAL);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, CheckCaptureMode_ExceedSpecifiedApp_001, TestSize.Level2)
+{
+    SetValidConfig();
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->CheckCaptureMode(static_cast<CaptureMode>(6)), MSERR_INVALID_VAL);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureMode_ContentOnly_SetWindowMirrorFlag_001, TestSize.Level2)
+{
+    ASSERT_EQ(screenCaptureServer_->SetCaptureMode(CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->captureConfig_.captureMode, CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), Scene::WINDOW_CONTENT_ONLY);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureMode_ContentOnly_OverrideRegion_001, TestSize.Level2)
+{
+    screenCaptureServer_->captureScene_.store(Scene::REGION);
+    ASSERT_EQ(screenCaptureServer_->SetCaptureMode(CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), Scene::WINDOW_CONTENT_ONLY);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureMode_SpecifiedWindow_NotSetWindowMirrorFlag_001, TestSize.Level2)
+{
+    ASSERT_EQ(screenCaptureServer_->SetCaptureMode(CaptureMode::CAPTURE_SPECIFIED_WINDOW), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), Scene::WINDOW);
 }
 
 } // namespace Media

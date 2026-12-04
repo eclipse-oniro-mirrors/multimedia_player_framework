@@ -220,7 +220,11 @@ void ScreenCaptureServer::HandleNotificationButtonResponse(const std::string &bu
 
 bool ScreenCaptureServer::IsCaptureScreen(uint64_t displayId)
 {
-    return std::find(sourceDisplayIds_.begin(), sourceDisplayIds_.end(), displayId) != sourceDisplayIds_.end();
+    // Caller must hold mutex_ (same contract as VirtualScreen methods)
+    if (virtualScreen_ == nullptr) {
+        return false;
+    }
+    return virtualScreen_->IsCaptureScreen(displayId);
 }
 
 void ScreenCaptureServer::NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent event,
@@ -237,7 +241,7 @@ void ScreenCaptureServer::OnCaptureContentChanged(bool isMirrorChanged)
 {
     MEDIA_LOGI("OnCaptureContentChanged, displayId: %{public}" PRIu64 " event: %{public}d, lifecycle: %{public}d",
         curWindowInDisplayId_.load(), static_cast<int32_t>(curWindowEvent_), static_cast<int32_t>(curWindowLifecycle_));
-    std::lock_guard<std::mutex> lock(captureIdsMutex_);
+    std::lock_guard<std::mutex> lock(mutex_);
     if (!IsCaptureScreen(curWindowInDisplayId_.load())) {
         MEDIA_LOGI("OnCaptureContentChanged is in capture screen %{public}d", isMirrorChanged);
         if (isMirrorChanged || curWindowEvent_ == AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE) {
@@ -325,9 +329,8 @@ void ScreenCaptureServer::InitAppUserId()
     MEDIA_LOGI("InitAppUserId() appUserId_: %{public}d", appUserId_.load());
 }
 
-void ScreenCaptureServer::SetCaptureConfig(CaptureMode captureMode, int32_t missionId)
+void ScreenCaptureServer::SetMissionInfos(int32_t missionId)
 {
-    captureConfig_.captureMode = captureMode;
     std::lock_guard<std::mutex> lock(captureIdsMutex_);
     missionInfos_.clear();
     if (missionId != -1) { // -1 无效值
@@ -341,39 +344,49 @@ int32_t ScreenCaptureServer::PrepareSelectWindow(Json::Value &root)
         return MSERR_OK;
     }
     UpdateHighlightOutline(false);
+    if (IsState(CAP_RUNNING)) {
+        listenerManager_->UnregisterListeners(LF_WIN_LIFECYCLE | LF_WIN_INFO | LF_SCREEN_CONN | LF_APP_LIFECYCLE);
+    }
 
+    bool contentOnly = captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY;
     if (ParseAppMissionIds(root["appInformation"])) {
-        MEDIA_LOGI("Select app, wait for callback");
+        captureScene_.store(contentOnly ? Scene::APP_CONTENT_ONLY : Scene::APP);
         return MSERR_OK;
     }
     if (ParseMissionId(root["missionId"])) {
-        MEDIA_LOGI("Select window");
+        captureScene_.store(contentOnly ? Scene::WINDOW_CONTENT_ONLY : Scene::WINDOW);
     } else if (ParseDisplayId(root["displayId"])) {
-        MEDIA_LOGI("Select display");
-    } else {
-        MEDIA_LOGI("Fallback config");
+        captureScene_.store(Scene::SCREEN);
     }
-    return FinishPrepareSelectWindow();
-}
-
-int32_t ScreenCaptureServer::FinishPrepareSelectWindow()
-{
     UpdateHighlightOutline(true);
-    if (captureConfig_.captureMode == CaptureMode::CAPTURE_VIRTUAL_EXTENDED_SCREEN) {
+    if (captureScene_.load() == Scene::EXTENDED) {
         return OnReceiveUserPrivacyAuthority(true);
     }
+    return FinishSelectWindow(GetDisplayIdOfWindows());
+}
+
+int32_t ScreenCaptureServer::FinishSelectWindow(uint64_t displayId)
+{
+    if (IsState(CAP_RUNNING)) {
+        CHECK_AND_RETURN_RET_LOG(virtualScreen_ != nullptr, MSERR_UNKNOWN, "reselect without virtual screen");
+        CHECK_AND_RETURN_RET_LOG(virtualScreen_->SwitchMirror(BuildMirrorVariant(), BuildMirrorContext())
+            == MSERR_OK, MSERR_UNKNOWN, "reselect SwitchMirror failed");
+        CHECK_AND_RETURN_RET_LOG(RegisterSceneListeners(LF_SCREEN_CONN) == MSERR_OK, MSERR_UNKNOWN,
+            "reselect RegisterListeners failed");
+    }
     ScreenCaptureUserSelectionInfo selectionInfo;
-    if (captureConfig_.captureMode == CaptureMode::CAPTURE_SPECIFIED_SCREEN) {
+    if (captureScene_.load() == Scene::SCREEN) {
         selectionInfo.selectType = SELECT_TYPE_SCREEN;
         std::lock_guard<std::mutex> lock(captureIdsMutex_);
         selectionInfo.displayIds = displayIds_;
     } else {
-        selectionInfo.selectType = captureConfig_.captureMode == CaptureMode::CAPTURE_SPECIFIED_APP
-            ? SELECT_TYPE_APP
-            : SELECT_TYPE_WINDOW;
-        selectionInfo.displayIds = {GetDisplayIdOfWindows()};
+        selectionInfo.selectType = IsAppSelectionScene(captureScene_.load()) ? SELECT_TYPE_APP : SELECT_TYPE_WINDOW;
+        selectionInfo.displayIds = {displayId};
     }
     cbProxy_->OnUserSelected(selectionInfo);
+    if (IsState(CAP_RUNNING)) {
+        return MSERR_OK;
+    }
     return OnReceiveUserPrivacyAuthority(true);
 }
 
@@ -462,12 +475,17 @@ int32_t ScreenCaptureServer::HandlePickerChoice(Json::Value &root)
         MEDIA_LOGI("HandlePickerChoice: choice not present, skip");
         return MSERR_UNKNOWN;
     }
-    MEDIA_LOGI("HandlePickerChoice allow: %{public}d, mode: %{public}d", allow, captureConfig_.captureMode);
     if (!allow) {
         return OnReceiveUserPrivacyAuthority(false);
     }
-    PrepareSelectWindow(root);
-    return MSERR_OK;
+    int32_t ret = PrepareSelectWindow(root);
+    MEDIA_LOGI("HandlePickerChoice scene: %{public}d, ret: %{public}d",
+        static_cast<int32_t>(captureScene_.load()), ret);
+    if (ret != MSERR_OK) {
+        cbProxy_->OnError(ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL,
+            AVScreenCaptureErrorCode::SCREEN_CAPTURE_ERR_UNKNOWN);
+    }
+    return ret;
 }
 
 bool ScreenCaptureServer::ParseAppMissionIds(const Json::Value &appInformation)
@@ -479,13 +497,20 @@ bool ScreenCaptureServer::ParseAppMissionIds(const Json::Value &appInformation)
     CHECK_AND_RETURN_RET_LOG(bundleNameJson.isString() && appIndexJson.isInt(), false,
         "bundleNameJson or appIndexJson isNull");
 
+    SetMissionInfos(-1);
+    appMissionArrived_.store(false);
+    listenerManager_->UnregisterListeners(LF_APP_LIFECYCLE);
     int32_t ret = listenerManager_->RegisterListeners(LF_APP_LIFECYCLE,
         {.appBundleName = bundleNameJson.asString(), .appIndex = appIndexJson.asInt(), .appUserId = appUserId_.load()});
-    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, false, "RegisterListeners LF_APP_LIFECYCLE failed");
-    SetCaptureConfig(CaptureMode::CAPTURE_SPECIFIED_APP, -1);
-    isGetAppMissionId_ = false;
+    if (ret != MSERR_OK) {
+        MEDIA_LOGE("RegisterListeners LF_APP_LIFECYCLE failed, ret: %{public}d", ret);
+        cbProxy_->OnError(ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL,
+            AVScreenCaptureErrorCode::SCREEN_CAPTURE_ERR_UNKNOWN);
+        return false;
+    }
     auto timeoutTask = std::make_shared<TaskHandler<void>>([this] {
-        if (isGetAppMissionId_) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (appMissionArrived_.load()) {
             return;
         }
         MEDIA_LOGE("ParseAppMissionIds timeout");
@@ -500,7 +525,7 @@ bool ScreenCaptureServer::ParseDisplayId(const Json::Value &displayIdJson)
 {
     if (displayIdJson.isUInt64()) {
         SetDisplayId(static_cast<uint64_t>(displayIdJson.asUInt64()));
-        SetCaptureConfig(CaptureMode::CAPTURE_SPECIFIED_SCREEN, -1);
+        SetMissionInfos(-1);
         return true;
     }
     if (displayIdJson.isArray()) {
@@ -512,7 +537,7 @@ bool ScreenCaptureServer::ParseDisplayId(const Json::Value &displayIdJson)
             displayIds.emplace_back(static_cast<uint64_t>(idJson.asUInt64()));
         }
         SetDisplayId(std::move(displayIds));
-        SetCaptureConfig(CaptureMode::CAPTURE_SPECIFIED_SCREEN, -1);
+        SetMissionInfos(-1);
         return true;
     }
     return false;
@@ -523,7 +548,7 @@ bool ScreenCaptureServer::ParseMissionId(const Json::Value &missionIdJson)
     if (missionIdJson.isNull() || !missionIdJson.isInt() || missionIdJson.asInt() < 0) {
         return false;
     }
-    SetCaptureConfig(CaptureMode::CAPTURE_SPECIFIED_WINDOW, missionIdJson.asInt());
+    SetMissionInfos(missionIdJson.asInt());
     return true;
 }
 
@@ -575,37 +600,100 @@ void ScreenCaptureServer::SetDisplayId(std::vector<uint64_t> &&displayIds)
     displayIds_ = std::move(displayIds);
 }
 
-DMError ScreenCaptureServer::CreateMirror(const std::vector<uint64_t> &displayIds, std::vector<ScreenId> &mirrorIds)
+std::vector<uint64_t> ScreenCaptureServer::GetMissionIds()
 {
-    ScreenId mirrorGroup = 0;
-#ifdef PC_STANDARD
-    if (IsHopper() && captureConfig_.strategy.enableDeviceLevelCapture == false) {
-        return Rosen::ScreenManager::GetInstance().MakeMirrorForRecord(displayIds, mirrorIds, mirrorGroup);
+    std::lock_guard<std::mutex> lock(captureIdsMutex_);
+    std::vector<uint64_t> missionIds;
+    for (const auto &m : missionInfos_) {
+        missionIds.push_back(m.missionId);
     }
-#endif
-    CHECK_AND_RETURN_RET(displayIds.size() == 1, DMError::DM_ERROR_INVALID_PARAM);
-    return Rosen::ScreenManager::GetInstance().MakeMirror(displayIds.front(), mirrorIds, mirrorGroup);
+    return missionIds;
 }
 
-void ScreenCaptureServer::ChangeMirrorScreen()
+int32_t ScreenCaptureServer::RegisterSceneListeners(uint32_t baseFlags)
 {
-    ScreenId screenId = SCREEN_ID_INVALID;
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        CHECK_AND_RETURN_LOG(virtualScreen_ != nullptr, "ChangeMirrorScreen failed, invalid screenId");
-        screenId = virtualScreen_->GetScreenId();
+    uint32_t listenerFlags = baseFlags;
+    ListenerRegisterParams params;
+    if (IsWindowSelectionScene(captureScene_.load())) {
+        std::lock_guard<std::mutex> lock(captureIdsMutex_);
+        if (missionInfos_.size() == 1) {
+            interestWindowId_ = static_cast<int32_t>(missionInfos_.front().missionId);
+            curWindowLifecycle_ = SessionLifecycleEvent::FOREGROUND;
+            curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
+            listenerFlags |= LF_WIN_LIFECYCLE | LF_WIN_INFO;
+            params.windowIdList = {interestWindowId_};
+        }
     }
-    std::lock_guard<std::mutex> lock(captureIdsMutex_);
-    CHECK_AND_RETURN_LOG(!displayIds_.empty(), "displayIds_ is empty");
-    uint64_t displayId = displayIds_.front();
-    CHECK_AND_RETURN_LOG(!IsCaptureScreen(displayId), "ChangeMirrorScreen have missionId in capture screen");
-    std::vector<ScreenId> mirrorIds;
-    mirrorIds.push_back(screenId);
-    Rosen::ScreenManager::GetInstance().StopMirror(mirrorIds);
-    DMError ret = CreateMirror(displayIds_, mirrorIds);
-    CHECK_AND_RETURN_LOG(ret == DMError::DM_OK, "ChangeMirrorScreen failed, ret:%{public}d", ret);
-    MEDIA_LOGI("ChangeMirrorScreen success, screenId:%{public}" PRIu64, displayId);
-    sourceDisplayIds_ = displayIds_;
+    return listenerManager_->RegisterListeners(listenerFlags, params);
+}
+
+Scene ScreenCaptureServer::SceneFromMode()
+{
+    switch (captureConfig_.captureMode) {
+        case CAPTURE_SPECIFIED_SCREEN:
+            return Scene::SCREEN;
+        case CAPTURE_SPECIFIED_WINDOW:
+            return Scene::WINDOW;
+        case CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY:
+            return Scene::WINDOW_CONTENT_ONLY;
+        case CAPTURE_VIRTUAL_EXTENDED_SCREEN:
+            return Scene::EXTENDED;
+        default:
+            return Scene::HOME;
+    }
+}
+
+MirrorVariant ScreenCaptureServer::BuildMirrorVariant()
+{
+    Scene scene = captureScene_.load();
+    auto windowIds = GetMissionIds();
+    if (IsContentOnlyScene(scene)) {
+        return WindowMirror{Rosen::WindowMirrorOption{.windowIds_ = std::move(windowIds),
+            .renderFit_ = captureConfig_.strategy.fillMode == AVScreenCaptureFillMode::SCALE_TO_FILL
+                ? Rosen::WindowRecordFit::STRETCH
+                : Rosen::WindowRecordFit::ASPECT_FIT}};
+    }
+#ifdef PC_STANDARD
+    return RegularMirror{IsHopper() && !captureConfig_.strategy.enableDeviceLevelCapture, std::move(windowIds)};
+#else
+    return RegularMirror{false, std::move(windowIds)};
+#endif
+}
+
+MirrorContext ScreenCaptureServer::BuildMirrorContext()
+{
+    MirrorContext ctx;
+    {
+        std::lock_guard<std::mutex> lock(captureIdsMutex_);
+        ctx.displayIds = displayIds_;
+    }
+    if (ctx.displayIds.empty()) {
+        ctx.displayIds.push_back(GetDisplayIdOfWindows());
+    }
+    return ctx;
+}
+
+int32_t ScreenCaptureServer::ValidateMirrorDisplayIds(MirrorContext &ctx, Scene scene)
+{
+    if (ctx.displayIds.empty() || ctx.displayIds.front() == Rosen::SCREEN_ID_INVALID) {
+        MEDIA_LOGE("PrepareVirtualScreenMirror failed, no valid display");
+        return MSERR_UNKNOWN;
+    }
+    if (scene != Scene::SCREEN) {
+        return MSERR_OK;
+    }
+    auto allDisplayIds = Rosen::DisplayManager::GetInstance().GetAllDisplayIds();
+    std::vector<uint64_t> validIds;
+    std::copy_if(ctx.displayIds.begin(), ctx.displayIds.end(), std::back_inserter(validIds),
+        [&allDisplayIds](uint64_t displayId) {
+            return std::find(allDisplayIds.begin(), allDisplayIds.end(), displayId) != allDisplayIds.end();
+        });
+    if (validIds.empty()) {
+        MEDIA_LOGE("PrepareVirtualScreenMirror failed, no displayId in allDisplayIds");
+        return dfx_->Fault(ScFault::NO_VALID_DISPLAY, MSERR_UNKNOWN);
+    }
+    ctx.displayIds = std::move(validIds);
+    return MSERR_OK;
 }
 
 void ScreenCaptureServer::NotifyWindowVisible(uint64_t missionId)
@@ -620,44 +708,70 @@ void ScreenCaptureServer::NotifyWindowVisible(uint64_t missionId)
         reinterpret_cast<ScreenCaptureRect *>(&(infos.front()->windowLayoutInfo.rect)));
 }
 
-uint8_t ScreenCaptureServer::UpdateMissionData(uint64_t missionId, Rosen::SessionState state,
-    std::vector<uint64_t> &allIds)
+uint8_t ScreenCaptureServer::UpdateMissionData(uint64_t missionId, Rosen::SessionState state)
 {
     uint8_t flags = 0;
-    {
-        std::lock_guard<std::mutex> lock(captureIdsMutex_);
-        auto it = std::find_if(missionInfos_.begin(), missionInfos_.end(),
-            [missionId](const MissionInfo &m) { return m.missionId == missionId; });
-        switch (state) {
-            case Rosen::SessionState::STATE_FOREGROUND:
-            case Rosen::SessionState::STATE_ACTIVE:
-                if (it == missionInfos_.end()) {
-                    missionInfos_.push_back({missionId, true});
-                    flags |= ADD_WHITE_LIST | NOTIFY_VISIBLE;
-                } else {
-                    it->isForeground = true;
-                }
-                break;
-            case Rosen::SessionState::STATE_BACKGROUND:
-                if (it != missionInfos_.end() && it->isForeground) {
-                    it->isForeground = false;
+    std::lock_guard<std::mutex> lock(captureIdsMutex_);
+    auto it = std::find_if(missionInfos_.begin(), missionInfos_.end(),
+        [missionId](const MissionInfo &m) { return m.missionId == missionId; });
+    switch (state) {
+        case Rosen::SessionState::STATE_FOREGROUND:
+        case Rosen::SessionState::STATE_ACTIVE:
+            if (it == missionInfos_.end()) {
+                missionInfos_.push_back({missionId, true});
+                flags |= ADD_WHITE_LIST | NOTIFY_VISIBLE;
+            } else {
+                it->isForeground = true;
+            }
+            break;
+        case Rosen::SessionState::STATE_BACKGROUND:
+            if (it != missionInfos_.end() && it->isForeground) {
+                it->isForeground = false;
+                flags |= UPDATE_MIRROR;
+            }
+            break;
+        case Rosen::SessionState::STATE_DISCONNECT:
+            if (it != missionInfos_.end()) {
+                if (it->isForeground) {
                     flags |= UPDATE_MIRROR;
                 }
-                break;
-            case Rosen::SessionState::STATE_DISCONNECT:
-                if (it != missionInfos_.end()) {
-                    if (it->isForeground) { flags |= UPDATE_MIRROR; }
-                    missionInfos_.erase(it);
-                    if (missionInfos_.empty()) { flags |= NOTIFY_UNAVAILABLE; }
+                missionInfos_.erase(it);
+                if (missionInfos_.empty()) {
+                    flags |= NOTIFY_UNAVAILABLE;
                 }
-                flags |= REMOVE_WHITE_LIST;
-                break;
-            default:
-                break;
-        }
-        for (const auto &m : missionInfos_) { allIds.push_back(m.missionId); }
+            }
+            flags |= REMOVE_WHITE_LIST;
+            break;
+        default:
+            break;
     }
     return flags;
+}
+
+void ScreenCaptureServer::HandleAppLifecycleEvent(uint64_t missionId, Rosen::SessionState sessionState)
+{
+    auto flags = UpdateMissionData(missionId, sessionState);
+    if ((flags & (ADD_WHITE_LIST | REMOVE_WHITE_LIST)) != 0 && virtualScreen_ != nullptr) {
+        auto variant = BuildMirrorVariant();
+        auto ctx = BuildMirrorContext();
+        if ((flags & ADD_WHITE_LIST) != 0) {
+            TRUE_LOG(virtualScreen_->AddWindow(variant, ctx) != MSERR_OK, MEDIA_LOGE, "AddWindow failed");
+        }
+        if ((flags & REMOVE_WHITE_LIST) != 0) {
+            TRUE_LOG(virtualScreen_->RemoveWindow(variant, missionId, ctx) != MSERR_OK, MEDIA_LOGE,
+                "RemoveWindow failed");
+        }
+    }
+    if ((flags & NOTIFY_VISIBLE) != 0) {
+        NotifyWindowVisible(missionId);
+    }
+    if ((flags & NOTIFY_UNAVAILABLE) != 0) {
+        NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_UNAVAILABLE, nullptr);
+    }
+    if ((flags & UPDATE_MIRROR) != 0 && virtualScreen_ != nullptr) {
+        TRUE_LOG(virtualScreen_->SwitchMirror(BuildMirrorVariant(), BuildMirrorContext()) != MSERR_OK, MEDIA_LOGE,
+            "SwitchMirror failed");
+    }
 }
 
 bool ScreenCaptureServer::IsState(uint32_t cap) const
@@ -705,6 +819,7 @@ int32_t ScreenCaptureServer::SetCaptureMode(CaptureMode captureMode)
     int32_t ret = CheckCaptureMode(captureMode);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
     captureConfig_.captureMode = captureMode;
+    captureScene_.store(SceneFromMode());
     MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetCaptureMode OK.", instanceId_);
     return MSERR_OK;
 }
@@ -839,7 +954,7 @@ bool ScreenCaptureServer::IsUserPrivacyAuthorityNeeded()
 int32_t ScreenCaptureServer::CheckCaptureMode(CaptureMode captureMode)
 {
     MEDIA_LOGD("CheckCaptureMode start, captureMode:%{public}d", captureMode);
-    if ((captureMode > CAPTURE_VIRTUAL_EXTENDED_SCREEN) || (captureMode < CAPTURE_HOME_SCREEN)) {
+    if ((captureMode > CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY) || (captureMode < CAPTURE_HOME_SCREEN)) {
         MEDIA_LOGE("invalid captureMode:%{public}d", captureMode);
         return MSERR_INVALID_VAL;
     }
@@ -1192,19 +1307,7 @@ int32_t ScreenCaptureServer::OnReceiveUserPrivacyAuthority(bool isAllowed)
     listenerManager_->UnregisterListeners(LF_WIN_LIFECYCLE | LF_WIN_INFO | LF_SCREEN_CONN | LF_APP_LIFECYCLE);
     int32_t ret = CreateVirtualScreen();
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "CreateVirtualScreen failed, ret: %{public}d", ret);
-    uint32_t listenerFlags = LF_SCREEN_CONN;
-    ListenerRegisterParams params;
-    if (captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW) {
-        std::lock_guard<std::mutex> lock(captureIdsMutex_);
-        if (missionInfos_.size() == 1) {
-            interestWindowId_ = static_cast<int32_t>(missionInfos_.front().missionId);
-            curWindowLifecycle_ = SessionLifecycleEvent::FOREGROUND;
-            curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
-            listenerFlags |= LF_WIN_LIFECYCLE | LF_WIN_INFO;
-            params.windowIdList = {interestWindowId_};
-        }
-    }
-    ret = listenerManager_->RegisterListeners(listenerFlags, params);
+    ret = RegisterSceneListeners(LF_SCREEN_CONN | LF_RECORD_DISP);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "RegisterListeners failed, ret: %{public}d", ret);
     return ret;
 }
@@ -1312,7 +1415,7 @@ int32_t ScreenCaptureServer::OnStartScreenCapture(bool isSkipPrivacyWindow)
     MEDIA_LOGI("OnStartScreenCapture start, dataType:%{public}d", captureConfig_.dataType);
     captureState_ = AVScreenCaptureState::STARTING;
     int32_t ret = MSERR_UNSUPPORT;
-    if (isSkipPrivacyWindow && captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW) {
+    if (isSkipPrivacyWindow && IsWindowSelectionScene(captureScene_.load())) {
         int32_t missionId = -1;
         {
             std::lock_guard<std::mutex> lock(captureIdsMutex_);
@@ -1379,7 +1482,7 @@ bool ScreenCaptureServer::IsSetHighlightConfig()
         captureConfig_.highlightConfig.mode != ScreenCaptureHighlightMode::HIGHLIGHT_MODE_CORNER_WRAP) {
         return false;
     }
-    if (captureConfig_.captureMode != CaptureMode::CAPTURE_SPECIFIED_WINDOW) {
+    if (!IsWindowSelectionScene(captureScene_.load())) {
         return false;
     }
     return true;
@@ -1435,11 +1538,8 @@ void ScreenCaptureServer::PostStartScreenCaptureSuccessAction()
     providers_->GetScreenCaptureMonitor().CallOnScreenCaptureStarted(appInfo_.appPid);
     cbProxy_->OnStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STARTED);
     uint64_t selectedDisplayId = SCREEN_ID_INVALID;
-    {
-        std::lock_guard<std::mutex> lock(captureIdsMutex_);
-        if (!sourceDisplayIds_.empty() && sourceDisplayIds_.front() != SCREEN_ID_INVALID) {
-            selectedDisplayId = sourceDisplayIds_.front();
-        }
+    if (virtualScreen_ != nullptr && virtualScreen_->IsValid()) {
+        selectedDisplayId = virtualScreen_->GetSourceDisplayId();
     }
     if (selectedDisplayId != SCREEN_ID_INVALID) {
         cbProxy_->OnDisplaySelected(selectedDisplayId);
@@ -1507,7 +1607,7 @@ void ScreenCaptureServer::PostStartScreenCapture(int32_t ret)
         return;
     }
     uint32_t listenerFlags = LF_PRIVATE_WIN | LF_SCREEN_CONN | (isSystemRecorder_ ? 0 : LF_LANG_SWITCH);
-    if (captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW) {
+    if (IsWindowSelectionScene(captureScene_.load())) {
         std::lock_guard<std::mutex> lock(captureIdsMutex_);
         if (missionInfos_.size() == 1) {
             interestWindowId_ = static_cast<int32_t>(missionInfos_.front().missionId);
@@ -1622,7 +1722,7 @@ int32_t ScreenCaptureServer::InitVideoCap(VideoCaptureInfo videoInfo)
 
 #ifdef PC_STANDARD
     isPickerModePopUp_ = false;
-    if (captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW) {
+    if (IsWindowSelectionScene(captureScene_.load())) {
         std::lock_guard<std::mutex> idLock(captureIdsMutex_);
         if (missionInfos_.size() == 1) {
             Rosen::WindowInfoOption windowInfoOption;
@@ -1634,7 +1734,7 @@ int32_t ScreenCaptureServer::InitVideoCap(VideoCaptureInfo videoInfo)
             MEDIA_LOGI("list window info ret:%{public}d, isPickerModePopUp:%{public}d", wmRet,
                 isPickerModePopUp_.load());
         }
-    } else if (captureConfig_.captureMode == CAPTURE_SPECIFIED_SCREEN) {
+    } else if (captureScene_.load() == Scene::SCREEN) {
         isPickerModePopUp_ = true;
     }
 #endif
@@ -1933,7 +2033,8 @@ bool ScreenCaptureServer::ShouldShowShareSystemAudioBox() const
 
 bool ScreenCaptureServer::IsPickerPopUp()
 {
-    if (captureConfig_.captureMode == CAPTURE_VIRTUAL_EXTENDED_SCREEN) {
+    Scene scene = captureScene_.load();
+    if (scene == Scene::EXTENDED) {
         return false;
     }
     if (captureConfig_.strategy.pickerPopUp == AVScreenCapturePickerPopUp::SCREEN_CAPTURE_PICKER_POPUP_ENABLE) {
@@ -1943,7 +2044,7 @@ bool ScreenCaptureServer::IsPickerPopUp()
     if (captureConfig_.strategy.pickerPopUp == AVScreenCapturePickerPopUp::SCREEN_CAPTURE_PICKER_POPUP_DISABLE) {
         return false;
     }
-    return !isRegionCapture_ && isPickerModePopUp_;
+    return scene != Scene::REGION && isPickerModePopUp_;
 #else
     return false;
 #endif
@@ -1952,7 +2053,6 @@ bool ScreenCaptureServer::IsPickerPopUp()
 int32_t ScreenCaptureServer::StartPicker()
 {
     MEDIA_LOGI("StartPicker");
-    isRegionCapture_ = false;
 #ifdef PC_STANDARD
     AAFwk::Want want;
     AppExecFwk::ElementName element("", GetScreenCaptureSystemParam()[SYS_SCR_RECR_KEY], SELECT_ABILITY_NAME);
@@ -1993,10 +2093,9 @@ void ScreenCaptureServer::SendConfigToUIParams(AAFwk::Want &want)
     } else {
         MEDIA_LOGI("SendConfigToUIParams displayId undefined");
     }
-    if (captureConfig_.captureMode == CAPTURE_SPECIFIED_SCREEN) {
-        missionInfos_.clear();
+    if (captureScene_.load() == Scene::SCREEN) {
         want.SetParam("missionId", -1); // -1 无效值
-    } else if (captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW) {
+    } else if (IsWindowSelectionScene(captureScene_.load())) {
         if (missionInfos_.size() == 1) {
             int32_t missionId = static_cast<int32_t>(missionInfos_.front().missionId);
             MEDIA_LOGI("CAPTURE_SPECIFIED_WINDOW, missionId: %{public}d", missionId);
@@ -2026,7 +2125,7 @@ void ScreenCaptureServer::BuildPickerParams(Json::Value &root)
         }
         root["displayIds"] = displayIds;
     }
-    if (captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW && missionInfos_.size() == 1) {
+    if (IsWindowSelectionScene(captureScene_.load()) && missionInfos_.size() == 1) {
         Json::Value missionIds(Json::arrayValue);
         missionIds.append(static_cast<int32_t>(missionInfos_.front().missionId));
         root["missionIds"] = missionIds;
@@ -2312,6 +2411,8 @@ int32_t ScreenCaptureServer::CreateVirtualScreen()
 
 int32_t ScreenCaptureServer::PrepareVirtualScreenMirror()
 {
+    CHECK_AND_RETURN_RET_LOG(virtualScreen_ != nullptr, MSERR_UNKNOWN,
+        "PrepareVirtualScreenMirror failed, no virtual screen");
     for (size_t i = 0; i < contentFilter_.windowIDsVec.size(); i++) {
         MEDIA_LOGD("After CreateVirtualScreen windowIDsVec value :%{public}" PRIu64, contentFilter_.windowIDsVec[i]);
     }
@@ -2332,15 +2433,27 @@ int32_t ScreenCaptureServer::PrepareVirtualScreenMirror()
         SetCanvasRotationInner();
     }
     SkipPrivacyModeInner();
+    Scene scene = captureScene_.load();
     int32_t ret = MSERR_OK;
-    if (captureConfig_.captureMode == CAPTURE_VIRTUAL_EXTENDED_SCREEN) {
+    if (scene == Scene::EXTENDED) {
         ret = MakeVirtualScreenExtended();
-    } else if (MakeVirtualScreenMirror() != MSERR_OK) {
-        ret = MSERR_UNKNOWN_MAKE_MIRROR;
+    } else if (scene == Scene::REGION) {
+        ret = SetCaptureAreaInner(regionDisplayId_, regionArea_);
+    } else {
+        auto ctx = BuildMirrorContext();
+        ret = ValidateMirrorDisplayIds(ctx, scene);
+        if (ret != MSERR_OK) {
+            virtualScreen_.reset();
+            return ret;
+        }
+        if (virtualScreen_->CreateMirror(BuildMirrorVariant(), ctx) != MSERR_OK) {
+            ret = MSERR_UNKNOWN_MAKE_MIRROR;
+        }
     }
     if (ret != MSERR_OK) {
         return ret;
     }
+    curWindowInDisplayId_.store(virtualScreen_->GetSourceDisplayId());
     SetMaxVideoFrameRateInner(virtualScreenFrameRate_);
     return MSERR_OK;
 }
@@ -2358,7 +2471,7 @@ uint64_t ScreenCaptureServer::GetDisplayIdOfWindows()
     if (missionIds.empty()) {
         return displayId;
     }
-    if (captureConfig_.captureMode == CAPTURE_SPECIFIED_APP && displayIds_.empty()) {
+    if (IsAppSelectionScene(captureScene_.load()) && displayIds_.empty()) {
         Rosen::FocusChangeInfo focusedWindowInfo;
         Rosen::WindowManager::GetInstance(appUserId_).GetFocusWindowInfo(focusedWindowInfo);
         uint64_t focusId = static_cast<uint64_t>(focusedWindowInfo.windowId_);
@@ -2382,6 +2495,7 @@ uint64_t ScreenCaptureServer::GetDisplayIdOfWindows()
     }
     displayIds_.clear();
     displayIds_.emplace_back(displayId);
+    curWindowInDisplayId_.store(displayId);
     return displayId;
 }
 
@@ -2425,55 +2539,6 @@ void ScreenCaptureServer::SetTimeoutScreenoffDisableLock(bool lockScreen)
 }
 #endif
 
-int32_t ScreenCaptureServer::SetupVirtualScreenMirror(std::vector<ScreenId> &mirrorIds)
-{
-    sptr<Rosen::Display> defaultDisplay = Rosen::DisplayManager::GetInstance().GetDefaultDisplaySync();
-    CHECK_AND_RETURN_RET_LOG(defaultDisplay != nullptr, MSERR_UNKNOWN,
-        "SetupVirtualScreenMirror GetDefaultDisplaySync failed");
-    std::vector<uint64_t> displayIds;
-    if (captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW || captureConfig_.captureMode == CAPTURE_SPECIFIED_APP) {
-        std::lock_guard<std::mutex> lock(captureIdsMutex_);
-        displayIds = {displayIds_.empty() ? defaultDisplay->GetScreenId() : displayIds_.front()};
-    } else if (captureConfig_.captureMode == CAPTURE_HOME_SCREEN) {
-        displayIds = {defaultDisplay->GetScreenId()};
-    } else if (captureConfig_.captureMode == CAPTURE_SPECIFIED_SCREEN) {
-        std::vector<Rosen::DisplayId> allDisplayIds = Rosen::DisplayManager::GetInstance().GetAllDisplayIds();
-        std::lock_guard<std::mutex> lock(captureIdsMutex_);
-        CHECK_AND_RETURN_RET_LOG(!allDisplayIds.empty() && !displayIds_.empty(), MSERR_UNKNOWN,
-            "MakeMirror failed to GetAllDisplayIds, allDisplayIds is empty");
-        std::copy_if(displayIds_.begin(), displayIds_.end(), std::back_inserter(displayIds), [&](uint64_t displayId) {
-            return std::find(allDisplayIds.begin(), allDisplayIds.end(), displayId) != allDisplayIds.end();
-        });
-    }
-    if (displayIds.empty()) {
-        std::lock_guard<std::mutex> lock(captureIdsMutex_);
-        MEDIA_LOGE("MakeMirror failed to get displayIds, source size:%{public}zu", displayIds_.size());
-        return dfx_->Fault(ScFault::NO_VALID_DISPLAY, MSERR_UNKNOWN);
-    }
-    DMError ret = CreateMirror(displayIds, mirrorIds);
-    CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
-        "MakeMirror failed, captureMode:%{public}d, ret:%{public}d", captureConfig_.captureMode, ret);
-    MEDIA_LOGI("MakeMirror screen success, screenId:%{public}" PRIu64, displayIds.front());
-    std::lock_guard<std::mutex> lock(captureIdsMutex_);
-    sourceDisplayIds_ = std::move(displayIds);
-    curWindowInDisplayId_.store(sourceDisplayIds_.front());
-    return MSERR_OK;
-}
-
-int32_t ScreenCaptureServer::MakeVirtualScreenMirror()
-{
-    MediaTrace trace("ScreenCaptureServer::MakeVirtualScreenMirror");
-    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " MakeVirtualScreenMirror start.", instanceId_);
-    CHECK_AND_RETURN_RET_LOG(virtualScreen_ != nullptr, MSERR_UNKNOWN,
-        "MakeVirtualScreenMirror failed, invalid screenId");
-    std::vector<ScreenId> mirrorIds;
-    mirrorIds.push_back(virtualScreen_->GetScreenId());
-    if (isRegionCapture_) {
-        return SetCaptureAreaInner(regionDisplayId_, regionArea_);
-    }
-    return SetupVirtualScreenMirror(mirrorIds);
-}
-
 int32_t ScreenCaptureServer::MakeVirtualScreenExtended()
 {
     MediaTrace trace("ScreenCaptureServer::MakeVirtualScreenExtended");
@@ -2500,9 +2565,7 @@ int32_t ScreenCaptureServer::MakeVirtualScreenExtended()
     Rosen::MultiScreenPositionOptions secondScreenOpt{.screenId_ = secondRsId, .startX_ = mainScreen->GetWidth()};
     ret = Rosen::ScreenManager::GetInstance().SetMultiScreenRelativePosition(mainScreenOpt, secondScreenOpt);
     CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN, "Set relative position failed, %{public}d", ret);
-    std::lock_guard<std::mutex> lock(captureIdsMutex_);
-    sourceDisplayIds_.clear();
-    sourceDisplayIds_.push_back(virtualScreen_->GetScreenId());
+    virtualScreen_->SetSourceDisplayIds({virtualScreen_->GetScreenId()});
     MEDIA_LOGI("MakeVirtualScreenExtended success, mainScreenId:%{public}" PRIu64 ", virtualScreenId:%{public}" PRIu64,
         mainScreenId, virtualScreen_->GetScreenId());
     return MSERR_OK;
@@ -2510,8 +2573,8 @@ int32_t ScreenCaptureServer::MakeVirtualScreenExtended()
 
 std::string ScreenCaptureServer::GetVirtualScreenName() const
 {
-    switch (captureConfig_.captureMode) {
-        case CAPTURE_VIRTUAL_EXTENDED_SCREEN:
+    switch (captureScene_.load()) {
+        case Scene::EXTENDED:
             return "CooperationExtend";
         default:
             return "screen_capture";
@@ -2529,7 +2592,7 @@ VirtualScreenOption ScreenCaptureServer::InitVirtualScreenOption(sptr<OHOS::Surf
         .surface_ = consumer,
         .flags_ = captureConfig_.strategy.strategyForPrivacyMaskMode,
         .isForShot_ = true,
-        .missionIds_ = {},
+        .missionIds_ = IsContentOnlyScene(captureScene_.load()) ? std::vector<uint64_t>{} : GetMissionIds(),
         .virtualScreenType_ = VirtualScreenType::SCREEN_RECORDING,
         .bundleName_ = appName_,
         .userId_ = appUserId_.load(),
@@ -2540,14 +2603,6 @@ VirtualScreenOption ScreenCaptureServer::InitVirtualScreenOption(sptr<OHOS::Surf
         MEDIA_LOGI("get displayInfo width:%{public}d,height:%{public}d, density:%{public}f", display->GetWidth(),
             display->GetHeight(), display->GetVirtualPixelRatio());
         virScrOption.density_ = display->GetVirtualPixelRatio();
-    }
-    {
-        std::lock_guard<std::mutex> lock(captureIdsMutex_);
-        if (!missionInfos_.empty()) {
-            for (const auto &m : missionInfos_) {
-                virScrOption.missionIds_.push_back(m.missionId);
-            }
-        }
     }
     std::vector<Rosen::RecordPolicy> recordPolicies;
     if (captureConfig_.strategy.contentAutoPauseScenes &
@@ -2669,9 +2724,8 @@ int32_t ScreenCaptureServer::AddWhiteListWindows(const std::vector<uint64_t> &wi
         MEDIA_LOGI("AddWhiteListWindows windowIDsVec value :%{public}" PRIu64, windowID);
     }
     MEDIA_LOGI("AddWhiteListWindows start");
-    DMError ret = Rosen::ScreenManager::GetInstance().AddVirtualScreenWhiteList(virtualScreen_->GetScreenId(),
-        windowIDsVec);
-    CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
+    int32_t ret = virtualScreen_->AddWhiteList(windowIDsVec);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_UNKNOWN,
         "AddVirtualScreenWhiteList failed, ret:%{public}d", ret);
     MEDIA_LOGI("AddWhiteListWindows success");
     return MSERR_OK;
@@ -2687,9 +2741,8 @@ int32_t ScreenCaptureServer::RemoveWhiteListWindows(const std::vector<uint64_t> 
         MEDIA_LOGI("RemoveWhiteListWindows windowIDsVec value :%{public}" PRIu64, windowID);
     }
     MEDIA_LOGI("RemoveWhiteListWindows start");
-    DMError ret = Rosen::ScreenManager::GetInstance().RemoveVirtualScreenWhiteList(virtualScreen_->GetScreenId(),
-        windowIDsVec);
-    CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN,
+    int32_t ret = virtualScreen_->RemoveWhiteList(windowIDsVec);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_UNKNOWN,
         "RemoveVirtualScreenWhiteList failed, ret:%{public}d", ret);
     MEDIA_LOGI("RemoveWhiteListWindows success");
     return MSERR_OK;
@@ -2731,7 +2784,7 @@ int32_t ScreenCaptureServer::SetCaptureArea(uint64_t displayId, OHOS::Rect area)
     CHECK_AND_RETURN_RET_LOG(CheckDisplayArea(displayId, area), MSERR_INVALID_VAL,
         "Check region area failed, invalid input area.");
 
-    isRegionCapture_ = true;
+    captureScene_.store(Scene::REGION);
     regionDisplayId_ = displayId;
     regionArea_ = area;
     if (!IsState(CAP_RUNNING)) {
@@ -2763,16 +2816,9 @@ int32_t ScreenCaptureServer::SetCaptureAreaInner(uint64_t displayId, OHOS::Rect 
         " x:%{public}d, y:%{public}d, w:%{public}d, h:%{public}d",
         regionScreenId, regionAreaOut.posX_, regionAreaOut.posY_, regionAreaOut.width_, regionAreaOut.height_);
 
-    std::vector<ScreenId> mirrorIds;
-    mirrorIds.push_back(virtualScreen_->GetScreenId());
-    ScreenId screenGroupId{0};
-    ret = Rosen::ScreenManager::GetInstance().MakeMirror(regionScreenId, mirrorIds, regionAreaOut, screenGroupId);
-    CHECK_AND_RETURN_RET_LOG(ret == DMError::DM_OK, MSERR_UNKNOWN, "MakeMirror with region error: %{public}d", ret);
-    std::lock_guard<std::mutex> lock(captureIdsMutex_);
-    sourceDisplayIds_.clear();
-    sourceDisplayIds_.emplace_back(displayId);
-    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetCaptureAreaInner end, state:%{public}d.",
-        instanceId_, captureState_.load());
+    int32_t ret2 = virtualScreen_->CreateMirror(
+        RegionMirror{regionScreenId, regionAreaOut}, MirrorContext{{displayId}});
+    CHECK_AND_RETURN_RET_LOG(ret2 == MSERR_OK, ret2, "SetCaptureAreaInner CreateMirror failed");
     return MSERR_OK;
 }
 
@@ -3439,7 +3485,8 @@ void ScreenCaptureServer::PostStopScreenCapture(AVScreenCaptureStateCode stateCo
     }
 #endif
     isPrivacyAuthorityEnabled_ = false;
-    isRegionCapture_ = false;
+    Scene expected = Scene::REGION;
+    captureScene_.compare_exchange_strong(expected, SceneFromMode());
     if (!LastPidUpdatePrivacyUsingPermissionState(appInfo_.appPid)) {
         MEDIA_LOGE("UpdatePrivacyUsingPermissionState STOP failed, dataType:%{public}d", captureConfig_.dataType);
     }

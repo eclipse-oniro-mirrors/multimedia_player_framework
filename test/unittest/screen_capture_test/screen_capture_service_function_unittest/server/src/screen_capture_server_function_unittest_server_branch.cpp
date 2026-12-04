@@ -66,17 +66,19 @@ private:
 // Allocate a HAP token that has the single given permission granted, returning its token id.
 Security::AccessToken::AccessTokenID SetupTokenWithSinglePerm(const std::string &perm)
 {
-    Security::AccessToken::HapInfoParams info = {.userID = 100, .bundleName = "com.ohos.test.scperm",
-        .instIndex = 0, .appIDDesc = "com.ohos.test.scperm", .isSystemApp = true};
-    Security::AccessToken::HapPolicyParams policy = {
-        .apl = Security::AccessToken::APL_SYSTEM_CORE,
+    Security::AccessToken::HapInfoParams info = {.userID = 100,
+        .bundleName = "com.ohos.test.scperm",
+        .instIndex = 0,
+        .appIDDesc = "com.ohos.test.scperm",
+        .isSystemApp = true};
+    Security::AccessToken::HapPolicyParams policy = {.apl = Security::AccessToken::APL_SYSTEM_CORE,
         .domain = "test.domain.scperm",
         .permList = {},
-        .permStateList = {
-            {.permissionName = perm, .isGeneral = true, .resDeviceID = {"local"},
-             .grantStatus = {Security::AccessToken::PermissionState::PERMISSION_GRANTED}, .grantFlags = {1}}
-        }
-    };
+        .permStateList = {{.permissionName = perm,
+            .isGeneral = true,
+            .resDeviceID = {"local"},
+            .grantStatus = {Security::AccessToken::PermissionState::PERMISSION_GRANTED},
+            .grantFlags = {1}}}};
     return Security::AccessToken::AccessTokenKit::AllocHapToken(info, policy).tokenIDEx;
 }
 } // namespace
@@ -151,39 +153,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckCaptureStreamParams_InnerCapInval
     ASSERT_EQ(screenCaptureServer_->CheckCaptureStreamParams(), MSERR_INVALID_VAL);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, ChangeMirrorScreen_NullVirtualScreen_001, TestSize.Level2)
-{
-    screenCaptureServer_->virtualScreen_ = nullptr;
-    screenCaptureServer_->displayIds_ = {200};
-    screenCaptureServer_->sourceDisplayIds_ = {42};
-    screenCaptureServer_->ChangeMirrorScreen();
-    // Early return: sourceDisplayIds_ keeps its old value instead of being replaced by displayIds_.
-    EXPECT_EQ(screenCaptureServer_->sourceDisplayIds_, std::vector<uint64_t>({42}));
-    EXPECT_NE(screenCaptureServer_->sourceDisplayIds_, screenCaptureServer_->displayIds_);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ChangeMirrorScreen_EmptyDisplayIds_001, TestSize.Level2)
-{
-    screenCaptureServer_->virtualScreen_ = MakeTestVirtualScreen(100);
-    screenCaptureServer_->displayIds_.clear();
-    screenCaptureServer_->sourceDisplayIds_ = {42};
-    screenCaptureServer_->ChangeMirrorScreen();
-    // Early return: sourceDisplayIds_ keeps its old value and is not cleared.
-    EXPECT_EQ(screenCaptureServer_->sourceDisplayIds_, std::vector<uint64_t>({42}));
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ChangeMirrorScreen_AlreadyCaptureScreen_001, TestSize.Level2)
-{
-    screenCaptureServer_->virtualScreen_ = MakeTestVirtualScreen(100);
-    screenCaptureServer_->displayIds_.clear();
-    screenCaptureServer_->displayIds_.push_back(100);
-    screenCaptureServer_->sourceDisplayIds_.clear();
-    screenCaptureServer_->sourceDisplayIds_.push_back(100); // IsCaptureScreen(100) == true
-    screenCaptureServer_->ChangeMirrorScreen();
-    ASSERT_EQ(screenCaptureServer_->sourceDisplayIds_.size(), 1u);
-    EXPECT_EQ(screenCaptureServer_->sourceDisplayIds_.front(), 100u);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, NotifyWindowVisible_OverflowMissionId_001, TestSize.Level2)
 {
     auto recorder = std::make_shared<ContentChangedRecorder>();
@@ -194,8 +163,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, NotifyWindowVisible_OverflowMissionId_
     screenCaptureServer_->NotifyWindowVisible(overflowMissionId);
     // Early return: no VISIBLE notification is emitted and the previous event is kept.
     EXPECT_EQ(recorder->Count(), 0);
-    EXPECT_EQ(screenCaptureServer_->curWindowEvent_,
-        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
+    EXPECT_EQ(screenCaptureServer_->curWindowEvent_, AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, NotifyWindowVisible_ListWindowInfoFail_001, TestSize.Level2)
@@ -207,15 +175,13 @@ HWTEST_F(ScreenCaptureServerFunctionTest, NotifyWindowVisible_ListWindowInfoFail
     screenCaptureServer_->NotifyWindowVisible(100); // valid id, but ListWindowInfo fails
     // ListWindowInfo failure early-returns: no VISIBLE notification is emitted.
     EXPECT_EQ(recorder->Count(), 0);
-    EXPECT_EQ(screenCaptureServer_->curWindowEvent_,
-        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
+    EXPECT_EQ(screenCaptureServer_->curWindowEvent_, AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMissionData_Foreground_NewMission_001, TestSize.Level2)
 {
     screenCaptureServer_->missionInfos_.clear();
-    std::vector<uint64_t> allIds;
-    uint8_t flags = screenCaptureServer_->UpdateMissionData(100, Rosen::SessionState::STATE_FOREGROUND, allIds);
+    uint8_t flags = screenCaptureServer_->UpdateMissionData(100, Rosen::SessionState::STATE_FOREGROUND);
     ASSERT_EQ(flags, static_cast<uint8_t>(ADD_WHITE_LIST | NOTIFY_VISIBLE));
     ASSERT_EQ(screenCaptureServer_->missionInfos_.size(), 1u);
     EXPECT_EQ(screenCaptureServer_->missionInfos_.front().missionId, 100u);
@@ -225,8 +191,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMissionData_Foreground_ExistingM
 {
     screenCaptureServer_->missionInfos_.clear();
     screenCaptureServer_->missionInfos_.push_back({100u, false});
-    std::vector<uint64_t> allIds;
-    uint8_t flags = screenCaptureServer_->UpdateMissionData(100, Rosen::SessionState::STATE_FOREGROUND, allIds);
+    uint8_t flags = screenCaptureServer_->UpdateMissionData(100, Rosen::SessionState::STATE_FOREGROUND);
     ASSERT_EQ(flags, static_cast<uint8_t>(0));
     ASSERT_EQ(screenCaptureServer_->missionInfos_.size(), 1u);
     EXPECT_TRUE(screenCaptureServer_->missionInfos_.front().isForeground);
@@ -236,8 +201,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMissionData_Background_MissionAb
 {
     screenCaptureServer_->missionInfos_.clear();
     screenCaptureServer_->missionInfos_.push_back({100u, true});
-    std::vector<uint64_t> allIds;
-    uint8_t flags = screenCaptureServer_->UpdateMissionData(999, Rosen::SessionState::STATE_BACKGROUND, allIds);
+    uint8_t flags = screenCaptureServer_->UpdateMissionData(999, Rosen::SessionState::STATE_BACKGROUND);
     ASSERT_EQ(flags, static_cast<uint8_t>(0));
     ASSERT_EQ(screenCaptureServer_->missionInfos_.size(), 1u);
     EXPECT_TRUE(screenCaptureServer_->missionInfos_.front().isForeground);
@@ -247,8 +211,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMissionData_Background_NotForegr
 {
     screenCaptureServer_->missionInfos_.clear();
     screenCaptureServer_->missionInfos_.push_back({100u, false});
-    std::vector<uint64_t> allIds;
-    uint8_t flags = screenCaptureServer_->UpdateMissionData(100, Rosen::SessionState::STATE_BACKGROUND, allIds);
+    uint8_t flags = screenCaptureServer_->UpdateMissionData(100, Rosen::SessionState::STATE_BACKGROUND);
     ASSERT_EQ(flags, static_cast<uint8_t>(0));
     ASSERT_EQ(screenCaptureServer_->missionInfos_.size(), 1u);
     EXPECT_FALSE(screenCaptureServer_->missionInfos_.front().isForeground);
@@ -258,8 +221,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMissionData_Background_Foregroun
 {
     screenCaptureServer_->missionInfos_.clear();
     screenCaptureServer_->missionInfos_.push_back({100u, true});
-    std::vector<uint64_t> allIds;
-    uint8_t flags = screenCaptureServer_->UpdateMissionData(100, Rosen::SessionState::STATE_BACKGROUND, allIds);
+    uint8_t flags = screenCaptureServer_->UpdateMissionData(100, Rosen::SessionState::STATE_BACKGROUND);
     ASSERT_EQ(flags, static_cast<uint8_t>(UPDATE_MIRROR));
     ASSERT_EQ(screenCaptureServer_->missionInfos_.size(), 1u);
     EXPECT_FALSE(screenCaptureServer_->missionInfos_.front().isForeground);
@@ -269,8 +231,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMissionData_Disconnect_MissionAb
 {
     screenCaptureServer_->missionInfos_.clear();
     screenCaptureServer_->missionInfos_.push_back({100u, true});
-    std::vector<uint64_t> allIds;
-    uint8_t flags = screenCaptureServer_->UpdateMissionData(999, Rosen::SessionState::STATE_DISCONNECT, allIds);
+    uint8_t flags = screenCaptureServer_->UpdateMissionData(999, Rosen::SessionState::STATE_DISCONNECT);
     ASSERT_EQ(flags, static_cast<uint8_t>(REMOVE_WHITE_LIST));
     ASSERT_EQ(screenCaptureServer_->missionInfos_.size(), 1u);
 }
@@ -279,8 +240,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMissionData_Disconnect_LastMissi
 {
     screenCaptureServer_->missionInfos_.clear();
     screenCaptureServer_->missionInfos_.push_back({100u, true});
-    std::vector<uint64_t> allIds;
-    uint8_t flags = screenCaptureServer_->UpdateMissionData(100, Rosen::SessionState::STATE_DISCONNECT, allIds);
+    uint8_t flags = screenCaptureServer_->UpdateMissionData(100, Rosen::SessionState::STATE_DISCONNECT);
     ASSERT_EQ(flags, static_cast<uint8_t>(UPDATE_MIRROR | NOTIFY_UNAVAILABLE | REMOVE_WHITE_LIST));
     EXPECT_TRUE(screenCaptureServer_->missionInfos_.empty());
 }
@@ -290,8 +250,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMissionData_DefaultState_001, Te
 {
     screenCaptureServer_->missionInfos_.clear();
     screenCaptureServer_->missionInfos_.push_back({100u, true});
-    std::vector<uint64_t> allIds;
-    uint8_t flags = screenCaptureServer_->UpdateMissionData(100, Rosen::SessionState::STATE_INACTIVE, allIds);
+    uint8_t flags = screenCaptureServer_->UpdateMissionData(100, Rosen::SessionState::STATE_INACTIVE);
     ASSERT_EQ(flags, static_cast<uint8_t>(0));
     ASSERT_EQ(screenCaptureServer_->missionInfos_.size(), 1u);
     EXPECT_TRUE(screenCaptureServer_->missionInfos_.front().isForeground);
@@ -333,8 +292,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCaptureSuccessAction_No
 {
     screenCaptureServer_->cbProxy_->SetCallback(std::make_shared<BranchCovNullCallBack>());
     screenCaptureServer_->isSystemRecorder_.store(false);
-    screenCaptureServer_->sourceDisplayIds_.clear();
-    screenCaptureServer_->sourceDisplayIds_.push_back(SCREEN_ID_INVALID);
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({SCREEN_ID_INVALID});
     EXPECT_FALSE(screenCaptureServer_->isSystemRecorder_.load()); // verify store took effect
     screenCaptureServer_->PostStartScreenCaptureSuccessAction();
     ASSERT_EQ(screenCaptureServer_->captureState_, AVScreenCaptureState::STARTED);
@@ -342,7 +301,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCaptureSuccessAction_No
 
 HWTEST_F(ScreenCaptureServerFunctionTest, GetVirtualScreenName_ExtendedScreen_001, TestSize.Level2)
 {
-    screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_VIRTUAL_EXTENDED_SCREEN;
+    screenCaptureServer_->captureScene_.store(Scene::EXTENDED);
     EXPECT_EQ(screenCaptureServer_->GetVirtualScreenName(), "CooperationExtend");
 }
 
@@ -365,8 +324,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ExcludeContent_ShowCursorFalse_001, Te
 HWTEST_F(ScreenCaptureServerFunctionTest, StopScreenCaptureByEvent_NotAlive_001, TestSize.Level2)
 {
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STOPPED;
-    EXPECT_EQ(screenCaptureServer_->StopScreenCaptureByEvent(
-        AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER), MSERR_OK);
+    EXPECT_EQ(
+        screenCaptureServer_->StopScreenCaptureByEvent(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER),
+        MSERR_OK);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ResizeCanvas_InvalidWidth_001, TestSize.Level2)
@@ -455,8 +415,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCapturePermission_NoPerm_00
 // ===================== Permission GRANTED branches (custom HAP tokens) =====================
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckPrivacyWindowSkipPermission_WithPerm_001, TestSize.Level2)
 {
-    screenCaptureServer_->appInfo_.appTokenId =
-        SetupTokenWithSinglePerm("ohos.permission.EXEMPT_CAPTURE_SCREEN_AUTHORIZE");
+    screenCaptureServer_->appInfo_.appTokenId = SetupTokenWithSinglePerm(
+        "ohos.permission.EXEMPT_CAPTURE_SCREEN_AUTHORIZE");
     EXPECT_TRUE(screenCaptureServer_->CheckPrivacyWindowSkipPermission());
 }
 
@@ -470,7 +430,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PauseScreenCapture_PauseRecorderFail_0
     screenCaptureServer_->captureConfig_.strategy.enablePause = true;
     auto mock = std::make_shared<MockRecorderService>();
     EXPECT_CALL(*mock, Pause()).WillOnce(Return(MSERR_UNKNOWN));
-    EXPECT_CALL(*mock, Stop(_)).WillOnce(Return(MSERR_OK));   // StopCaptureOnError -> StopScreenCaptureRecorder
+    EXPECT_CALL(*mock, Stop(_)).WillOnce(Return(MSERR_OK)); // StopCaptureOnError -> StopScreenCaptureRecorder
     EXPECT_CALL(*mock, Release()).WillOnce(Return(MSERR_OK));
     screenCaptureServer_->recorder_ = mock;
     EXPECT_EQ(screenCaptureServer_->PauseScreenCapture(), MSERR_UNKNOWN_RECORDER_PAUSE);
@@ -516,8 +476,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CreateScreenCaptureServer_NullProvider
     auto *svc = CreateScreenCaptureServer(providers.release());
     ASSERT_NE(svc, nullptr);
     auto *server = static_cast<ScreenCaptureServer *>(svc); // cast to concrete type
-    auto name = server->GetVirtualScreenName(); // member call, value assertion
-    DestroyScreenCaptureServer(svc);            // cleanup before final assertion
+    auto name = server->GetVirtualScreenName();             // member call, value assertion
+    DestroyScreenCaptureServer(svc);                        // cleanup before final assertion
     EXPECT_EQ(name, "screen_capture");
 }
 
@@ -530,6 +490,24 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCaptureFail_Enabled_001
     ASSERT_EQ(screenCaptureServer_->captureState_, AVScreenCaptureState::STOPPED);
 }
 
+HWTEST_F(ScreenCaptureServerFunctionTest, PostStopScreenCapture_RegionClearedContentOnlyKept_001, TestSize.Level2)
+{
+    screenCaptureServer_->cbProxy_->SetCallback(std::make_shared<BranchCovNullCallBack>());
+    screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
+    screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY;
+    screenCaptureServer_->captureScene_.store(Scene::REGION);
+    screenCaptureServer_->PostStopScreenCapture(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), Scene::WINDOW_CONTENT_ONLY);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, PostStopScreenCapture_RegionClearedNoContentOnly_001, TestSize.Level2)
+{
+    screenCaptureServer_->cbProxy_->SetCallback(std::make_shared<BranchCovNullCallBack>());
+    screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
+    screenCaptureServer_->captureScene_.store(Scene::REGION);
+    screenCaptureServer_->PostStopScreenCapture(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), Scene::HOME);
+}
+
 } // namespace Media
 } // namespace OHOS
-

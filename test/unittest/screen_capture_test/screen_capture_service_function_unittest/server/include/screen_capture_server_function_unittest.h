@@ -82,6 +82,14 @@ inline std::unique_ptr<VirtualScreen> MakeTestVirtualScreen(Rosen::ScreenId scre
     return std::make_unique<VirtualScreen>(screenId);
 }
 
+inline int32_t TrySwitchMirror(ScreenCaptureServer *server)
+{
+    if (server == nullptr || server->virtualScreen_ == nullptr) {
+        return MSERR_UNKNOWN;
+    }
+    return server->virtualScreen_->SwitchMirror(server->BuildMirrorVariant(), server->BuildMirrorContext());
+}
+
 int MakeTestOutputFd();
 } // namespace ScreenCaptureTestParam
 
