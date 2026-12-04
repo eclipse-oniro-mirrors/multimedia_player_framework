@@ -103,6 +103,7 @@ const std::map<std::string, SystemSoundError> systemSoundErrorModeMap = {
     {"ERROR_TOO_MANY_FILES", ERROR_TOO_MANY_FILES},
     {"ERROR_INSUFFICIENT_ROM", ERROR_INSUFFICIENT_ROM},
     {"ERROR_INVALID_PARAM", ERROR_INVALID_PARAM},
+    {"ERROR_IO_ERROR", ERROR_IO_ERROR},
 };
 
 const std::map<std::string, SystemSoundType> systemSoundTypeModeMap = {
