@@ -175,7 +175,7 @@ napi_value AVImageGeneratorNapi::JsCreateAVImageGenerator(napi_env env, napi_cal
             (void)napi_delete_reference(env, asyncContext->callbackRef);
             asyncContext->callbackRef = nullptr;
         }
-                if (asyncContext->deferred != nullptr) {
+        if (asyncContext->deferred != nullptr) {
             napi_value error = nullptr;
             (void)CommonNapi::CreateError(env, MSERR_EXT_UNKNOWN, "Failed to send completion event.", error);
             if (error != nullptr) {
@@ -440,7 +440,7 @@ void AVImageGeneratorNapi::CommonCallbackRoutine(napi_env env, AVImageGeneratorA
     napi_handle_scope scope = nullptr;
     napi_status status = napi_open_handle_scope(env, &scope);
     if (status != napi_ok || scope == nullptr) {
-                if (asyncContext->deferred != nullptr) {
+        if (asyncContext->deferred != nullptr) {
             napi_value error = nullptr;
             (void)CommonNapi::CreateError(env, MSERR_EXT_UNKNOWN, "Failed to open handle scope.", error);
             if (error != nullptr) {
