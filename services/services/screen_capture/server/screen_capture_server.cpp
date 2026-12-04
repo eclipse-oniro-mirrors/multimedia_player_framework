@@ -671,8 +671,8 @@ ScreenCaptureServer::ScreenCaptureServer(std::unique_ptr<IScreenCaptureServicePr
     MEDIA_LOGI("%{public}" PRIu64 " ScreenCaptureServer Instances create", instanceId_);
     cbProxy_ = std::make_shared<ScreenCaptureCallbackProxy>();
     InitAppInfo();
-    dfx_ = CreateScreenCaptureDfx({OHOS::HiviewDFX::HiTraceChain::GetId().GetChainId(),
-        appInfo_.appUid, appInfo_.appPid, appName_});
+    dfx_ = std::make_unique<ScreenCaptureDfx>(
+        ScDfxIdentity{OHOS::HiviewDFX::HiTraceChain::GetId().GetChainId(), appInfo_.appUid, appInfo_.appPid, appName_});
     taskQue_.Start();
 }
 
@@ -831,14 +831,9 @@ bool ScreenCaptureServer::CheckScreenCapturePermission()
 
 bool ScreenCaptureServer::IsUserPrivacyAuthorityNeeded()
 {
-    MediaTrace trace("ScreenCaptureServer::IsUserPrivacyAuthorityNeeded");
     MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " IsUserPrivacyAuthorityNeeded start, appUid:%{public}d",
         instanceId_, appInfo_.appUid);
-    if (appInfo_.appUid == ROOT_UID) {
-        MEDIA_LOGI("Root user. Privacy Authority Granted automaticly");
-        return false;
-    }
-    return true;
+    return appInfo_.appUid != ROOT_UID;
 }
 
 int32_t ScreenCaptureServer::CheckCaptureMode(CaptureMode captureMode)
@@ -1499,7 +1494,7 @@ void ScreenCaptureServer::PostStartScreenCapture(int32_t ret)
             captureState_ = AVScreenCaptureState::STARTED;
             cbProxy_->OnError(ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL,
                 AVScreenCaptureErrorCode::SCREEN_CAPTURE_ERR_UNKNOWN);
-            dfx_->StartResult(ret, CaptureEndReason::POST_START_SCREENCAPTURE_HANDLE_FAILURE);
+            dfx_->StartResult(MSERR_UNKNOWN, CaptureEndReason::POST_START_SCREENCAPTURE_HANDLE_FAILURE);
             StopScreenCaptureInner(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVALID);
             return;
         }
@@ -1543,8 +1538,8 @@ void ScreenCaptureServer::PostStartScreenCaptureFail(int32_t ret)
     MEDIA_LOGE("PostStartScreenCapture handle failure, ret:%{public}d", ret);
     if (isPrivacyAuthorityEnabled_) {
         cbProxy_->OnError(ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL, MSErrorToScreenCaptureError(ret));
-        dfx_->StartResult(ret, CaptureEndReason::POST_START_SCREENCAPTURE_HANDLE_FAILURE);
     }
+    dfx_->StartResult(ret, CaptureEndReason::POST_START_SCREENCAPTURE_HANDLE_FAILURE);
     StopScreenCaptureInner(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVALID);
     isPrivacyAuthorityEnabled_ = false;
     captureState_ = AVScreenCaptureState::STOPPED;
@@ -3471,6 +3466,7 @@ void ScreenCaptureServer::ReleaseInner()
     MediaTrace trace("ScreenCaptureServer::ReleaseInner");
     MEDIA_LOGI("%{public}" PRIu64 " Instances ReleaseInner S", instanceId_);
     auto sessionId = SESSION_ID_INVALID;
+    bool privacyProtection = false;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         sessionId = sessionId_;
@@ -3486,8 +3482,9 @@ void ScreenCaptureServer::ReleaseInner()
         ScreenCaptureServerManager::GetInstance().RemoveSaAppInfoMap(saUid_);
         sessionId_ = SESSION_ID_INVALID;
         outputFd_.Reset();
+        privacyProtection = checkBoxSelected_;
     }
-    dfx_->Finish(IsUserPrivacyAuthorityNeeded(), isMicrophoneSwitchTurnOn_.load());
+    dfx_->Finish(isMicrophoneSwitchTurnOn_.load(), privacyProtection);
     MEDIA_LOGI("ScreenCaptureServer::ReleaseInner before RemoveScreenCaptureServerMap");
     ScreenCaptureServerManager::GetInstance().RemoveScreenCaptureServerMap(sessionId);
     MEDIA_LOGI("%{public}" PRIu64 " Instances ReleaseInner E", instanceId_);

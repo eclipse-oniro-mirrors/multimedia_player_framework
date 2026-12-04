@@ -17,14 +17,11 @@
 #define SCREEN_CAPTURE_DFX_H
 
 #include <cstdint>
-#include <memory>
 #include <mutex>
 #include <string>
 
 namespace OHOS {
 namespace Media {
-
-class ICaptureDfx;
 
 struct AVScreenCaptureConfig;
 
@@ -53,6 +50,7 @@ struct StatisticalEventInfo {
     bool userAgree = false;
     bool requireMic = false;
     bool enableMic = false;
+    bool privacyProtection = false;
     std::string videoResolution;
     CaptureEndReason stopReason = CaptureEndReason::STOP_REASON_INVALID;
     int32_t startLatency = -1;
@@ -83,30 +81,18 @@ enum class ScFault : uint8_t {
     EXCLUDE_CONTENT_FAILED,
 };
 
-class ICaptureDfx {
-public:
-    virtual ~ICaptureDfx() = default;
-    virtual void BindAppInfo(int32_t uid, int32_t pid, const std::string &bundleName) = 0;
-    virtual void BindConfig(const AVScreenCaptureConfig &config, uint32_t maxRefreshRate, bool hasRecorder) = 0;
-    virtual int32_t Fault(ScFault fault, int32_t result) = 0;
-    virtual void StartResult(int32_t result, CaptureEndReason reason) = 0;
-    virtual void CaptureStarted() = 0;
-    virtual void CaptureStopped() = 0;
-    virtual void Finish(bool userAgree, bool micEnabled) = 0;
-};
-
-class ScreenCaptureDfx final : public ICaptureDfx {
+class ScreenCaptureDfx {
 public:
     explicit ScreenCaptureDfx(ScDfxIdentity identity);
-    ~ScreenCaptureDfx() override = default;
+    ~ScreenCaptureDfx() = default;
 
-    void BindAppInfo(int32_t uid, int32_t pid, const std::string &bundleName) override;
-    void BindConfig(const AVScreenCaptureConfig &config, uint32_t maxRefreshRate, bool hasRecorder) override;
-    int32_t Fault(ScFault fault, int32_t result) override;
-    void StartResult(int32_t result, CaptureEndReason reason) override;
-    void CaptureStarted() override;
-    void CaptureStopped() override;
-    void Finish(bool userAgree, bool micEnabled) override;
+    void BindAppInfo(int32_t uid, int32_t pid, const std::string &bundleName);
+    void BindConfig(const AVScreenCaptureConfig &config, uint32_t maxRefreshRate, bool hasRecorder);
+    int32_t Fault(ScFault fault, int32_t result);
+    void StartResult(int32_t result, CaptureEndReason reason);
+    void CaptureStarted();
+    void CaptureStopped();
+    void Finish(bool micEnabled, bool privacyProtection);
 
 private:
     ScDfxHeader Snapshot() const;
@@ -122,8 +108,6 @@ private:
     CaptureEndReason startReason_{CaptureEndReason::NORMAL_STOPPED};
     bool finished_{false};
 };
-
-std::unique_ptr<ICaptureDfx> CreateScreenCaptureDfx(ScDfxIdentity identity);
 
 } // namespace Media
 } // namespace OHOS
