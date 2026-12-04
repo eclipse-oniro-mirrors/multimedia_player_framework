@@ -175,7 +175,7 @@ napi_value AVImageGeneratorNapi::JsCreateAVImageGenerator(napi_env env, napi_cal
             (void)napi_delete_reference(env, asyncContext->callbackRef);
             asyncContext->callbackRef = nullptr;
         }
-        if (asyncContext->deferred != nullptr) {
+                if (asyncContext->deferred != nullptr) {
             napi_value error = nullptr;
             (void)CommonNapi::CreateError(env, MSERR_EXT_UNKNOWN, "Failed to send completion event.", error);
             if (error != nullptr) {
@@ -260,7 +260,9 @@ napi_value AVImageGeneratorNapi::JsFetchFrameAtTime(napi_env env, napi_callback_
         valueType != napi_object ||
         napi->GetFetchFrameArgs(asyncCtx, env, args[ARG_ZERO], args[ARG_ONE], args[ARG_TWO]) != MSERR_OK;
     if (notParamValid) {
-        asyncCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "JsFetchFrameAtTime");
+        asyncCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: "
+            "1. Mandatory parameters are left unspecified; 2. Incorrect parameter types; "
+            "3. Parameter verification failed.");
     }
 
     if (napi->state_ != HelperState::HELPER_STATE_RUNNABLE && !asyncCtx->errFlag) {
@@ -347,7 +349,9 @@ napi_value AVImageGeneratorNapi::VerifyTheParameters(napi_env env, napi_callback
     napi_valuetype valueType = napi_undefined;
     bool notParamValid = argCount < argOutputSizeIndex;
     if (notParamValid) {
-        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "JsFetchScaledFrameAtTime");
+        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: "
+            "1. Mandatory parameters are left unspecified; 2. Incorrect parameter types; "
+            "3. Parameter verification failed.");
         return nullptr;
     }
     if (argCount == maxArgs) {
@@ -359,7 +363,9 @@ napi_value AVImageGeneratorNapi::VerifyTheParameters(napi_env env, napi_callback
             promiseCtx, env, args[ARG_ZERO], args[ARG_ONE], nullptr) != MSERR_OK;
     }
     if (notParamValid) {
-        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "JsFetchScaledFrameAtTime");
+        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: "
+            "1. Mandatory parameters are left unspecified; 2. Incorrect parameter types; "
+            "3. Parameter verification failed.");
         return nullptr;
     }
 
@@ -434,7 +440,7 @@ void AVImageGeneratorNapi::CommonCallbackRoutine(napi_env env, AVImageGeneratorA
     napi_handle_scope scope = nullptr;
     napi_status status = napi_open_handle_scope(env, &scope);
     if (status != napi_ok || scope == nullptr) {
-        if (asyncContext->deferred != nullptr) {
+                if (asyncContext->deferred != nullptr) {
             napi_value error = nullptr;
             (void)CommonNapi::CreateError(env, MSERR_EXT_UNKNOWN, "Failed to open handle scope.", error);
             if (error != nullptr) {
