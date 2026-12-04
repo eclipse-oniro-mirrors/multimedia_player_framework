@@ -35,6 +35,7 @@ using namespace OHOS::Rosen;
 
 namespace OHOS {
 namespace Media {
+using CaptureScene = ScreenCaptureServer::CaptureScene;
 
 namespace {
 constexpr ScreenId TEST_SCREEN_ID = 100;
@@ -239,7 +240,7 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, SetupVirtualScreenMirror_SpecifiedScr
     ON_CALL(*smFlow_, GetScreenById(_)).WillByDefault(Return(screen));
 
     server_->captureConfig_.captureMode = CAPTURE_SPECIFIED_SCREEN;
-    server_->captureScene_.store(Scene::SCREEN);
+    server_->captureScene_.store(CaptureScene::SCREEN);
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     server_->displayIds_ = {TEST_SCREEN_ID};
     server_->captureState_ = AVScreenCaptureState::CREATED;
@@ -407,7 +408,7 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, SetupVirtualScreenMirror_SpecifiedScr
     auto screen = MakeMockScreen(TEST_VIRTUAL_SCREEN_ID);
     ON_CALL(*smFlow_, GetScreenById(_)).WillByDefault(Return(screen));
     server_->captureConfig_.captureMode = CAPTURE_SPECIFIED_SCREEN;
-    server_->captureScene_.store(Scene::SCREEN);
+    server_->captureScene_.store(CaptureScene::SCREEN);
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     server_->displayIds_ = {TEST_SCREEN_ID};
     server_->captureState_ = AVScreenCaptureState::CREATED;
@@ -641,7 +642,7 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_PrepareVirtualScreenMirror_MakeV
     ON_CALL(*dmFlow_, SetVirtualScreenSecurityExemption(_, _, _)).WillByDefault(Return(DMError::DM_OK));
     server_->captureConfig_.captureMode = CAPTURE_HOME_SCREEN;
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
-    server_->captureScene_.store(Scene::HOME);
+    server_->captureScene_.store(CaptureScene::HOME);
     server_->canvasRotation_ = false;
     EXPECT_EQ(server_->PrepareVirtualScreenMirror(), MSERR_UNKNOWN_MAKE_MIRROR);
 }
@@ -654,7 +655,7 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_SetupVirtualScreenMirror_Specifi
     ON_CALL(*smFlow_, MakeMirror(_, _, _)).WillByDefault(Return(DMError::DM_OK));
     auto screen = MakeMockScreen(TEST_VIRTUAL_SCREEN_ID);
     ON_CALL(*smFlow_, GetScreenById(_)).WillByDefault(Return(screen));
-    server_->captureScene_.store(Scene::WINDOW);
+    server_->captureScene_.store(CaptureScene::WINDOW);
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     server_->displayIds_ = {5};
     server_->captureState_ = AVScreenCaptureState::CREATED;
@@ -672,7 +673,7 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_PrepareVirtualScreenMirror_Regio
     auto screen = MakeMockScreen(TEST_VIRTUAL_SCREEN_ID);
     ON_CALL(*smFlow_, GetScreenById(_)).WillByDefault(Return(screen));
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
-    server_->captureScene_.store(Scene::REGION);
+    server_->captureScene_.store(CaptureScene::REGION);
     server_->regionDisplayId_ = TEST_SCREEN_ID;
     server_->regionArea_ = {0, 0, 100, 100};
     EXPECT_EQ(server_->PrepareVirtualScreenMirror(), MSERR_OK);
@@ -715,7 +716,7 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_SetCaptureArea_NotRunning_Ok, Te
     server_->captureState_ = AVScreenCaptureState::CREATED;
     OHOS::Rect area = {0, 0, 100, 100};
     EXPECT_EQ(server_->SetCaptureArea(TEST_SCREEN_ID, area), MSERR_OK);
-    EXPECT_EQ(server_->captureScene_.load(), Scene::REGION);
+    EXPECT_EQ(server_->captureScene_.load(), CaptureScene::REGION);
     EXPECT_EQ(server_->regionDisplayId_, TEST_SCREEN_ID);
 }
 
@@ -724,10 +725,10 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_SetCaptureArea_ClearContentOnlyF
     auto display = MakeMockDisplay(TEST_SCREEN_ID, TEST_DISPLAY_WIDTH, TEST_DISPLAY_HEIGHT);
     ON_CALL(*dmFlow_, GetDisplayById(_)).WillByDefault(Return(display));
     server_->captureState_ = AVScreenCaptureState::CREATED;
-    server_->captureScene_.store(Scene::WINDOW_CONTENT_ONLY);
+    server_->captureScene_.store(CaptureScene::WINDOW_CONTENT_ONLY);
     OHOS::Rect area = {0, 0, 100, 100};
     EXPECT_EQ(server_->SetCaptureArea(TEST_SCREEN_ID, area), MSERR_OK);
-    EXPECT_EQ(server_->captureScene_.load(), Scene::REGION);
+    EXPECT_EQ(server_->captureScene_.load(), CaptureScene::REGION);
 }
 
 // Running + SetCaptureAreaInner success

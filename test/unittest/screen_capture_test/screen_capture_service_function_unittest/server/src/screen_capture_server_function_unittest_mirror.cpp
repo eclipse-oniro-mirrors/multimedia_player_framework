@@ -19,6 +19,7 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace Media {
+using CaptureScene = ScreenCaptureServer::CaptureScene;
 
 HWTEST_F(ScreenCaptureServerFunctionTest, FinishSelectWindow_NullVirtualScreen_001, TestSize.Level2)
 {
@@ -30,7 +31,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, FinishSelectWindow_NullVirtualScreen_0
 
 HWTEST_F(ScreenCaptureServerFunctionTest, BuildMirrorVariant_FillMode_RenderFit_001, TestSize.Level2)
 {
-    screenCaptureServer_->captureScene_.store(Scene::WINDOW_CONTENT_ONLY);
+    screenCaptureServer_->captureScene_.store(CaptureScene::WINDOW_CONTENT_ONLY);
     screenCaptureServer_->captureConfig_.strategy.fillMode = AVScreenCaptureFillMode::SCALE_TO_FILL;
     auto variant = screenCaptureServer_->BuildMirrorVariant();
     const auto *mirror = std::get_if<WindowMirror>(&variant);

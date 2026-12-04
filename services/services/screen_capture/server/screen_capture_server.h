@@ -242,10 +242,26 @@ private:
 
     std::vector<uint64_t> GetMissionIds();
     Rosen::VirtualScreenOption InitVirtualScreenOption(sptr<OHOS::Surface> consumer);
+
+private:
+    enum class CaptureScene {
+        HOME,
+        SCREEN,
+        WINDOW,
+        APP,
+        EXTENDED,
+        WINDOW_CONTENT_ONLY,
+        APP_CONTENT_ONLY,
+        REGION,
+    };
+    bool IsContentOnlyScene() const;
+    bool IsAppSelectionScene() const;
+    bool IsWindowSelectionScene() const;
+
     MirrorVariant BuildMirrorVariant();
     MirrorContext BuildMirrorContext();
-    int32_t ValidateMirrorDisplayIds(MirrorContext &ctx, Scene scene);
-    Scene SceneFromMode();
+    int32_t ValidateMirrorDisplayIds(MirrorContext &ctx, CaptureScene scene);
+    CaptureScene SceneFromMode();
     std::string GetVirtualScreenName() const;
     int32_t MakeVirtualScreenExtended();
     int32_t RegisterSceneListeners(uint32_t baseFlags);
@@ -382,7 +398,7 @@ private:
     sptr<UIExtensionAbilityConnection> connection_ = nullptr;
     std::unique_ptr<IScreenCaptureServiceProviders> providers_;
     std::shared_ptr<ScreenCaptureListenerManager> listenerManager_ = nullptr;
-    std::atomic<Scene> captureScene_{Scene::HOME};
+    std::atomic<CaptureScene> captureScene_{CaptureScene::HOME};
     std::atomic<bool> appMissionArrived_{false};
     uint64_t regionDisplayId_ = 0;
     OHOS::Rect regionArea_ = {0, 0, 0, 0};

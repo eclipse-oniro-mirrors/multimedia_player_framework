@@ -58,6 +58,7 @@ static const std::string BUTTON_NAME_STOP = "stop";
 
 namespace OHOS {
 namespace Media {
+using CaptureScene = ScreenCaptureServer::CaptureScene;
 
 static const std::string SCREEN_CAPTURE_ROOT_DIR = "/data/test/media/";
 
@@ -2015,9 +2016,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_ClearsRegionKeepsC
     Json::Value root;
     ASSERT_TRUE(reader.parse(jsonStr, root));
     screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY;
-    screenCaptureServer_->captureScene_.store(Scene::REGION);
+    screenCaptureServer_->captureScene_.store(CaptureScene::REGION);
     screenCaptureServer_->PrepareSelectWindow(root);
-    EXPECT_EQ(screenCaptureServer_->captureScene_.load(), Scene::WINDOW_CONTENT_ONLY);
+    EXPECT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::WINDOW_CONTENT_ONLY);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_010, TestSize.Level2)

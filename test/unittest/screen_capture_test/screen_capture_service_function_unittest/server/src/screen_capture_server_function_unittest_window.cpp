@@ -25,6 +25,7 @@ using namespace OHOS::Rosen;
 
 namespace OHOS {
 namespace Media {
+using CaptureScene = ScreenCaptureServer::CaptureScene;
 HWTEST_F(ScreenCaptureServerFunctionTest, StartPrivacyWindow_001, TestSize.Level2)
 {
     ASSERT_EQ(screenCaptureServer_->StartPrivacyWindow(""), MSERR_UNKNOWN);
@@ -765,7 +766,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_002, TestSize.Leve
     reader.parse(rawString, root);
     screenCaptureServer_->PrepareSelectWindow(root);
     ASSERT_EQ(screenCaptureServer_->missionInfos_.size(), 1);
-    EXPECT_EQ(screenCaptureServer_->captureScene_.load(), Scene::WINDOW);
+    EXPECT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::WINDOW);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_003, TestSize.Level2)
@@ -816,7 +817,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_008, TestSize.Leve
     reader.parse(rawString, root);
     screenCaptureServer_->PrepareSelectWindow(root);
     ASSERT_EQ(screenCaptureServer_->displayIds_[0], 1);
-    EXPECT_EQ(screenCaptureServer_->captureScene_.load(), Scene::SCREEN);
+    EXPECT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::SCREEN);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, DestroyPopWindow_001, TestSize.Level2)
@@ -1147,7 +1148,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, InitVideoCap_PickerModePopUp_005, Test
 HWTEST_F(ScreenCaptureServerFunctionTest, InitVideoCap_PickerModePopUp_006, TestSize.Level2)
 {
     screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
-    screenCaptureServer_->captureScene_.store(Scene::APP);
+    screenCaptureServer_->captureScene_.store(CaptureScene::APP);
     VideoCaptureInfo videoInfo;
     videoInfo.videoFrameWidth = 1920;
     videoInfo.videoFrameHeight = 1080;

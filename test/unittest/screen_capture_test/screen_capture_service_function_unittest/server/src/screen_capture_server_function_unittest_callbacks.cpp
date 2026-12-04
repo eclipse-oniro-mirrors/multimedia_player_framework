@@ -29,6 +29,7 @@ using namespace OHOS::Media;
 
 namespace OHOS {
 namespace Media {
+using CaptureScene = ScreenCaptureServer::CaptureScene;
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SCREENCAPTURE, "ServerCallbackTest"};
@@ -134,7 +135,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowInfoChanged_001
     MEDIA_LOGI("ServerCallback_OnWindowInfoChanged_001 start");
     ASSERT_NE(screenCaptureServer_, nullptr);
 
-    screenCaptureServer_->captureScene_.store(Scene::WINDOW);
+    screenCaptureServer_->captureScene_.store(CaptureScene::WINDOW);
     Rosen::DisplayId displayId = 12345;
     screenCaptureServer_->OnWindowInfoChanged(displayId);
     WaitForTaskComplete();
