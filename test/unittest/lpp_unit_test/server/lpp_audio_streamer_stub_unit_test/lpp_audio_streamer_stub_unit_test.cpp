@@ -510,28 +510,6 @@ HWTEST_F(LppAudioStreamerStubUnitTest, OnRemoteRequest_002, TestSize.Level0)
     EXPECT_EQ(MSERR_INVALID_OPERATION, ret);
 }
 
-HWTEST_F(LppAudioStreamerStubUnitTest, OnRemoteRequest_003, TestSize.Level0)
-{
-    ASSERT_NE(nullptr, stub_);
-    MessageParcel data;
-    MessageParcel reply;
-    MessageOption option;
-    data.WriteInterfaceToken(u"IStandardLppAudioStreamerService");
-    auto ret = stub_->OnRemoteRequest(9999, data, reply, option);
-    EXPECT_NE(MSERR_OK, ret);
-}
-
-HWTEST_F(LppAudioStreamerStubUnitTest, OnRemoteRequest_003, TestSize.Level0)
-{
-    ASSERT_NE(nullptr, stub_);
-    MessageParcel data;
-    MessageParcel reply;
-    MessageOption option;
-    data.WriteInterfaceToken(u"IStandardLppAudioStreamerService");
-    auto ret = stub_->OnRemoteRequest(9999, data, reply, option);
-    EXPECT_NE(MSERR_OK, ret);
-}
-
 HWTEST_F(LppAudioStreamerStubUnitTest, SetPlayerFuncs_001, TestSize.Level0)
 {
     ASSERT_NE(nullptr, stub_);

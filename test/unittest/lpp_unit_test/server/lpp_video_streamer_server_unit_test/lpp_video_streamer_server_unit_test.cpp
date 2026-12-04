@@ -604,7 +604,6 @@ HWTEST_F(LppVideoStreamerServerUnitTest, OnAnchorUpdateNeeded_001, TestSize.Leve
     EXPECT_FALSE(ret);
     EXPECT_FALSE(100, anchorPts);
     EXPECT_FALSE(200, anchorClk);
-
 }
 
 HWTEST_F(LppVideoStreamerServerUnitTest, OnError_001, TestSize.Level0)
