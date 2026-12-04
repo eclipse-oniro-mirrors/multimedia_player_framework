@@ -29,32 +29,6 @@
 namespace OHOS {
 namespace Media {
 
-enum class Scene {
-    HOME,
-    SCREEN,
-    WINDOW,
-    APP,
-    EXTENDED,
-    WINDOW_CONTENT_ONLY,
-    APP_CONTENT_ONLY,
-    REGION,
-};
-
-inline bool IsContentOnlyScene(Scene s)
-{
-    return s == Scene::WINDOW_CONTENT_ONLY || s == Scene::APP_CONTENT_ONLY;
-}
-
-inline bool IsAppSelectionScene(Scene s)
-{
-    return s == Scene::APP || s == Scene::APP_CONTENT_ONLY;
-}
-
-inline bool IsWindowSelectionScene(Scene s)
-{
-    return s == Scene::WINDOW || s == Scene::WINDOW_CONTENT_ONLY;
-}
-
 struct RegularMirror {
     bool forRecord = false;
     std::vector<uint64_t> windowIds;
@@ -119,10 +93,7 @@ private:
     int32_t SwitchMirrorTo(const RegularMirror &, const RegularMirror &tgt, const MirrorVariant &target,
         const MirrorContext &ctx);
     template <typename Cur, typename Tgt>
-    int32_t SwitchMirrorTo(const Cur &, const Tgt &, const MirrorVariant &target, const MirrorContext &ctx)
-    {
-        return RebuildAs(target, ctx);
-    }
+    int32_t SwitchMirrorTo(const Cur &, const Tgt &, const MirrorVariant &target, const MirrorContext &ctx);
 
     MirrorVariant mirror_ = RegularMirror{};
     Rosen::ScreenId screenId_ = Rosen::SCREEN_ID_INVALID;

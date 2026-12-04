@@ -73,7 +73,7 @@ void ScreenCaptureServer::OnWindowInfoChanged(Rosen::DisplayId displayId)
 {
     MEDIA_LOGI("OnWindowInfoChanged displayId: %{public}" PRIu64, displayId);
     auto task = std::make_shared<TaskHandler<void>>([this, displayId] {
-        if (IsWindowSelectionScene(captureScene_.load())) {
+        if (IsWindowSelectionScene()) {
             curWindowInDisplayId_.store(displayId);
         }
         OnCaptureContentChanged();

@@ -32,6 +32,7 @@ using namespace OHOS::Media;
 
 namespace OHOS {
 namespace Media {
+using CaptureScene = ScreenCaptureServer::CaptureScene;
 
 static constexpr int32_t MAX_LINE_COLOR_RGB = 0xFFFFFF;
 static constexpr int32_t MIN_LINE_COLOR_ARGB = 0xFF000000;
@@ -411,20 +412,20 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureMode_ContentOnly_SetWindowMi
 {
     ASSERT_EQ(screenCaptureServer_->SetCaptureMode(CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY), MSERR_OK);
     ASSERT_EQ(screenCaptureServer_->captureConfig_.captureMode, CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY);
-    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), Scene::WINDOW_CONTENT_ONLY);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::WINDOW_CONTENT_ONLY);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureMode_ContentOnly_OverrideRegion_001, TestSize.Level2)
 {
-    screenCaptureServer_->captureScene_.store(Scene::REGION);
+    screenCaptureServer_->captureScene_.store(CaptureScene::REGION);
     ASSERT_EQ(screenCaptureServer_->SetCaptureMode(CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY), MSERR_OK);
-    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), Scene::WINDOW_CONTENT_ONLY);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::WINDOW_CONTENT_ONLY);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureMode_SpecifiedWindow_NotSetWindowMirrorFlag_001, TestSize.Level2)
 {
     ASSERT_EQ(screenCaptureServer_->SetCaptureMode(CaptureMode::CAPTURE_SPECIFIED_WINDOW), MSERR_OK);
-    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), Scene::WINDOW);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::WINDOW);
 }
 
 } // namespace Media

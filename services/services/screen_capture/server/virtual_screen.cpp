@@ -83,6 +83,13 @@ int32_t VirtualScreen::CreateMirror(const MirrorVariant &target, const MirrorCon
     return ret;
 }
 
+template <typename Cur, typename Tgt>
+int32_t VirtualScreen::SwitchMirrorTo(const Cur &, const Tgt &, const MirrorVariant &target,
+    const MirrorContext &ctx)
+{
+    return RebuildAs(target, ctx);
+}
+
 int32_t VirtualScreen::SwitchMirror(const MirrorVariant &target, const MirrorContext &ctx)
 {
     return std::visit([this, &target, &ctx](const auto &current,

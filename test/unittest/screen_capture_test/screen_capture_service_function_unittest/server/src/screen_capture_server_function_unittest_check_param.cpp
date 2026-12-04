@@ -35,6 +35,7 @@ using namespace OHOS::Rosen;
 
 namespace OHOS {
 namespace Media {
+using CaptureScene = ScreenCaptureServer::CaptureScene;
 /**
  * @tc.name: CheckCaptureMode_001
  * @tc.desc: captureMode < CAPTURE_HOME_SCREEN
@@ -331,7 +332,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckDataType_002, TestSize.Level2)
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, IsSetHighlightConfig_001, TestSize.Level2)
 {
-    screenCaptureServer_->captureScene_.store(Scene::WINDOW);
+    screenCaptureServer_->captureScene_.store(CaptureScene::WINDOW);
     screenCaptureServer_->captureConfig_.highlightConfig.lineThickness = 4;
     screenCaptureServer_->captureConfig_.highlightConfig.lineColor = 0xffffff;
     screenCaptureServer_->captureConfig_.highlightConfig.mode = ScreenCaptureHighlightMode::HIGHLIGHT_MODE_CLOSED;

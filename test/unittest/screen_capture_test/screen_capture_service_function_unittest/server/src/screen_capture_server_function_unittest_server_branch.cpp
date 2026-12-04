@@ -28,6 +28,7 @@ using namespace OHOS::Rosen;
 
 namespace OHOS {
 namespace Media {
+using CaptureScene = ScreenCaptureServer::CaptureScene;
 
 namespace {
 // Records OnCaptureContentChanged notifications so early-return paths can be verified.
@@ -301,7 +302,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCaptureSuccessAction_No
 
 HWTEST_F(ScreenCaptureServerFunctionTest, GetVirtualScreenName_ExtendedScreen_001, TestSize.Level2)
 {
-    screenCaptureServer_->captureScene_.store(Scene::EXTENDED);
+    screenCaptureServer_->captureScene_.store(CaptureScene::EXTENDED);
     EXPECT_EQ(screenCaptureServer_->GetVirtualScreenName(), "CooperationExtend");
 }
 
@@ -495,18 +496,18 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStopScreenCapture_RegionClearedCon
     screenCaptureServer_->cbProxy_->SetCallback(std::make_shared<BranchCovNullCallBack>());
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
     screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY;
-    screenCaptureServer_->captureScene_.store(Scene::REGION);
+    screenCaptureServer_->captureScene_.store(CaptureScene::REGION);
     screenCaptureServer_->PostStopScreenCapture(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER);
-    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), Scene::WINDOW_CONTENT_ONLY);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::WINDOW_CONTENT_ONLY);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, PostStopScreenCapture_RegionClearedNoContentOnly_001, TestSize.Level2)
 {
     screenCaptureServer_->cbProxy_->SetCallback(std::make_shared<BranchCovNullCallBack>());
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
-    screenCaptureServer_->captureScene_.store(Scene::REGION);
+    screenCaptureServer_->captureScene_.store(CaptureScene::REGION);
     screenCaptureServer_->PostStopScreenCapture(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER);
-    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), Scene::HOME);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::HOME);
 }
 
 } // namespace Media
