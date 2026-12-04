@@ -117,7 +117,7 @@ HWTEST_F(LppAudioStreamerStubUnitTest, GetParameter_Parcel_002, TestSize.Level0)
     MessageParcel reply;
     EXPECT_CALL(*mockService_, GetParameter(_)).WillOnce(Return(MSERR_INVALID_OPERATION));
     auto ret = stub_->GetParameter(data, reply);
-    EXPECT_EQ(MSERR_OK, ret);
+    EXPECT_EQ(MSERR_INVALID_OPERATION, ret);
     EXPECT_EQ(MSERR_INVALID_OPERATION, reply.ReadInt32());
 }
 
@@ -508,6 +508,17 @@ HWTEST_F(LppAudioStreamerStubUnitTest, OnRemoteRequest_002, TestSize.Level0)
     data.WriteInterfaceToken(u"InvalidDescriptor");
     auto ret = stub_->OnRemoteRequest(IStandardLppAudioStreamerService::PREPARE, data, reply, option);
     EXPECT_EQ(MSERR_INVALID_OPERATION, ret);
+}
+
+HWTEST_F(LppAudioStreamerStubUnitTest, OnRemoteRequest_003, TestSize.Level0)
+{
+    ASSERT_NE(nullptr, stub_);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    data.WriteInterfaceToken(u"IStandardLppAudioStreamerService");
+    auto ret = stub_->OnRemoteRequest(9999, data, reply, option);
+    EXPECT_NE(MSERR_OK, ret);
 }
 
 HWTEST_F(LppAudioStreamerStubUnitTest, OnRemoteRequest_003, TestSize.Level0)

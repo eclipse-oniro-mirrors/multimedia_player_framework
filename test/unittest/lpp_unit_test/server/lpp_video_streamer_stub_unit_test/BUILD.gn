@@ -60,6 +60,7 @@ ohos_unittest("lpp_video_streamer_stub_unit_test") {
       "$MEDIA_PLAYER_ROOT_DIR/services/services/sa_media/ipc/media_parcel.cpp",
       "$MEDIA_PLAYER_ROOT_DIR/services/services/lpp_video_streamer/server/lpp_video_streamer_server.cpp",
       "$MEDIA_PLAYER_ROOT_DIR/services/services/lpp_video_streamer/ipc/lpp_video_streamer_service_stub.cpp",
+      "$MEDIA_PLAYER_ROOT_DIR/services/services/lpp_video_streamer/ipc/lpp_video_streamer_listener_proxy.cpp",
       "lpp_video_streamer_stub_unit_test.cpp",
     ]
   }

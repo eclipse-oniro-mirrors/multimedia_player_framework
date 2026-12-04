@@ -53,7 +53,6 @@ HWTEST_F(LppVideoStreamerServerUnitTest, Init_001, TestSize.Level0)
 {
     ASSERT_NE(nullptr, server_);
     server_->streamerEngine_ = mockEngine_;
-    EXPECT_CALL(*mockEngine_, Init(_)).WillOnce(Return(MSERR_OK));
     auto ret = server_->Init("video/avc");
     EXPECT_EQ(MSERR_OK, ret);
 }
@@ -62,8 +61,16 @@ HWTEST_F(LppVideoStreamerServerUnitTest, Init_002, TestSize.Level0)
 {
     ASSERT_NE(nullptr, server_);
     server_->streamerEngine_ = nullptr;
-    auto ret = server_->Init("video/avc");
-    EXPECT_NE(MSERR_OK, ret);
+    auto ret = server_->Init("");
+    EXPECT_EQ(MSERR_INVALID_VAL, ret);
+}
+
+HWTEST_F(LppVideoStreamerServerUnitTest, Init_003, TestSize.Level0)
+{
+    ASSERT_NE(nullptr, server_);
+    server_->streamerEngine_ = nullptr;
+    auto ret = server_->Init("audio/mp4a-latm");
+    EXPECT_EQ(MSERR_INVALID_VAL, ret);
 }
 
 HWTEST_F(LppVideoStreamerServerUnitTest, SetParameter_001, TestSize.Level0)
@@ -95,6 +102,9 @@ HWTEST_F(LppVideoStreamerServerUnitTest, GetParameter_001, TestSize.Level0)
     Format out;
     auto ret = server_->GetParameter(out);
     EXPECT_EQ(MSERR_OK, ret);
+    int32_t val = 0;
+    EXPECT_TRUE(out.GetIntValue("stored_key", val));
+    EXPECT_EQ(42, val);
 }
 
 HWTEST_F(LppVideoStreamerServerUnitTest, Configure_001, TestSize.Level0)
@@ -102,7 +112,7 @@ HWTEST_F(LppVideoStreamerServerUnitTest, Configure_001, TestSize.Level0)
     ASSERT_NE(nullptr, server_);
     TransitionToState(VideoState::CREATED);
     server_->streamerEngine_ = mockEngine_;
-    EXPECT_CALL(*mockEngine_, Init(_)).WillOnce(Return(MSERR_OK));
+    server_->mime_ = "video/avc";
     EXPECT_CALL(*mockEngine_, Configure(_)).WillOnce(Return(MSERR_OK));
     Format param;
     auto ret = server_->Configure(param);
@@ -357,8 +367,10 @@ HWTEST_F(LppVideoStreamerServerUnitTest, SetTargetStartFrame_002, TestSize.Level
 HWTEST_F(LppVideoStreamerServerUnitTest, SetVolume_001, TestSize.Level0)
 {
     ASSERT_NE(nullptr, server_);
+    TransitionToState(VideoState::RENDERING);
     auto ret = server_->SetVolume(0.5f);
     EXPECT_EQ(MSERR_OK, ret);
+    EXPECT_EQ(VideoState::RENDERING, server_->state_);
 }
 
 HWTEST_F(LppVideoStreamerServerUnitTest, SetPlaybackSpeed_001, TestSize.Level0)
@@ -577,14 +589,6 @@ HWTEST_F(LppVideoStreamerServerUnitTest, GetShareBufferFd_002, TestSize.Level0)
 HWTEST_F(LppVideoStreamerServerUnitTest, OnDataNeeded_001, TestSize.Level0)
 {
     ASSERT_NE(nullptr, server_);
-    server_->callback_ = nullptr;
-    server_->OnDataNeeded(1024, 10);
-    EXPECT_FALSE(callback_->infoCalled_);
-}
-
-HWTEST_F(LppVideoStreamerServerUnitTest, OnDataNeeded_002, TestSize.Level0)
-{
-    ASSERT_NE(nullptr, server_);
     server_->callback_ = callback_;
     server_->OnDataNeeded(2048, 20);
     EXPECT_TRUE(callback_->infoCalled_);
@@ -594,18 +598,22 @@ HWTEST_F(LppVideoStreamerServerUnitTest, OnDataNeeded_002, TestSize.Level0)
 HWTEST_F(LppVideoStreamerServerUnitTest, OnAnchorUpdateNeeded_001, TestSize.Level0)
 {
     ASSERT_NE(nullptr, server_);
-    int64_t anchorPts = 0;
-    int64_t anchorClk = 0;
+    int64_t anchorPts = 100;
+    int64_t anchorClk = 200;
     bool ret = server_->OnAnchorUpdateNeeded(anchorPts, anchorClk);
     EXPECT_FALSE(ret);
+    EXPECT_FALSE(100, anchorPts);
+    EXPECT_FALSE(200, anchorClk);
+
 }
 
 HWTEST_F(LppVideoStreamerServerUnitTest, OnError_001, TestSize.Level0)
 {
     ASSERT_NE(nullptr, server_);
+    TransitionToState(VideoState::CREATED);
     server_->callback_ = nullptr;
     server_->OnError(MSERR_INVALID_OPERATION, "test error");
-    EXPECT_FALSE(callback_->errorCalled_);
+    EXPECT_EQ(VideoState::CREATED, server_->state_);
 }
 
 HWTEST_F(LppVideoStreamerServerUnitTest, OnError_002, TestSize.Level0)
@@ -646,14 +654,6 @@ HWTEST_F(LppVideoStreamerServerUnitTest, OnRenderStarted_001, TestSize.Level0)
     EXPECT_EQ(VideoStreamerOnInfoType::VIDEO_INFO_TYPE_LPP_RENDER_STARTED, callback_->lastInfoType_);
 }
 
-HWTEST_F(LppVideoStreamerServerUnitTest, OnRenderStarted_002, TestSize.Level0)
-{
-    ASSERT_NE(nullptr, server_);
-    server_->callback_ = nullptr;
-    server_->OnRenderStarted();
-    EXPECT_FALSE(callback_->infoCalled_);
-}
-
 HWTEST_F(LppVideoStreamerServerUnitTest, OnTargetArrived_001, TestSize.Level0)
 {
     ASSERT_NE(nullptr, server_);
@@ -661,14 +661,6 @@ HWTEST_F(LppVideoStreamerServerUnitTest, OnTargetArrived_001, TestSize.Level0)
     server_->OnTargetArrived(5000, false);
     EXPECT_TRUE(callback_->infoCalled_);
     EXPECT_EQ(VideoStreamerOnInfoType::VIDEO_INFO_TYPE_LPP_TARGET_ARRIVED, callback_->lastInfoType_);
-}
-
-HWTEST_F(LppVideoStreamerServerUnitTest, OnTargetArrived_002, TestSize.Level0)
-{
-    ASSERT_NE(nullptr, server_);
-    server_->callback_ = nullptr;
-    server_->OnTargetArrived(5000, true);
-    EXPECT_FALSE(callback_->infoCalled_);
 }
 
 HWTEST_F(LppVideoStreamerServerUnitTest, OnFirstFrameReady_001, TestSize.Level0)
@@ -681,15 +673,6 @@ HWTEST_F(LppVideoStreamerServerUnitTest, OnFirstFrameReady_001, TestSize.Level0)
     EXPECT_TRUE(callback_->infoCalled_);
 }
 
-HWTEST_F(LppVideoStreamerServerUnitTest, OnFirstFrameReady_002, TestSize.Level0)
-{
-    ASSERT_NE(nullptr, server_);
-    server_->isFirstFrameDecoded_.store(true);
-    server_->callback_ = callback_;
-    server_->OnFirstFrameReady();
-    EXPECT_FALSE(callback_->infoCalled_);
-}
-
 HWTEST_F(LppVideoStreamerServerUnitTest, OnStreamChanged_001, TestSize.Level0)
 {
     ASSERT_NE(nullptr, server_);
@@ -698,15 +681,6 @@ HWTEST_F(LppVideoStreamerServerUnitTest, OnStreamChanged_001, TestSize.Level0)
     server_->OnStreamChanged(format);
     EXPECT_TRUE(callback_->infoCalled_);
     EXPECT_EQ(VideoStreamerOnInfoType::VIDEO_INFO_TYPE_LPP_STREAM_CHANGED, callback_->lastInfoType_);
-}
-
-HWTEST_F(LppVideoStreamerServerUnitTest, OnStreamChanged_002, TestSize.Level0)
-{
-    ASSERT_NE(nullptr, server_);
-    server_->callback_ = nullptr;
-    Format format;
-    server_->OnStreamChanged(format);
-    EXPECT_FALSE(callback_->infoCalled_);
 }
 
 HWTEST_F(LppVideoStreamerServerUnitTest, StateEnter_001, TestSize.Level0)

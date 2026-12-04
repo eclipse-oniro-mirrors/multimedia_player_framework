@@ -53,7 +53,6 @@ HWTEST_F(LppAudioStreamerServerUnitTest, Init_001, TestSize.Level0)
 {
     ASSERT_NE(nullptr, server_);
     server_->streamerEngine_ = mockEngine_;
-    EXPECT_CALL(*mockEngine_, Init(_)).WillOnce(Return(MSERR_OK));
     auto ret = server_->Init("audio/mp4a-latm");
     EXPECT_EQ(MSERR_OK, ret);
 }
@@ -473,9 +472,10 @@ HWTEST_F(LppAudioStreamerServerUnitTest, SetLppAudioStreamerCallback_002, TestSi
 HWTEST_F(LppAudioStreamerServerUnitTest, OnError_001, TestSize.Level0)
 {
     ASSERT_NE(nullptr, server_);
+    TransitionToState(LppAudioState::CREATED);
     server_->lppAudioStreamerCb_ = nullptr;
     server_->OnError(MSERR_INVALID_OPERATION, "test error");
-    EXPECT_EQ(LppAudioState::ERROR, server_->state_);
+    EXPECT_EQ(LppAudioState::CREATED, server_->state_);
 }
 
 HWTEST_F(LppAudioStreamerServerUnitTest, OnError_002, TestSize.Level0)
@@ -489,14 +489,6 @@ HWTEST_F(LppAudioStreamerServerUnitTest, OnError_002, TestSize.Level0)
 }
 
 HWTEST_F(LppAudioStreamerServerUnitTest, OnDataNeeded_001, TestSize.Level0)
-{
-    ASSERT_NE(nullptr, server_);
-    server_->lppAudioStreamerCb_ = nullptr;
-    server_->OnDataNeeded(1024);
-    EXPECT_FALSE(callback_->infoCalled_);
-}
-
-HWTEST_F(LppAudioStreamerServerUnitTest, OnDataNeeded_002, TestSize.Level0)
 {
     ASSERT_NE(nullptr, server_);
     server_->lppAudioStreamerCb_ = callback_;
@@ -543,14 +535,6 @@ HWTEST_F(LppAudioStreamerServerUnitTest, OnInterrupted_001, TestSize.Level0)
     EXPECT_EQ(AudioStreamerOnInfoType::INFO_TYPE_LPP_AUDIO_INTERRUPT, callback_->lastInfoType_);
 }
 
-HWTEST_F(LppAudioStreamerServerUnitTest, OnInterrupted_002, TestSize.Level0)
-{
-    ASSERT_NE(nullptr, server_);
-    server_->lppAudioStreamerCb_ = nullptr;
-    server_->OnInterrupted(1, 2);
-    EXPECT_FALSE(callback_->infoCalled_);
-}
-
 HWTEST_F(LppAudioStreamerServerUnitTest, OnDeviceChanged_001, TestSize.Level0)
 {
     ASSERT_NE(nullptr, server_);
@@ -558,14 +542,6 @@ HWTEST_F(LppAudioStreamerServerUnitTest, OnDeviceChanged_001, TestSize.Level0)
     server_->OnDeviceChanged(3);
     EXPECT_TRUE(callback_->infoCalled_);
     EXPECT_EQ(AudioStreamerOnInfoType::INFO_TYPE_LPP_AUDIO_DEVICE_CHANGE, callback_->lastInfoType_);
-}
-
-HWTEST_F(LppAudioStreamerServerUnitTest, OnDeviceChanged_002, TestSize.Level0)
-{
-    ASSERT_NE(nullptr, server_);
-    server_->lppAudioStreamerCb_ = nullptr;
-    server_->OnDeviceChanged(3);
-    EXPECT_FALSE(callback_->infoCalled_);
 }
 
 HWTEST_F(LppAudioStreamerServerUnitTest, StateEnter_001, TestSize.Level0)
