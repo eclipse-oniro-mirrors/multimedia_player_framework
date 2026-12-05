@@ -105,6 +105,16 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ShouldShowSensitiveCheckBox_BothTrue_0
     EXPECT_TRUE(screenCaptureServer_->ShouldShowSensitiveCheckBox());
 }
 
+HWTEST_F(ScreenCaptureServerFunctionTest, ParseAppMissionIds_001, TestSize.Level2)
+{
+    Json::Value appInformation;
+    appInformation["bundleName"] = "bundleName_001";
+    appInformation["appIndex"] = 0;
+    screenCaptureServer_->missionInfos_ = {{42, true}};
+    EXPECT_TRUE(screenCaptureServer_->ParseAppMissionIds(appInformation));
+    EXPECT_TRUE(screenCaptureServer_->missionInfos_.empty());
+}
+
 HWTEST_F(ScreenCaptureServerFunctionTest, ParseAppMissionIds_NullInput_001, TestSize.Level2)
 {
     Json::Value nullAppInfo; // default-constructed Json::Value is null

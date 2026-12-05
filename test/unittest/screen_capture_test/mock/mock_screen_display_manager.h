@@ -100,6 +100,11 @@ public:
     MOCK_METHOD(DMError, SetMultiScreenRelativePosition,
         (MultiScreenPositionOptions mainScreenOptions, MultiScreenPositionOptions secondScreenOption));
     MOCK_METHOD(DMError, StopMirror, (const std::vector<ScreenId> &mirrorScreenIds));
+    MOCK_METHOD(DMError, MakeWindowMirror,
+        (ScreenId mainId, const std::vector<ScreenId> &screenIds, const WindowMirrorOption &option));
+    MOCK_METHOD(DMError, UpdateWindowMirror,
+        (ScreenId mainId, const std::vector<ScreenId> &screenIds, const WindowMirrorOption &option));
+    MOCK_METHOD(DMError, StopWindowMirror, (const std::vector<ScreenId> &mirrorScreenIds));
     MOCK_METHOD(DMError, AddVirtualScreenWhiteList, (ScreenId screenId, const std::vector<uint64_t> &missionIds));
     MOCK_METHOD(DMError, RemoveVirtualScreenWhiteList, (ScreenId screenId, const std::vector<uint64_t> &missionIds));
     MOCK_METHOD(DMError, SetVirtualScreenSurface, (ScreenId screenId, sptr<Surface> surface));

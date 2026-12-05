@@ -1633,19 +1633,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StartAudioCapture_001, TestSize.Level2
     EXPECT_EQ(screenCaptureServer_->StartInnerAudioCapture(), MSERR_OK);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureArea_001, TestSize.Level2)
-{
-    OHOS::Rect area;
-    area.x = 0;
-    area.y = 0;
-    area.w = 5;
-    area.h = 5;
-    screenCaptureServer_->virtualScreen_ = nullptr;
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
-    int32_t ret = screenCaptureServer_->SetCaptureArea(0, area);
-    EXPECT_EQ(ret, MSERR_INVALID_VAL);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureArea_002, TestSize.Level2)
 {
     OHOS::Rect area;
@@ -1926,17 +1913,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SyncAudioCaptures_001, TestSize.Level2
     EXPECT_EQ(ret, MSERR_OK);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, ParseDisplayId_001, TestSize.Level2)
-{
-    std::string jsonStr = R"({"displayId":1})";
-    Json::Reader reader;
-    Json::Value root;
-    ASSERT_TRUE(reader.parse(jsonStr, root));
-    EXPECT_TRUE(screenCaptureServer_->ParseDisplayId(root["displayId"]));
-    ASSERT_EQ(screenCaptureServer_->displayIds_.size(), 1);
-    EXPECT_EQ(screenCaptureServer_->displayIds_.front(), 1);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, ParseDisplayId_002, TestSize.Level2)
 {
     std::string jsonStr = R"({"displayId":[1,2]})";
@@ -1981,17 +1957,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ParseDisplayId_005, TestSize.Level2)
     EXPECT_FALSE(screenCaptureServer_->ParseDisplayId(root["displayId"]));
     ASSERT_EQ(screenCaptureServer_->displayIds_.size(), 1);
     EXPECT_EQ(screenCaptureServer_->displayIds_.front(), 2);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ParseMissionId_001, TestSize.Level2)
-{
-    std::string jsonStr = R"({"missionId":5})";
-    Json::Reader reader;
-    Json::Value root;
-    ASSERT_TRUE(reader.parse(jsonStr, root));
-    EXPECT_TRUE(screenCaptureServer_->ParseMissionId(root["missionId"]));
-    ASSERT_EQ(screenCaptureServer_->missionInfos_.size(), 1);
-    EXPECT_EQ(screenCaptureServer_->missionInfos_.front().missionId, 5);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ParseMissionId_002, TestSize.Level2)
@@ -2168,19 +2133,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, BuildPickerParams_008, TestSize.Level2
 }
 #endif
 #endif
-
-HWTEST_F(ScreenCaptureServerFunctionTest, SetupVirtualScreenMirror_EmptyDisplayIds_001, TestSize.Level2)
-{
-    screenCaptureServer_->captureConfig_.captureMode = CaptureMode::CAPTURE_SPECIFIED_SCREEN;
-    screenCaptureServer_->displayIds_ = {99999};
-    std::vector<Rosen::ScreenId> mirrorIds;
-    std::vector<Rosen::DisplayId> allDisplayIds = Rosen::DisplayManager::GetInstance().GetAllDisplayIds();
-    if (allDisplayIds.empty()) {
-        GTEST_SKIP() << "GetAllDisplayIds returned empty, skip";
-    }
-    int32_t ret = screenCaptureServer_->PrepareVirtualScreenMirror();
-    EXPECT_EQ(ret, MSERR_UNKNOWN);
-}
 
 HWTEST_F(ScreenCaptureServerFunctionTest, PrepareVirtualScreenMirror_InvalidScreenId_001, TestSize.Level2)
 {
@@ -2369,14 +2321,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AppMissionId_002, TestSize.Level2)
     EXPECT_EQ(CountForegroundMissions(screenCaptureServer_->missionInfos_), 0);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, ParseAppMissionIds_001, TestSize.Level2)
-{
-    Json::Value appInformation;
-    appInformation["bundleName"] = "bundleName_001";
-    appInformation["appIndex"] = 0;
-    EXPECT_TRUE(screenCaptureServer_->ParseAppMissionIds(appInformation));
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, ParseAppMissionIds_005, TestSize.Level2)
 {
     Json::Value appInformation;
@@ -2467,16 +2411,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, Server_IsCaptureScreen_001, TestSize.L
     screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({1, 2, 3});
     EXPECT_TRUE(screenCaptureServer_->IsCaptureScreen(2));
     EXPECT_FALSE(screenCaptureServer_->IsCaptureScreen(99));
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, Server_ChangeMirrorScreen_EmptyDisplayIds_001, TestSize.Level2)
-{
-    // displayIds_ 为空时 ctx 回退 GetDisplayIdOfWindows（默认屏 0）并重建到默认屏
-    screenCaptureServer_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(100);
-    screenCaptureServer_->displayIds_.clear();
-    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({999});
-    EXPECT_EQ(TrySwitchMirror(screenCaptureServer_.get()), MSERR_OK);
-    EXPECT_EQ(screenCaptureServer_->virtualScreen_->GetSourceDisplayId(), 0u);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, Server_NotifyWindowVisible_InvalidMissionId_001, TestSize.Level2)

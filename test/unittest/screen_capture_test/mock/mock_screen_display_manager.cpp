@@ -181,6 +181,32 @@ DMError ScreenManager::StopMirror(const std::vector<ScreenId> &mirrorScreenIds)
     return DMError::DM_OK;
 }
 
+DMError ScreenManager::MakeWindowMirror(ScreenId mainId, const std::vector<ScreenId> &screenIds,
+    const WindowMirrorOption &option)
+{
+    if (MockScreenManagerFlowActions::current) {
+        return MockScreenManagerFlowActions::current->MakeWindowMirror(mainId, screenIds, option);
+    }
+    return DMError::DM_OK;
+}
+
+DMError ScreenManager::UpdateWindowMirror(ScreenId mainId, const std::vector<ScreenId> &screenIds,
+    const WindowMirrorOption &option)
+{
+    if (MockScreenManagerFlowActions::current) {
+        return MockScreenManagerFlowActions::current->UpdateWindowMirror(mainId, screenIds, option);
+    }
+    return DMError::DM_OK;
+}
+
+DMError ScreenManager::StopWindowMirror(const std::vector<ScreenId> &mirrorScreenIds)
+{
+    if (MockScreenManagerFlowActions::current) {
+        return MockScreenManagerFlowActions::current->StopWindowMirror(mirrorScreenIds);
+    }
+    return DMError::DM_OK;
+}
+
 DMError ScreenManager::AddVirtualScreenWhiteList(ScreenId screenId, const std::vector<uint64_t> &missionIds)
 {
     if (MockScreenManagerFlowActions::current) {
