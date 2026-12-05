@@ -69,9 +69,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, NotifyCaptureContentChanged_NotAliveSt
 {
     SetValidConfig();
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
-    screenCaptureServer_->curWindowEvent_ =
-        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE;
+    screenCaptureServer_->captureState_ = AVScreenCaptureState::STOPPED;
+    screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE;
     AVScreenCaptureContentChangedEvent beforeEvent = screenCaptureServer_->curWindowEvent_;
     screenCaptureServer_->NotifyCaptureContentChanged(
         AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE, nullptr);
@@ -83,8 +82,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, NotifyCaptureContentChanged_AliveState
     SetValidConfig();
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
-    screenCaptureServer_->curWindowEvent_ =
-        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE;
+    screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE;
     screenCaptureServer_->NotifyCaptureContentChanged(
         AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE, nullptr);
     ASSERT_EQ(screenCaptureServer_->curWindowEvent_,
