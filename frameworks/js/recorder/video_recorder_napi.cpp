@@ -860,7 +860,7 @@ napi_value VideoRecorderNapi::GetState(napi_env env, napi_callback_info info)
 
     VideoRecorderNapi *recorderNapi = nullptr;
     status = napi_unwrap(env, jsThis, reinterpret_cast<void **>(&recorderNapi));
-    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "Failed to retrieve instance");
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok && recorderNapi != nullptr, result, "Failed to retrieve instance");
 
     std::string curState = VideoRecorderState::STATE_ERROR;
     if (recorderNapi->callbackNapi_ != nullptr) {
