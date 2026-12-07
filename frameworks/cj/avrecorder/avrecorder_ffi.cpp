@@ -43,16 +43,6 @@ int32_t FfiOHOSMediaAVRecorderPrepare(int64_t id, CAVRecorderConfig config)
     return cjAVRecorder->Prepare(config);
 }
 
-int32_t FfiOHOSMediaAVRecorderPrepareV2(int64_t id, CAVRecorderConfigV2 config)
-{
-    auto cjAVRecorder = FFIData::GetData<CjAVRecorder>(id);
-    if (!cjAVRecorder) {
-        MEDIA_LOGE("FFI PrepareV2 - cjAVRecorder is nullptr!");
-        return ERROR_CODE_INVALID_PARAM;
-    }
-    return cjAVRecorder->PrepareV2(config);
-}
-
 char* FfiOHOSMediaAVRecorderGetInputSurface(int64_t id, int32_t *errCode)
 {
     auto cjAVRecorder = FFIData::GetData<CjAVRecorder>(id);
@@ -138,20 +128,6 @@ CAVRecorderConfig FfiOHOSMediaAVRecorderGetAVRecorderConfig(int64_t id, int32_t 
         return retConfig;
     }
     return cjAVRecorder->GetAVRecorderConfig(errCode);
-}
-
-CAVRecorderConfigV2 FfiOHOSMediaAVRecorderGetAVRecorderConfigV2(int64_t id, int32_t *errCode)
-{
-    auto cjAVRecorder = FFIData::GetData<CjAVRecorder>(id);
-    if (!cjAVRecorder) {
-        MEDIA_LOGE("FFI GetAVRecorderConfigV2 - cjAVRecorder is nullptr!");
-        if (errCode) {
-            *errCode = ERROR_CODE_INVALID_PARAM;
-        }
-        CAVRecorderConfigV2 retConfig = {};
-        return retConfig;
-    }
-    return cjAVRecorder->GetAVRecorderConfigV2(errCode);
 }
 
 int32_t FfiOHOSMediaAVRecorderGetAudioCapturerMaxAmplitude(int64_t id, int32_t *errCode)

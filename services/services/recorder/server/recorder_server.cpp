@@ -1301,6 +1301,7 @@ int32_t RecorderServer::GetAVRecorderConfig(ConfigMap &configMap)
     configMap["videoSourceType"] = static_cast<int32_t>(config_.videoSource);
     configMap["url"] = config_.url;
     configMap["rotation"] = config_.rotation;
+    configMap["maxDuration"] = config_.maxDuration;
     configMap["withVideo"] = config_.withVideo;
     configMap["withAudio"] = config_.withAudio;
     configMap["withLocation"] = config_.withLocation;
