@@ -92,6 +92,8 @@ constexpr int32_t MADVISE_MAX_CALLS = 10; // 10 calls in 40 minutes
 namespace OHOS {
 namespace Media {
 constexpr uint32_t SERVER_MAX_NUMBER = 16;
+constexpr size_t MAX_PLAYER_INSTANCES_PER_APP = 500;   // max AVPlayer instances per app
+constexpr size_t MAX_PLAYER_INSTANCES_TOTAL = 2000;    // max total AVPlayer instances
 MediaServerManager &MediaServerManager::GetInstance()
 {
     static MediaServerManager instance;
@@ -379,8 +381,41 @@ sptr<IRemoteObject> MediaServerManager::CreateStubObjectByType(StubType type)
 }
 
 #ifdef SUPPORT_PLAYER
+bool MediaServerManager::CheckPlayerInstanceLimit(pid_t pid)
+{
+    size_t pidPlayerCount = 0;
+    auto pidIt = pidToPlayerStubMap_.find(pid);
+    if (pidIt != pidToPlayerStubMap_.end()) {
+        pidPlayerCount = pidIt->second.size();
+    }
+    CHECK_AND_RETURN_RET_LOG(pidPlayerCount < MAX_PLAYER_INSTANCES_PER_APP, false,
+        "The number of player services in current app has reached the per-app upper limit."
+        " Please release the applied resources.");
+    CHECK_AND_RETURN_RET_LOG(playerStubMap_.size() < MAX_PLAYER_INSTANCES_TOTAL, false,
+        "The total number of player services has reached the upper limit."
+        " Please release the applied resources.");
+    return true;
+}
+
+void MediaServerManager::AddPlayerDumper(const sptr<PlayerServiceStub> &playerStub,
+    const sptr<IRemoteObject> &object, pid_t pid, const std::string &InsPointerStr, std::time_t now)
+{
+    Dumper dumper;
+    dumper.entry_ = [player = playerStub](int32_t fd) -> int32_t {
+        return player->DumpInfo(fd);
+    };
+    dumper.pid_ = pid;
+    dumper.uid_ = IPCSkeleton::GetCallingAppUid();
+    dumper.createInsTime_ = now;
+    dumper.insFakePointer_ = InsPointerStr;
+    dumper.remoteObject_ = object;
+    dumperTbl_[StubType::PLAYER].emplace_back(dumper);
+}
+
 sptr<IRemoteObject> MediaServerManager::CreatePlayerStubObject()
 {
+    pid_t pid = IPCSkeleton::GetCallingPid();
+    CHECK_AND_RETURN_RET_LOG(CheckPlayerInstanceLimit(pid), nullptr, "player instance limit check failed");
 #ifdef PLAYER_USE_MEMORY_MANAGE
     sptr<PlayerServiceStub> playerStub;
     if (isMemMgrLoaded_.load()) {
@@ -405,7 +440,6 @@ sptr<IRemoteObject> MediaServerManager::CreatePlayerStubObject()
     sptr<IRemoteObject> object = playerStub->AsObject();
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "failed to create PlayerServiceStub");
 
-    pid_t pid = IPCSkeleton::GetCallingPid();
     playerStubMap_[object] = pid;
 
     StartMemoryReportTask();
@@ -413,16 +447,7 @@ sptr<IRemoteObject> MediaServerManager::CreatePlayerStubObject()
     auto &instanceSet = pidToPlayerStubMap_[pid];
     instanceSet.insert(object);
 
-    Dumper dumper;
-    dumper.entry_ = [player = playerStub](int32_t fd) -> int32_t {
-        return player->DumpInfo(fd);
-    };
-    dumper.pid_ = pid;
-    dumper.uid_ = IPCSkeleton::GetCallingUid();
-    dumper.createInsTime_ = now;
-    dumper.insFakePointer_ = InsPointerStr;
-    dumper.remoteObject_ = object;
-    dumperTbl_[StubType::PLAYER].emplace_back(dumper);
+    AddPlayerDumper(playerStub, object, pid, InsPointerStr, now);
     MEDIA_LOGD("The number of player services(%{public}zu) pid(%{public}d).",
         playerStubMap_.size(), pid);
     MediaTrace::CounterTrace("The number of player", playerStubMap_.size());

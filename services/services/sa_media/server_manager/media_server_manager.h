@@ -30,6 +30,7 @@
 #include "media_unique_id.h"
 namespace OHOS {
 namespace Media {
+class PlayerServiceStub;
 using DumperEntry = std::function<int32_t(int32_t)>;
 
 struct Dumper {
@@ -91,6 +92,9 @@ private:
     MediaServerManager();
 #ifdef SUPPORT_PLAYER
     sptr<IRemoteObject> CreatePlayerStubObject();
+    bool CheckPlayerInstanceLimit(pid_t pid);
+    void AddPlayerDumper(const sptr<PlayerServiceStub> &playerStub, const sptr<IRemoteObject> &object,
+        pid_t pid, const std::string &InsPointerStr, std::time_t now);
 #endif
 #ifdef SUPPORT_RECORDER
     sptr<IRemoteObject> CreateRecorderStubObject();
