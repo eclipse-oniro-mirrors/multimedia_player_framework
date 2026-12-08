@@ -193,7 +193,8 @@ napi_value AVScreenCaptureNapi::JsCreateAVScreenRecorder(napi_env env, napi_call
     asyncCtx->JsResult = std::make_unique<MediaJsResultInstance>(constructor_);
     asyncCtx->ctorFlag = true;
 #ifdef EMULATOR_ENABLED
-    asyncCtx->SignError(MSERR_EXT_API9_EMULATOR_UNSUPPORT, "The current emulator does not support screen capture.");
+    asyncCtx->SignError(MSERR_EXT_API9_EMULATOR_UNSUPPORT,
+        "The capability is not supported on the emulator at this time.");
 #endif
     auto ret = MediaAsyncContext::SendCompleteEvent(env, asyncCtx.get(), napi_eprio_immediate);
     if (ret != napi_status::napi_ok) {
@@ -213,12 +214,10 @@ RetInfo GetReturnInfo(int32_t errCode, const std::string &operate, const std::st
         operate.c_str(), param.c_str(), errCode);
     MediaServiceExtErrCodeAPI9 err = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errCode));
 
-    std::string message;
-    if (errCode == MSERR_INVALID_VAL) {
-        message = MSExtErrorAPI9ToString(err, param, "") + add;
-    } else {
-        message = operate + " " + MSErrorToString(static_cast<MediaServiceErrCode>(errCode)) + add;
-    }
+    std::string detail = MSErrorToString(static_cast<MediaServiceErrCode>(errCode));
+    std::string message = MSExtAVErrorToString(err) +
+        (operate.empty() ? "" : "operate: " + operate + ". ") +
+        (param.empty() ? "" : "param: " + param + ". ") + detail + add;
 
     MEDIA_LOGE("errCode: %{public}d, errMsg: %{public}s", err, message.c_str());
     return RetInfo(err, message);
@@ -671,7 +670,8 @@ napi_value AVScreenCaptureNapi::JsSetCaptureArea(napi_env env, napi_callback_inf
         displayIdType != napi_number || napi_get_value_int32(env, args[0], &displayId) != napi_ok ||
         displayId < 0) {
         asyncCtx->SignError(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE,
-            "SetCaptureArea parameter out of range: display must be non-negative");
+            "The parameter check failed, parameter value out of range: "
+            "SetCaptureArea displayId must be a non-negative integer");
         QueueAsyncWork(asyncCtx, env, opt, AsyncJsTaskExecute);
         return result;
     }
@@ -680,8 +680,8 @@ napi_value AVScreenCaptureNapi::JsSetCaptureArea(napi_env env, napi_callback_inf
     napi_status status = GetRectangleRegionParam(area, env, args[1]);
     if (status != napi_ok) {
         asyncCtx->SignError(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE,
-            "SetCaptureArea parameter out of range: invalid RectangleRegion (left/top must be non-negative, "
-            "width/height must be positive, and all fields must be present)");
+           "The parameter check failed, parameter value out of range: SetCaptureArea invalid RectangleRegion "
+            "(left/top must be non-negative, width/height must be positive, and all fields must be present)");
         QueueAsyncWork(asyncCtx, env, opt, AsyncJsTaskExecute);
         return result;
     }
@@ -817,14 +817,17 @@ napi_value AVScreenCaptureNapi::JsSetEventCallback(napi_env env, napi_callback_i
     napi_valuetype valueType1 = napi_undefined;
     if (napi_typeof(env, args[0], &valueType0) != napi_ok || valueType0 != napi_string ||
         napi_typeof(env, args[1], &valueType1) != napi_ok || valueType1 != napi_function) {
-        avScreenCaptureNapi->ErrorCallback(MSERR_INVALID_VAL, "SetEventCallback");
+       avScreenCaptureNapi->ErrorCallback(MSERR_INVALID_VAL, "SetEventCallback",
+            "SetEventCallback requires a string event type and a function callback. ");
         return result;
     }
 
     std::string callbackName = CommonNapi::GetStringArgument(env, args[0]);
     if (callbackName != AVScreenCaptureEvent::EVENT_ERROR &&
         callbackName != AVScreenCaptureEvent::EVENT_STATE_CHANGE) {
-        avScreenCaptureNapi->ErrorCallback(MSERR_INVALID_VAL, "SetEventCallback");
+        avScreenCaptureNapi->ErrorCallback(MSERR_INVALID_VAL, "SetEventCallback",
+            "SetEventCallback unsupported event type: '" + callbackName +
+            "', only 'error' and 'stateChange' are supported");
         return result;
     }
 
@@ -978,15 +981,18 @@ std::shared_ptr<TaskHandler<RetInfo>> AVScreenCaptureNapi::GetSetCaptureAreaTask
         MEDIA_LOGI("%{public}s Start", option.c_str());
 
         CHECK_AND_RETURN_RET(napi != nullptr && napi->screenCapture_ != nullptr, GetReturnInfo(MSERR_INVALID_OPERATION,
-            option, "", " screenCapture_ is null, recorder released or not init"));
+            option, "",
+            " screenCapture_ is null, recorder released or not init"
+            "; setCaptureArea can only be called after the recorder is initialized and before release"));
 
         int32_t ret = napi->screenCapture_->SetCaptureArea(static_cast<uint64_t>(displayId), area);
         if (ret == MSERR_INVALID_VAL) {
             MEDIA_LOGE("SetCaptureArea invalid parameter, display:%{public}d, left:%{public}d, top:%{public}d, "
-                "width:%{public}d, height:%{public}d, ret = %{public}d",
-                displayId, area.x, area.y, area.w, area.h, ret);
+                "width:%{public}d, height:%{public}d, ret = %{public}d, public errCode: %{public}d",
+                displayId, area.x, area.y, area.w, area.h, ret, MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE);
             return RetInfo(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE,
-                option + " out of range: display=" + std::to_string(displayId) +
+                "The parameter check failed, parameter value out of range: operate: " + option + ", area is invalid: "
+                "display=" + std::to_string(displayId) +
                 ", left=" + std::to_string(area.x) +
                 ", top=" + std::to_string(area.y) +
                 ", width=" + std::to_string(area.w) +
@@ -1417,7 +1423,9 @@ void AVScreenCaptureNapi::ErrorCallback(int32_t errCode, const std::string &oper
     auto napiCb = std::static_pointer_cast<AVScreenCaptureCallback>(screenCaptureCb_);
 
     MediaServiceExtErrCodeAPI9 err = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errCode));
-    std::string msg = MSExtErrorAPI9ToString(err, operate, "") + add;
+   std::string detail = MSErrorToString(static_cast<MediaServiceErrCode>(errCode));
+    std::string msg = MSExtAVErrorToString(err) +
+        (operate.empty() ? "" : "operate: " + operate + ". ") + detail + add;
     napiCb->SendErrorCallback(errCode, msg);
 }
 

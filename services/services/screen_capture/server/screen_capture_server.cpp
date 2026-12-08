@@ -2835,7 +2835,7 @@ int32_t ScreenCaptureServer::SetCaptureAreaInner(uint64_t displayId, OHOS::Rect 
 
     int32_t ret2 = virtualScreen_->CreateMirror(
         RegionMirror{regionScreenId, regionAreaOut}, MirrorContext{{displayId}});
-    CHECK_AND_RETURN_RET_LOG(ret2 == MSERR_OK, ret2, "SetCaptureAreaInner CreateMirror failed");
+    CHECK_AND_RETURN_RET_LOG(ret2 == MSERR_OK, MSERR_INVALID_OPERATION, "SetCaptureAreaInner CreateMirror failed");
     return MSERR_OK;
 }
 

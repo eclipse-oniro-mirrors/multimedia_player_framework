@@ -706,7 +706,7 @@ HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_SetCaptureAreaInner_MakeMirrorRe
     EXPECT_CALL(*smFlow_, MakeMirrorWithRegion(_, _, _, _)).WillOnce(Return(DMError::DM_ERROR_INVALID_MODE_ID));
     server_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(TEST_VIRTUAL_SCREEN_ID);
     OHOS::Rect area = {0, 0, 100, 100};
-    EXPECT_EQ(server_->SetCaptureAreaInner(TEST_SCREEN_ID, area), MSERR_UNKNOWN);
+    EXPECT_EQ(server_->SetCaptureAreaInner(TEST_SCREEN_ID, area), MSERR_INVALID_OPERATION);
 }
 
 HWTEST_F(ScreenCaptureServerDisplayDmTest, Flow_SetCaptureArea_NotRunning_Ok, TestSize.Level2)

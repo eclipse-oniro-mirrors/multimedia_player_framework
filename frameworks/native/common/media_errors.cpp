@@ -25,7 +25,7 @@ const std::map<MediaServiceErrCode, std::string> MSERRCODE_INFOS = {
     {MSERR_OK, "success"},
     {MSERR_NO_MEMORY, "no memory"},
     {MSERR_INVALID_OPERATION, "operation not be permitted"},
-    {MSERR_INVALID_VAL, "invalid argument"},
+    {MSERR_INVALID_VAL, "invalid argument. Please check the type and range."},
     {MSERR_UNKNOWN, "unkown error"},
     {MSERR_MANDATORY_PARAMETER_UNSPECIFIED, "mandatory parameters are left unspecified"},
     {MSERR_INCORRECT_PARAMETER_TYPE, "Incorrect parameter types"},
@@ -532,7 +532,8 @@ const std::map<MediaServiceExtErrCodeAPI9, std::string> MSEXTERRCODE_API9_INFOS 
     {MSERR_EXT_API14_IO_SSL_SERVER_CERT_UNTRUSTED, "IO SSL Server Cert Untrusted: "},
     {MSERR_EXT_API14_IO_UNSUPPORTTED_REQUEST, "IO Unsupported Request: "},
     {MSERR_EXT_API16_SEEK_CONTINUOUS_UNSUPPORTED, "Seek continuous unsupported: "},
-    {MSERR_EXT_API20_HARDWARE_FAILED, "Hardware failed: "}
+    {MSERR_EXT_API20_HARDWARE_FAILED, "Hardware failed: "},
+    {MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE, "The parameter check failed, parameter value out of range. "},
 };
 
 const std::set<MediaServiceErrCode> API14_EXT_IO_ERRORS = {

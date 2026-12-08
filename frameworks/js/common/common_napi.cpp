@@ -1279,7 +1279,7 @@ void MediaAsyncContext::SignError(int32_t code, const std::string &message, bool
     errCode = code;
     errFlag = true;
     delFlag = del;
-    MEDIA_LOGE("SignError: %{public}s", message.c_str());
+    MEDIA_LOGE("SignError: code %{public}d, msg: %{public}s", code, message.c_str());
 }
 
 napi_value CommonNapi::ThrowError(napi_env env, const int32_t errCode, const std::string errMsg)

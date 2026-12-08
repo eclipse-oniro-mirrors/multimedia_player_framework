@@ -267,7 +267,8 @@ napi_value AVRecorderNapi::JsCreateAVRecorder(napi_env env, napi_callback_info i
     asyncCtx->JsResult = std::make_unique<MediaJsResultInstance>(constructor_);
     asyncCtx->ctorFlag = true;
 #ifdef EMULATOR_ENABLED
-    asyncCtx->SignError(MSERR_EXT_API9_EMULATOR_UNSUPPORT, "The current emulator does not support recorder.");
+    asyncCtx->SignError(MSERR_EXT_API9_EMULATOR_UNSUPPORT,
+        "The capability is not supported on the emulator at this time.");
 #endif
     auto ret = MediaAsyncContext::SendCompleteEvent(env, asyncCtx.get(), napi_eprio_immediate);
     if (ret != napi_status::napi_ok) {
