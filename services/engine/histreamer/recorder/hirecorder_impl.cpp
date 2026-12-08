@@ -414,6 +414,9 @@ sptr<Surface> HiRecorderImpl::GetMetaSurface(int32_t sourceId)
 
 Status HiRecorderImpl::SetVideoEncoderSurface()
 {
+    // 软水印路径下 videoEncoderFilter_ 可能尚未创建（如纯音频+水印场景），必须判空防止空指针解引用
+    FALSE_RETURN_V_MSG_E(videoEncoderFilter_ != nullptr, Status::ERROR_NULL_POINTER,
+        "videoEncoderFilter_ is nullptr, soft watermark without video encoder");
     // 编码->水印
     sptr<Surface> encoderSurface = videoEncoderFilter_->GetInputSurface();
     FALSE_RETURN_V_MSG_E(encoderSurface != nullptr, Status::ERROR_NULL_POINTER, "encoderSurface is nullptr");

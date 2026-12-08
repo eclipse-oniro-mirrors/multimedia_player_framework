@@ -60,6 +60,9 @@ private:
     static napi_value Prepare(napi_env env, napi_callback_info info);
     static void PrepareAsyncTask(napi_env env, void *data);
     static napi_value GetInputSurface(napi_env env, napi_callback_info info);
+    static void GetInputSurfaceAsync(napi_env env, void* data);
+    static void ResetAsync(napi_env env, void* data);
+    static void ReleaseAsync(napi_env env, void* data);
     static napi_value Start(napi_env env, napi_callback_info info);
     static napi_value Pause(napi_env env, napi_callback_info info);
     static napi_value Resume(napi_env env, napi_callback_info info);
@@ -112,6 +115,7 @@ private:
     std::map<std::string, std::shared_ptr<AutoRef>> refMap_;
     std::mutex callbackMutex_;
     sptr<Surface> surface_;
+    std::mutex surfaceMutex_;
     std::string currentStates_ = VideoRecorderState::STATE_IDLE;
     std::mutex stateMutex_;
     bool isPureVideo = false;

@@ -855,6 +855,34 @@ HWTEST_F(NativeRecorderUnitTest, Recorder_GetAVRecorderConfig_003, TestSize.Leve
 }
 
 /**
+ * @tc.name: Recorder_GetAVRecorderConfig_004
+ * @tc.desc: 同一 recorder 上两次调用返回同一缓存 config 指针（整生命周期复用语义），
+ *           url 等动态字段在复用前被释放重建，两次内容一致且非空
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_GetAVRecorderConfig_004, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_GetAVRecorderConfig_004 in.");
+
+    OH_AVRecorder_Config *configFirst = nullptr;
+    OH_AVRecorder_Config *configSecond = nullptr;
+    int32_t ret = OH_AVRecorder_GetAVRecorderConfig(recorder_, &configFirst);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    ASSERT_NE(configFirst, nullptr);
+    ASSERT_NE(configFirst->url, nullptr);
+    // url 属复用前被释放重建的动态字段，先拷贝内容，避免跨第二次调用持有悬垂指针
+    std::string urlFirst = configFirst->url;
+    ret = OH_AVRecorder_GetAVRecorderConfig(recorder_, &configSecond);
+    EXPECT_EQ(ret, AV_ERR_OK);
+    ASSERT_NE(configSecond, nullptr);
+    ASSERT_NE(configSecond->url, nullptr);
+    EXPECT_EQ(configSecond, configFirst);
+    EXPECT_STRCASEEQ(configSecond->url, urlFirst.c_str());
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_GetAVRecorderConfig_004 out.");
+}
+
+/**
  * @tc.name: Recorder_GetAudioCapturerMaxAmplitude_001
  * @tc.desc: Test recorder GetAudioCapturerMaxAmplitude process 001
  * @tc.type: FUNC
@@ -1797,6 +1825,31 @@ HWTEST_F(NativeRecorderUnitTest, Recorder_GetAvailableEncoder_001, TestSize.Leve
     EXPECT_NE(length, 0);
 
     MEDIA_LOGI("NativeRecorderUnitTest Recorder_GetAvailableEncoder_001 out.");
+}
+
+/**
+ * @tc.name: Recorder_GetAvailableEncoder_002
+ * @tc.desc: 连续三次调用：每次均成功返回有效数组；上次返回的数组由本次调用负责释放
+ *           （retiredEncoderInfo_ 单槽停靠机制），验证多次调用无内存泄漏/重复释放
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_GetAvailableEncoder_002, TestSize.Level2)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_GetAvailableEncoder_002 in.");
+
+    for (int32_t round = 0; round < 3; ++round) {
+        OH_AVRecorder_EncoderInfo *info = nullptr;
+        int32_t length = 0;
+        int32_t ret = OH_AVRecorder_GetAvailableEncoder(recorder_, &info, &length);
+        EXPECT_EQ(ret, AV_ERR_OK);
+        EXPECT_NE(info, nullptr);
+        EXPECT_GT(length, 0);
+        for (int32_t i = 0; i < length; ++i) {
+            EXPECT_NE(info[i].type, nullptr);
+        }
+    }
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_GetAvailableEncoder_002 out.");
 }
 
 /**

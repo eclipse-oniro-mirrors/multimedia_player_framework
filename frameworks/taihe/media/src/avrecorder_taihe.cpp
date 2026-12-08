@@ -31,6 +31,16 @@ using namespace ohos::multimedia::media;
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_METADATA, "AVRecorderTaihe"};
 
+template <typename EnumType>
+typename EnumType::key_t GetDeviceEnumKey(int32_t value, const char *name)
+{
+    typename EnumType::key_t key = typename EnumType::key_t {};
+    if (!ANI::Media::MediaTaiheUtils::GetEnumKeyByValue<EnumType>(value, key)) {
+        MEDIA_LOGW("GetDeviceInfo invalid %{public}s: %{public}d, use default", name, value);
+    }
+    return key;
+}
+
 bool IsSystemApp()
 {
     static bool isSystemApp = false;
@@ -1817,6 +1827,16 @@ int32_t AVRecorderImpl::GetWatermark(std::unique_ptr<AVRecorderAsyncContext> &as
     asyncCtx->pixelMap_ = Image::PixelMapImpl::GetPixelMap(watermark);
     CHECK_AND_RETURN_RET(asyncCtx->pixelMap_ != nullptr,
         (SetRetInfoError(MSERR_INVALID_VAL, "GetPixelMap", "PixelMap"), MSERR_INVALID_VAL));
+    CHECK_AND_RETURN_RET(asyncCtx->pixelMap_->GetWidth() > 0
+        && asyncCtx->pixelMap_->GetWidth() <= AVRECORDER_WATERMARK_MAX_LENGTH,
+        (SetRetInfoError(MSERR_PARAMETER_VERIFICATION_FAILED, "GetPixelMap",
+            "pixelMap Width", "width of pixelmap must be greater than zero and less than 4097"),
+            MSERR_PARAMETER_VERIFICATION_FAILED));
+    CHECK_AND_RETURN_RET(asyncCtx->pixelMap_->GetHeight() > 0
+        && asyncCtx->pixelMap_->GetHeight() <= AVRECORDER_WATERMARK_MAX_LENGTH,
+        (SetRetInfoError(MSERR_PARAMETER_VERIFICATION_FAILED, "GetPixelMap",
+            "pixelMap Height", "height of pixelmap must be greater than zero and less than 4097"),
+            MSERR_PARAMETER_VERIFICATION_FAILED));
     return MSERR_OK;
 }
 
@@ -1868,19 +1888,49 @@ std::shared_ptr<TaskHandler<RetInfo>> AVRecorderImpl::SetWatermarkTask(
     });
 }
 
+static int32_t CopyPixelMapToSurfaceBuffer(std::shared_ptr<PixelMap> &pixelMap,
+    Image::sptr<Image::SurfaceBuffer> &surfaceBuffer)
+{
+    MEDIA_LOGD("surface size %{public}d, surface stride %{public}d",
+        surfaceBuffer->GetSize(), surfaceBuffer->GetStride());
+    int32_t surfaceStride = surfaceBuffer->GetStride();
+    int32_t surfaceSize = surfaceBuffer->GetSize();
+    int32_t rowStride = pixelMap->GetRowStride();
+    CHECK_AND_RETURN_RET_LOG(surfaceStride > 0 && surfaceSize > 0, MSERR_INVALID_VAL,
+        "invalid surface stride %{public}d or size %{public}d", surfaceStride, surfaceSize);
+    CHECK_AND_RETURN_RET_LOG(rowStride > 0 && rowStride <= surfaceStride, MSERR_INVALID_VAL,
+        "pixelMap rowStride %{public}d is invalid or greater than surface stride %{public}d", rowStride, surfaceStride);
+    CHECK_AND_RETURN_RET_LOG(surfaceBuffer->GetVirAddr() != nullptr, MSERR_INVALID_VAL, "surface virAddr is nullptr");
+    CHECK_AND_RETURN_RET_LOG(pixelMap->GetPixels() != nullptr, MSERR_INVALID_VAL, "pixelMap pixels is nullptr");
+    for (int i = 0; i < pixelMap->GetHeight(); i++) {
+        CHECK_AND_RETURN_RET_LOG(static_cast<int64_t>(i + 1) * surfaceStride <= surfaceSize,
+            MSERR_INVALID_VAL, "surface buffer size is not enough");
+        int32_t ret = memcpy_s(static_cast<uint8_t *>(surfaceBuffer->GetVirAddr()) + i * surfaceStride,
+            static_cast<size_t>(surfaceStride), pixelMap->GetPixels() + i * rowStride, rowStride);
+        CHECK_AND_RETURN_RET_LOG(ret == 0, MSERR_INVALID_VAL, "memcpy failed");
+    }
+    return MSERR_OK;
+}
+
 int32_t AVRecorderImpl::SetWatermark(std::shared_ptr<PixelMap> &pixelMap,
     std::shared_ptr<WatermarkConfig> &watermarkConfig)
 {
     CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ is nullptr");
 #ifndef CROSS_PLATFORM
+    CHECK_AND_RETURN_RET_LOG(pixelMap != nullptr, MSERR_INVALID_VAL, "pixelMap is nullptr");
     MEDIA_LOGD("pixelMap Width %{public}d, height %{public}d, pixelformat %{public}d, RowStride %{public}d",
         pixelMap->GetWidth(), pixelMap->GetHeight(), pixelMap->GetPixelFormat(), pixelMap->GetRowStride());
+    CHECK_AND_RETURN_RET_LOG(pixelMap->GetWidth() > 0
+        && pixelMap->GetWidth() <= AVRECORDER_WATERMARK_MAX_LENGTH, MSERR_INVALID_VAL, "Invalid pixelMap width");
+    CHECK_AND_RETURN_RET_LOG(pixelMap->GetHeight() > 0
+        && pixelMap->GetHeight() <= AVRECORDER_WATERMARK_MAX_LENGTH, MSERR_INVALID_VAL, "Invalid pixelMap height");
     CHECK_AND_RETURN_RET_LOG(pixelMap->GetPixelFormat() == OHOS::Media::PixelFormat::RGBA_8888, MSERR_INVALID_VAL,
         "Invalid pixel format");
     std::shared_ptr<Meta> avBufferConfig = std::make_shared<Meta>();
     int32_t ret = ConfigAVBufferMeta(pixelMap, watermarkConfig, avBufferConfig);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, MSERR_INVALID_VAL, "ConfigAVBufferMeta is failed");
     Image::sptr<Image::SurfaceBuffer> surfaceBuffer = Image::SurfaceBuffer::Create();
+    CHECK_AND_RETURN_RET_LOG(surfaceBuffer != nullptr, MSERR_NO_MEMORY, "surfaceBuffer is nullptr");
     Image::BufferRequestConfig bufferConfig = {
         .width = pixelMap->GetWidth(),
         .height = pixelMap->GetHeight(),
@@ -1889,21 +1939,62 @@ int32_t AVRecorderImpl::SetWatermark(std::shared_ptr<PixelMap> &pixelMap,
         .usage = Image::BUFFER_USAGE_CPU_READ | Image::BUFFER_USAGE_CPU_WRITE | Image::BUFFER_USAGE_MEM_DMA,
         .timeout = 0,
     };
-    surfaceBuffer->Alloc(bufferConfig);
-
-    MEDIA_LOGD("surface size %{public}d, surface stride %{public}d",
-        surfaceBuffer->GetSize(), surfaceBuffer->GetStride());
-
-    for (int i = 0; i < pixelMap->GetHeight(); i++) {
-        ret = memcpy_s(static_cast<uint8_t *>(surfaceBuffer->GetVirAddr()) + i * surfaceBuffer->GetStride(),
-            pixelMap->GetRowStride(), pixelMap->GetPixels() + i * pixelMap->GetRowStride(), pixelMap->GetRowStride());
-        CHECK_AND_RETURN_RET_LOG(ret == 0, MSERR_INVALID_VAL, "memcpy failed");
-    }
+    ret = surfaceBuffer->Alloc(bufferConfig);
+    CHECK_AND_RETURN_RET_LOG(ret == 0, MSERR_NO_MEMORY, "surfaceBuffer Alloc failed");
+    ret = CopyPixelMapToSurfaceBuffer(pixelMap, surfaceBuffer);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "CopyPixelMapToSurfaceBuffer is failed");
     std::shared_ptr<AVBuffer> waterMarkBuffer = AVBuffer::CreateAVBuffer(surfaceBuffer);
     CHECK_AND_RETURN_RET_LOG(waterMarkBuffer != nullptr, MSERR_NO_MEMORY, "surfaceBuffer is nullptr");
     waterMarkBuffer->meta_ = avBufferConfig;
     return recorder_->SetWatermark(waterMarkBuffer);
 #endif
+    return MSERR_OK;
+}
+
+int32_t AVRecorderImpl::ConfigAVBufferMetaRotated(std::shared_ptr<PixelMap> &pixelMap,
+    std::shared_ptr<WatermarkConfig> &watermarkConfig, std::shared_ptr<Meta> &meta)
+{
+    int32_t top = watermarkConfig->top;
+    int32_t left = watermarkConfig->left;
+    int32_t watermarkWidth = pixelMap->GetWidth();
+    int32_t watermarkHeight = pixelMap->GetHeight();
+    const int64_t frameWidth = videoFrameWidth_;
+    const int64_t frameHeight = videoFrameHeight_;
+    const int64_t leftWidth = static_cast<int64_t>(left) + watermarkWidth;
+    const int64_t topHeight = static_cast<int64_t>(top) + watermarkHeight;
+    switch (rotation_) {
+        case OHOS::Media::VIDEO_ROTATION_90:
+            MEDIA_LOGI("rotation %{public}d", OHOS::Media::VIDEO_ROTATION_90);
+            CHECK_AND_RETURN_RET_LOG(frameHeight >= leftWidth, MSERR_INVALID_VAL, "invalid watermark");
+            pixelMap->rotate(OHOS::Media::VIDEO_ROTATION_270);
+            meta->Set<Tag::VIDEO_COORDINATE_X>(top);
+            meta->Set<Tag::VIDEO_COORDINATE_Y>(videoFrameHeight_ - left - watermarkWidth);
+            meta->Set<Tag::VIDEO_COORDINATE_W>(watermarkHeight);
+            meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkWidth);
+            break;
+        case OHOS::Media::VIDEO_ROTATION_180:
+            MEDIA_LOGI("rotation %{public}d", OHOS::Media::VIDEO_ROTATION_180);
+            CHECK_AND_RETURN_RET_LOG(frameWidth >= leftWidth, MSERR_INVALID_VAL, "invalid watermark");
+            CHECK_AND_RETURN_RET_LOG(frameHeight >= topHeight, MSERR_INVALID_VAL, "invalid watermark");
+            pixelMap->rotate(OHOS::Media::VIDEO_ROTATION_180);
+            meta->Set<Tag::VIDEO_COORDINATE_X>(videoFrameWidth_-left-watermarkWidth);
+            meta->Set<Tag::VIDEO_COORDINATE_Y>(videoFrameHeight_-top-watermarkHeight);
+            meta->Set<Tag::VIDEO_COORDINATE_W>(watermarkWidth);
+            meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkHeight);
+            break;
+        case OHOS::Media::VIDEO_ROTATION_270:
+            MEDIA_LOGI("rotation %{public}d", OHOS::Media::VIDEO_ROTATION_270);
+            CHECK_AND_RETURN_RET_LOG(frameHeight >= leftWidth, MSERR_INVALID_VAL, "invalid watermark");
+            CHECK_AND_RETURN_RET_LOG(frameWidth >= topHeight, MSERR_INVALID_VAL, "invalid watermark");
+            pixelMap->rotate(OHOS::Media::VIDEO_ROTATION_90);
+            meta->Set<Tag::VIDEO_COORDINATE_X>(videoFrameWidth_ - top - watermarkHeight);
+            meta->Set<Tag::VIDEO_COORDINATE_Y>(left);
+            meta->Set<Tag::VIDEO_COORDINATE_W>(watermarkHeight);
+            meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkWidth);
+            break;
+        default:
+            break;
+    }
     return MSERR_OK;
 }
 
@@ -1923,37 +2014,9 @@ int32_t AVRecorderImpl::ConfigAVBufferMeta(std::shared_ptr<PixelMap> &pixelMap,
             meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkHeight);
             break;
         case OHOS::Media::VIDEO_ROTATION_90:
-            MEDIA_LOGI("rotation %{public}d", OHOS::Media::VIDEO_ROTATION_90);
-            CHECK_AND_RETURN_RET_LOG(videoFrameHeight_ - left - watermarkWidth >= 0,
-                MSERR_INVALID_VAL, "invalid watermark");
-            pixelMap->rotate(OHOS::Media::VIDEO_ROTATION_270);
-            meta->Set<Tag::VIDEO_COORDINATE_X>(top);
-            meta->Set<Tag::VIDEO_COORDINATE_Y>(videoFrameHeight_ - left - watermarkWidth);
-            meta->Set<Tag::VIDEO_COORDINATE_W>(watermarkHeight);
-            meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkWidth);
-            break;
         case OHOS::Media::VIDEO_ROTATION_180:
-            MEDIA_LOGI("rotation %{public}d", OHOS::Media::VIDEO_ROTATION_180);
-            CHECK_AND_RETURN_RET_LOG(videoFrameWidth_-left-watermarkWidth >= 0,
-                MSERR_INVALID_VAL, "invalid watermark");
-            CHECK_AND_RETURN_RET_LOG(videoFrameHeight_-top-watermarkHeight >= 0,
-                MSERR_INVALID_VAL, "invalid watermark");
-            pixelMap->rotate(OHOS::Media::VIDEO_ROTATION_180);
-            meta->Set<Tag::VIDEO_COORDINATE_X>(videoFrameWidth_-left-watermarkWidth);
-            meta->Set<Tag::VIDEO_COORDINATE_Y>(videoFrameHeight_-top-watermarkHeight);
-            meta->Set<Tag::VIDEO_COORDINATE_W>(watermarkWidth);
-            meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkHeight);
-            break;
         case OHOS::Media::VIDEO_ROTATION_270:
-            MEDIA_LOGI("rotation %{public}d", OHOS::Media::VIDEO_ROTATION_270);
-            CHECK_AND_RETURN_RET_LOG(videoFrameHeight_ - left - watermarkWidth >= 0,
-                MSERR_INVALID_VAL, "invalid watermark");
-            pixelMap->rotate(OHOS::Media::VIDEO_ROTATION_90);
-            meta->Set<Tag::VIDEO_COORDINATE_X>(videoFrameWidth_ - top - watermarkHeight);
-            meta->Set<Tag::VIDEO_COORDINATE_Y>(left);
-            meta->Set<Tag::VIDEO_COORDINATE_W>(watermarkHeight);
-            meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkWidth);
-            break;
+            return ConfigAVBufferMetaRotated(pixelMap, watermarkConfig, meta);
         default:
             break;
     }
@@ -2002,12 +2065,20 @@ optional<::ohos::multimedia::audio::AudioCapturerChangeInfo> AVRecorderImpl::Get
 void AVRecorderImpl::GetAudioCapturerChangeInfo(
     const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx, ::ohos::multimedia::audio::AudioCapturerChangeInfo &res)
 {
-    ohos::multimedia::audio::AudioState::key_t audioStateKey;
-    MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::AudioState>(
-        asyncCtx->changeInfo_.capturerState, audioStateKey);
-    ohos::multimedia::audio::SourceType::key_t sourceTypeKey;
-    MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::SourceType>(
-        asyncCtx->changeInfo_.capturerInfo.sourceType, sourceTypeKey);
+    ohos::multimedia::audio::AudioState::key_t audioStateKey = ohos::multimedia::audio::AudioState::key_t {};
+    if (!MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::AudioState>(
+        asyncCtx->changeInfo_.capturerState, audioStateKey)) {
+        MEDIA_LOGW("GetAudioCapturerChangeInfo invalid capturerState: %{public}d, use default",
+            asyncCtx->changeInfo_.capturerState);
+        audioStateKey = ohos::multimedia::audio::AudioState::key_t {};
+    }
+    ohos::multimedia::audio::SourceType::key_t sourceTypeKey = ohos::multimedia::audio::SourceType::key_t {};
+    if (!MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::SourceType>(
+        asyncCtx->changeInfo_.capturerInfo.sourceType, sourceTypeKey)) {
+        MEDIA_LOGW("GetAudioCapturerChangeInfo invalid sourceType: %{public}d, use default",
+            asyncCtx->changeInfo_.capturerInfo.sourceType);
+        sourceTypeKey = ohos::multimedia::audio::SourceType::key_t {};
+    }
 
     ::ohos::multimedia::audio::AudioCapturerInfo audioCapturerInfo {
         std::move(::ohos::multimedia::audio::SourceType(sourceTypeKey)),
@@ -2027,47 +2098,41 @@ void AVRecorderImpl::GetAudioCapturerChangeInfo(
 ::ohos::multimedia::audio::AudioDeviceDescriptor AVRecorderImpl::GetDeviceInfo(
     const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx)
 {
-    ohos::multimedia::audio::DeviceRole::key_t deviceRoleKey;
-    MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::DeviceRole>(
-        asyncCtx->changeInfo_.inputDeviceInfo.deviceRole, deviceRoleKey);
-    ohos::multimedia::audio::DeviceType::key_t deviceTypeKey;
-    MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::DeviceType>(
-        asyncCtx->changeInfo_.inputDeviceInfo.deviceType, deviceTypeKey);
-    taihe::string name = MediaTaiheUtils::ToTaiheString(asyncCtx->changeInfo_.inputDeviceInfo.deviceName);
-    taihe::string address =
-        MediaTaiheUtils::ToTaiheString(asyncCtx->changeInfo_.inputDeviceInfo.macAddress);
-    std::vector<int32_t> samplingRateVec(
-        asyncCtx->changeInfo_.inputDeviceInfo.audioStreamInfo.samplingRate.begin(),
-        asyncCtx->changeInfo_.inputDeviceInfo.audioStreamInfo.samplingRate.end());
-    std::vector<int32_t> channelsVec(asyncCtx->changeInfo_.inputDeviceInfo.audioStreamInfo.channels.begin(),
-        asyncCtx->changeInfo_.inputDeviceInfo.audioStreamInfo.channels.end());
-    taihe::string networkId =
-        MediaTaiheUtils::ToTaiheString(asyncCtx->changeInfo_.inputDeviceInfo.networkId);
-    taihe::string displayName = MediaTaiheUtils::ToTaiheString(
-        asyncCtx->changeInfo_.inputDeviceInfo.displayName);
-    ohos::multimedia::audio::AudioEncodingType::key_t audioEncodingTypeKey;
-    MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::AudioEncodingType>(
-        asyncCtx->changeInfo_.inputDeviceInfo.audioStreamInfo.encoding, audioEncodingTypeKey);
+    auto &inputDeviceInfo = asyncCtx->changeInfo_.inputDeviceInfo;
+    auto deviceRoleKey = GetDeviceEnumKey<::ohos::multimedia::audio::DeviceRole>(
+        inputDeviceInfo.deviceRole, "deviceRole");
+    auto deviceTypeKey = GetDeviceEnumKey<::ohos::multimedia::audio::DeviceType>(
+        inputDeviceInfo.deviceType, "deviceType");
+    auto audioEncodingTypeKey = GetDeviceEnumKey<::ohos::multimedia::audio::AudioEncodingType>(
+        inputDeviceInfo.audioStreamInfo.encoding, "audioEncodingType");
+    taihe::string name = MediaTaiheUtils::ToTaiheString(inputDeviceInfo.deviceName);
+    taihe::string address = MediaTaiheUtils::ToTaiheString(inputDeviceInfo.macAddress);
+    taihe::string networkId = MediaTaiheUtils::ToTaiheString(inputDeviceInfo.networkId);
+    taihe::string displayName = MediaTaiheUtils::ToTaiheString(inputDeviceInfo.displayName);
+    std::vector<int32_t> samplingRateVec(inputDeviceInfo.audioStreamInfo.samplingRate.begin(),
+        inputDeviceInfo.audioStreamInfo.samplingRate.end());
+    std::vector<int32_t> channelsVec(inputDeviceInfo.audioStreamInfo.channels.begin(),
+        inputDeviceInfo.audioStreamInfo.channels.end());
     std::vector<int32_t> channelMasks;
-    channelMasks.push_back(asyncCtx->changeInfo_.inputDeviceInfo.channelMasks);
-    std::vector<::ohos::multimedia::audio::AudioEncodingType> AudioEncodingType;
-    AudioEncodingType.push_back(audioEncodingTypeKey);
+    channelMasks.push_back(inputDeviceInfo.channelMasks);
+    std::vector<::ohos::multimedia::audio::AudioEncodingType> audioEncodingType;
+    audioEncodingType.push_back(audioEncodingTypeKey);
 
     ::ohos::multimedia::audio::AudioDeviceDescriptor descriptor {
         std::move(::ohos::multimedia::audio::DeviceRole(deviceRoleKey)),
         std::move(::ohos::multimedia::audio::DeviceType(deviceTypeKey)),
-        std::move(asyncCtx->changeInfo_.inputDeviceInfo.deviceId),
+        std::move(inputDeviceInfo.deviceId),
         std::move(name),
         std::move(address),
         array<int32_t>(samplingRateVec),
         array<int32_t>(channelsVec),
         array<int32_t>(channelMasks),
         std::move(networkId),
-        std::move(asyncCtx->changeInfo_.inputDeviceInfo.interruptGroupId),
-        std::move(asyncCtx->changeInfo_.inputDeviceInfo.volumeGroupId),
+        std::move(inputDeviceInfo.interruptGroupId),
+        std::move(inputDeviceInfo.volumeGroupId),
         std::move(displayName),
         optional<::taihe::array<::ohos::multimedia::audio::AudioEncodingType>>(
-            std::in_place_t{}, array<::ohos::multimedia::audio::AudioEncodingType>(AudioEncodingType)),
+            std::in_place_t{}, array<::ohos::multimedia::audio::AudioEncodingType>(audioEncodingType)),
         optional<bool>(std::nullopt),
         optional<int32_t>(std::nullopt),
     };
@@ -2077,12 +2142,16 @@ void AVRecorderImpl::GetAudioCapturerChangeInfo(
 ::ohos::multimedia::audio::AudioCapturerChangeInfo AVRecorderImpl::GetAudioDefaultInfo()
 {
     int32_t res = -1;
-    ohos::multimedia::audio::AudioState::key_t audioStateKey;
-    MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::AudioState>(
-        res, audioStateKey);
-    ohos::multimedia::audio::SourceType::key_t sourceTypeKey;
-    MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::SourceType>(
-        res, sourceTypeKey);
+    ohos::multimedia::audio::AudioState::key_t audioStateKey = ohos::multimedia::audio::AudioState::key_t {};
+    if (!MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::AudioState>(res, audioStateKey)) {
+        MEDIA_LOGW("GetAudioDefaultInfo invalid audioState: %{public}d, use default", res);
+        audioStateKey = ohos::multimedia::audio::AudioState::key_t {};
+    }
+    ohos::multimedia::audio::SourceType::key_t sourceTypeKey = ohos::multimedia::audio::SourceType::key_t {};
+    if (!MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::SourceType>(res, sourceTypeKey)) {
+        MEDIA_LOGW("GetAudioDefaultInfo invalid sourceType: %{public}d, use default", res);
+        sourceTypeKey = ohos::multimedia::audio::SourceType::key_t {};
+    }
     ::ohos::multimedia::audio::AudioCapturerInfo audioCapturerInfo {
         std::move(::ohos::multimedia::audio::SourceType(sourceTypeKey)),
         res,

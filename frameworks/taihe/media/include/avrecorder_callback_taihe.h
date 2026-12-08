@@ -59,6 +59,7 @@ private:
         std::string uri = "unknown";
     };
     void OnTaiheStateCallBack(std::shared_ptr<AVRecordTaiheCallback> taiheCb) const;
+    static void InvokeStateChangeCallback(const std::shared_ptr<AVRecordTaiheCallback> &taiheCb);
     void OnTaiheErrorCallBack(std::shared_ptr<AVRecordTaiheCallback> taiheCb) const;
 #ifdef SUPPORT_RECORDER_CREATE_FILE
     void OnTaihePhotoAssetAvailableCallback(std::shared_ptr<AVRecordTaiheCallback> jsCb) const;

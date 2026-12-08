@@ -56,7 +56,7 @@ void RecorderCallbackNapi::SendErrorCallback(int32_t errCode)
         return;
     }
 
-    RecordJsCallback *cb = new(std::nothrow) RecordJsCallback();
+    std::shared_ptr<RecordJsCallback> cb = std::make_shared<RecordJsCallback>();
     CHECK_AND_RETURN_LOG(cb != nullptr, "cb is nullptr");
     cb->autoRef = refMap_.at(ERROR_CALLBACK_NAME);
     cb->callbackName = ERROR_CALLBACK_NAME;
@@ -77,7 +77,7 @@ void RecorderCallbackNapi::SendStateCallback(const std::string &callbackName)
         return;
     }
 
-    RecordJsCallback *cb = new(std::nothrow) RecordJsCallback();
+    std::shared_ptr<RecordJsCallback> cb = std::make_shared<RecordJsCallback>();
     CHECK_AND_RETURN_LOG(cb != nullptr, "cb is nullptr");
     cb->autoRef = refMap_.at(callbackName);
     cb->callbackName = callbackName;
@@ -106,9 +106,9 @@ void RecorderCallbackNapi::OnAudioCaptureChange(const AudioRecorderChangeInfo &a
     (void)audioRecorderChangeInfo;
 }
 
-void RecorderCallbackNapi::OnJsStateCallBack(RecordJsCallback *jsCb) const
+void RecorderCallbackNapi::OnJsStateCallBack(std::shared_ptr<RecordJsCallback> jsCb) const
 {
-    auto task = [event = jsCb]() {
+    auto task = [event = std::move(jsCb)]() {
         std::string request = event->callbackName;
         do {
             std::shared_ptr<AutoRef> ref = event->autoRef.lock();
@@ -130,16 +130,15 @@ void RecorderCallbackNapi::OnJsStateCallBack(RecordJsCallback *jsCb) const
             nstatus = napi_call_function(ref->env_, nullptr, jsCallback, 0, nullptr, &result);
             CHECK_AND_BREAK_LOG(nstatus == napi_ok, "%{public}s failed to napi call function", request.c_str());
         } while (0);
-        delete event;
     };
     auto ret = napi_send_event(env_, task, napi_eprio_immediate,
         RecorderCallbackNapiTask::ON_JS_STATE_CALLBACK.c_str());
     CHECK_AND_RETURN_LOG(ret == napi_status::napi_ok, "failed to napi_send_event task");
 }
 
-void RecorderCallbackNapi::OnJsErrorCallBack(RecordJsCallback *jsCb) const
+void RecorderCallbackNapi::OnJsErrorCallBack(std::shared_ptr<RecordJsCallback> jsCb) const
 {
-    auto task = [event = jsCb]() {
+    auto task = [event = std::move(jsCb)]() {
         std::string request = event->callbackName;
         do {
             std::shared_ptr<AutoRef> ref = event->autoRef.lock();
@@ -173,7 +172,6 @@ void RecorderCallbackNapi::OnJsErrorCallBack(RecordJsCallback *jsCb) const
             nstatus = napi_call_function(ref->env_, nullptr, jsCallback, 1, args, &result);
             CHECK_AND_BREAK_LOG(nstatus == napi_ok, "%{public}s failed to napi call function", request.c_str());
         } while (0);
-        delete event;
     };
     auto ret = napi_send_event(env_, task, napi_eprio_immediate,
         RecorderCallbackNapiTask::ON_JS_ERROR_CALLBACK.c_str());

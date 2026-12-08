@@ -403,6 +403,7 @@ private:
     int32_t IsWatermarkSupported(bool &isWatermarkSupported);
     int32_t SetWillMuteWhenInterrupted(bool muteWhenInterrupted);
     int32_t SetWatermark(std::shared_ptr<PixelMap> &pixelMap, std::shared_ptr<WatermarkConfig> &watermarkConfig);
+    int32_t CopyPixelMapToSurface(std::shared_ptr<PixelMap> &pixelMap, sptr<SurfaceBuffer> &surfaceBuffer);
     int32_t AddWatermark(std::shared_ptr<PixelMap> &pixelMap,
         std::shared_ptr<WatermarkConfiguration> &watermarkConfig, int32_t &watermarkCount);
     int32_t SetMetadata(const std::map<std::string, std::string> &recordMeta);
@@ -447,6 +448,8 @@ private:
     RetInfo ConfigureUrl(const std::string &operation, std::shared_ptr<AVRecorderConfig> config);
     int32_t ConfigAVBufferMeta(std::shared_ptr<PixelMap> &pixelMap, std::shared_ptr<WatermarkConfig> &watermarkConfig,
         std::shared_ptr<Meta> &meta);
+    int32_t ConfigAVBufferMetaRotated(std::shared_ptr<PixelMap> &pixelMap,
+        std::shared_ptr<WatermarkConfig> &watermarkConfig, std::shared_ptr<Meta> &meta);
     RetInfo SetVideoProfileConfig(const std::string &operation, const AVRecorderProfile &profile,
         const std::string &state);
 

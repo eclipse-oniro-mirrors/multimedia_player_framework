@@ -30,6 +30,7 @@
 #include "surface_encoder_filter.h"
 #include "media_errors.h"
 #include "media_log.h"
+#include "metadata_filter.h"
 #include "av_common.h"
 
 using namespace OHOS;
@@ -968,4 +969,90 @@ HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_GetCurrentCapturerChangeInfo_
     AudioRecorderChangeInfo changeInfo;
     EXPECT_EQ(static_cast<int32_t>(Status::ERROR_INVALID_OPERATION),
         impl_->GetCurrentCapturerChangeInfo(changeInfo));
+}
+
+/**
+ * @tc.name: hirecorder_MetaDataFilter_ReuseAfterReset_001
+ * @tc.desc: MetaDataFilter is reusable after Reset: metaDataFilters_ keeps the same filter
+ *           instance and the surface obtained via GetInputMetaSurface is preserved
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_MetaDataFilter_ReuseAfterReset_001, TestSize.Level0)
+{
+    int32_t sourceId = -1;
+    ASSERT_EQ(MSERR_OK, impl_->SetMetaSource(VIDEO_META_MAKER_INFO, sourceId));
+    ASSERT_TRUE(impl_->metaDataFilters_.count(sourceId) > 0);
+    auto filterBefore = impl_->metaDataFilters_.at(sourceId);
+    ASSERT_NE(filterBefore, nullptr);
+    sptr<Surface> surfaceBefore = filterBefore->GetInputMetaSurface();
+    ASSERT_NE(surfaceBefore, nullptr);
+    sptr<Surface> inputSurfaceBefore = filterBefore->inputSurface_;
+    ASSERT_NE(inputSurfaceBefore, nullptr);
+
+    EXPECT_EQ(MSERR_OK, impl_->Reset());
+
+    // Reset(=Stop(false)) must not drop or recreate the meta filter: same instance is reused
+    ASSERT_TRUE(impl_->metaDataFilters_.count(sourceId) > 0);
+    auto filterAfter = impl_->metaDataFilters_.at(sourceId);
+    EXPECT_EQ(filterBefore, filterAfter);
+    // The consumer surface inside the filter survives Reset, so the producer surface
+    // obtained before Reset stays valid (regression guard for the DoRelease cleanup removal)
+    EXPECT_EQ(inputSurfaceBefore, filterAfter->inputSurface_);
+    // The surface can still be obtained through the recorder after Reset
+    EXPECT_NE(impl_->GetMetaSurface(sourceId), nullptr);
+}
+
+/**
+ * @tc.name: hirecorder_MetaDataFilter_ReuseAfterStop_001
+ * @tc.desc: MetaDataFilter is reusable after Stop(false): metaDataFilters_ keeps the same
+ *           filter instance and the surface obtained via GetInputMetaSurface is preserved
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_MetaDataFilter_ReuseAfterStop_001, TestSize.Level0)
+{
+    int32_t sourceId = -1;
+    ASSERT_EQ(MSERR_OK, impl_->SetMetaSource(VIDEO_META_MAKER_INFO, sourceId));
+    ASSERT_TRUE(impl_->metaDataFilters_.count(sourceId) > 0);
+    auto filterBefore = impl_->metaDataFilters_.at(sourceId);
+    ASSERT_NE(filterBefore, nullptr);
+    sptr<Surface> surfaceBefore = filterBefore->GetInputMetaSurface();
+    ASSERT_NE(surfaceBefore, nullptr);
+    sptr<Surface> inputSurfaceBefore = filterBefore->inputSurface_;
+    ASSERT_NE(inputSurfaceBefore, nullptr);
+
+    EXPECT_EQ(MSERR_OK, impl_->Stop(false));
+
+    // Stop without drain-all must keep the meta filter for reuse on the next recording
+    ASSERT_TRUE(impl_->metaDataFilters_.count(sourceId) > 0);
+    auto filterAfter = impl_->metaDataFilters_.at(sourceId);
+    EXPECT_EQ(filterBefore, filterAfter);
+    EXPECT_EQ(inputSurfaceBefore, filterAfter->inputSurface_);
+    EXPECT_NE(impl_->GetMetaSurface(sourceId), nullptr);
+}
+
+/**
+ * @tc.name: hirecorder_MetaDataFilter_DoRelease_KeepSurface_001
+ * @tc.desc: MetaDataFilter::DoRelease keeps inputSurface_ and the producer intact: releasing
+ *           the filter does not destroy the surface obtained via GetInputMetaSurface
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_MetaDataFilter_DoRelease_KeepSurface_001, TestSize.Level0)
+{
+    int32_t sourceId = -1;
+    ASSERT_EQ(MSERR_OK, impl_->SetMetaSource(VIDEO_META_MAKER_INFO, sourceId));
+    auto filter = impl_->metaDataFilters_.at(sourceId);
+    ASSERT_NE(filter, nullptr);
+    sptr<Surface> surfaceBefore = filter->GetInputMetaSurface();
+    ASSERT_NE(surfaceBefore, nullptr);
+    sptr<Surface> inputSurfaceBefore = filter->inputSurface_;
+    ASSERT_NE(inputSurfaceBefore, nullptr);
+
+    EXPECT_EQ(Status::OK, filter->DoRelease());
+
+    // DoRelease no longer resets the surface/producer (they are managed by the filter
+    // lifecycle owner): the surface stays usable for the reuse scenario
+    EXPECT_EQ(inputSurfaceBefore, filter->inputSurface_);
 }

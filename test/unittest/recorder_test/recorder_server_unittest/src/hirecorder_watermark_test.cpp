@@ -1401,3 +1401,19 @@ HWTEST_F(HiRecorderImplDirectTest,
     EXPECT_FALSE(impl_->metaDataFormats_.at(sourceId)->Empty());
     EXPECT_EQ(impl_->outputFormatType_, OutputFormatType::FORMAT_MPEG_4);
 }
+
+/**
+ * @tc.name: hirecorder_SetVideoEncoderSurface_002
+ * @tc.desc: SetVideoEncoderSurface with videoEncoderFilter_ nullptr (audio-only + soft
+ *           watermark scenario): the null guard returns ERROR_NULL_POINTER before
+ *           dereferencing the filter instead of crashing.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplDirectTest, hirecorder_SetVideoEncoderSurface_002, TestSize.Level0)
+{
+    impl_->videoEncoderFilter_ = nullptr;
+    impl_->waterMarkFilter_ = nullptr;
+    Status ret = impl_->SetVideoEncoderSurface();
+    EXPECT_EQ(ret, Status::ERROR_NULL_POINTER);
+}

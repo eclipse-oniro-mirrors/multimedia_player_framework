@@ -16,6 +16,7 @@
 #ifndef RECORDER_CALLBACK_NAPI_H_
 #define RECORDER_CALLBACK_NAPI_H_
 
+#include <memory>
 #include "audio_recorder_napi.h"
 #include "recorder.h"
 #include "napi/native_api.h"
@@ -62,8 +63,8 @@ private:
         std::string errorMsg = "unknown";
         int32_t errorCode = MSERR_EXT_UNKNOWN;
     };
-    void OnJsErrorCallBack(RecordJsCallback *jsCb) const;
-    void OnJsStateCallBack(RecordJsCallback *jsCb) const;
+    void OnJsErrorCallBack(std::shared_ptr<RecordJsCallback> jsCb) const;
+    void OnJsStateCallBack(std::shared_ptr<RecordJsCallback> jsCb) const;
     napi_env env_ = nullptr;
     std::mutex mutex_;
     std::map<std::string, std::weak_ptr<AutoRef>> refMap_;

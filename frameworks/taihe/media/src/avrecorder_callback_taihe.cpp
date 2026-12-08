@@ -30,6 +30,26 @@ using namespace OHOS::Media;
 
 namespace ANI {
 namespace Media {
+namespace {
+template <typename EnumType>
+typename EnumType::key_t GetDeviceEnumKey(int32_t value, const char *name)
+{
+    typename EnumType::key_t key = typename EnumType::key_t {};
+    if (!MediaTaiheUtils::GetEnumKeyByValue<EnumType>(value, key)) {
+        MEDIA_LOGW("GetDeviceInfo invalid %{public}s: %{public}d, use default", name, value);
+    }
+    return key;
+}
+
+ohos::multimedia::media::StateChangeReason::key_t ToStateChangeReasonKey(int32_t reason)
+{
+    ohos::multimedia::media::StateChangeReason::key_t key = ohos::multimedia::media::StateChangeReason::key_t {};
+    if (!MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::media::StateChangeReason>(reason, key)) {
+        MEDIA_LOGW("OnTaiheStateCallBack invalid reason: %{public}d, use default", reason);
+    }
+    return key;
+}
+}
 #ifdef SUPPORT_RECORDER_CREATE_FILE
 const int32_t CAMERA_SHOT_TYPE = 1; // CameraShotType VIDEO
 #endif
@@ -110,28 +130,30 @@ void AVRecorderCallback::SendStateCallback(const std::string &state, const OHOS:
     OnTaiheStateCallBack(cb);
 }
 
+void AVRecorderCallback::InvokeStateChangeCallback(const std::shared_ptr<AVRecordTaiheCallback> &event)
+{
+    std::string request = event->callbackName;
+    do {
+        MEDIA_LOGD("OnTaiheStateCallBack is called");
+        std::shared_ptr<AutoRef> stateChangeRef = event->autoRef.lock();
+        CHECK_AND_BREAK_LOG(stateChangeRef != nullptr, "%{public}s AutoRef is nullptr", request.c_str());
+        std::shared_ptr<taihe::callback<StateChangeCallback>> cacheCallback =
+            std::reinterpret_pointer_cast<taihe::callback<StateChangeCallback>>(stateChangeRef->callbackRef_);
+        (*cacheCallback)(taihe::string_view(event->state),
+            ohos::multimedia::media::StateChangeReason(ToStateChangeReasonKey(event->reason)));
+    } while (0);
+}
+
 void AVRecorderCallback::OnTaiheStateCallBack(std::shared_ptr<AVRecordTaiheCallback> taiheCb) const
 {
-    auto task = [event = taiheCb]() {
-        std::string request = event->callbackName;
-        do {
-            MEDIA_LOGD("OnTaiheStateCallBack is called");
-            std::shared_ptr<AutoRef> stateChangeRef = event->autoRef.lock();
-            CHECK_AND_BREAK_LOG(stateChangeRef != nullptr, "%{public}s AutoRef is nullptr", request.c_str());
-            std::shared_ptr<taihe::callback<StateChangeCallback>> cacheCallback =
-                std::reinterpret_pointer_cast<taihe::callback<StateChangeCallback>>(stateChangeRef->callbackRef_);
-            ohos::multimedia::media::StateChangeReason::key_t key;
-            MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::media::StateChangeReason>(event->reason, key);
-            (*cacheCallback)(taihe::string_view(event->state), ohos::multimedia::media::StateChangeReason(key));
-        } while (0);
-    };
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> handler;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         handler = mainHandler_;
     }
     CHECK_AND_RETURN_LOG(handler != nullptr, "mainHandler_ is nullptr");
-    bool ret = handler->PostTask(task, "OnStatechange", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
+    bool ret = handler->PostTask([event = std::move(taiheCb)]() { InvokeStateChangeCallback(event); },
+        "OnStatechange", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
     if (!ret) {
         MEDIA_LOGE("Failed to PostTask!");
     }
@@ -321,12 +343,20 @@ void AVRecorderCallback::OnPhotoAssetAvailable(const std::string &uri)
 ::ohos::multimedia::audio::AudioCapturerChangeInfo AVRecorderCallback::GetAudioCapturerChangeInfo(
     std::shared_ptr<AVRecordTaiheCallback> taiheCb)
 {
-    ohos::multimedia::audio::AudioState::key_t audioStateKey;
-    MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::AudioState>(
-        taiheCb->audioRecorderChangeInfo.capturerState, audioStateKey);
-    ohos::multimedia::audio::SourceType::key_t sourceTypeKey;
-    MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::SourceType>(
-        taiheCb->audioRecorderChangeInfo.capturerInfo.sourceType, sourceTypeKey);
+    ohos::multimedia::audio::AudioState::key_t audioStateKey = ohos::multimedia::audio::AudioState::key_t {};
+    if (!MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::AudioState>(
+        taiheCb->audioRecorderChangeInfo.capturerState, audioStateKey)) {
+        MEDIA_LOGW("GetAudioCapturerChangeInfo invalid capturerState: %{public}d, use default",
+            taiheCb->audioRecorderChangeInfo.capturerState);
+        audioStateKey = ohos::multimedia::audio::AudioState::key_t {};
+    }
+    ohos::multimedia::audio::SourceType::key_t sourceTypeKey = ohos::multimedia::audio::SourceType::key_t {};
+    if (!MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::SourceType>(
+        taiheCb->audioRecorderChangeInfo.capturerInfo.sourceType, sourceTypeKey)) {
+        MEDIA_LOGW("GetAudioCapturerChangeInfo invalid sourceType: %{public}d, use default",
+            taiheCb->audioRecorderChangeInfo.capturerInfo.sourceType);
+        sourceTypeKey = ohos::multimedia::audio::SourceType::key_t {};
+    }
 
     ::ohos::multimedia::audio::AudioCapturerInfo audioCapturerInfo {
         std::move(::ohos::multimedia::audio::SourceType(sourceTypeKey)),
@@ -348,44 +378,38 @@ void AVRecorderCallback::OnPhotoAssetAvailable(const std::string &uri)
 ::ohos::multimedia::audio::AudioDeviceDescriptor AVRecorderCallback::GetDeviceInfo(
     std::shared_ptr<AVRecordTaiheCallback> taiheCb)
 {
-    ohos::multimedia::audio::DeviceRole::key_t deviceRoleKey;
-    MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::DeviceRole>(
-        taiheCb->audioRecorderChangeInfo.inputDeviceInfo.deviceRole, deviceRoleKey);
-    ohos::multimedia::audio::DeviceType::key_t deviceTypeKey;
-    MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::DeviceType>(
-        taiheCb->audioRecorderChangeInfo.inputDeviceInfo.deviceType, deviceTypeKey);
-    taihe::string name = MediaTaiheUtils::ToTaiheString(taiheCb->audioRecorderChangeInfo.inputDeviceInfo.deviceName);
-    taihe::string address =
-        MediaTaiheUtils::ToTaiheString(taiheCb->audioRecorderChangeInfo.inputDeviceInfo.macAddress);
-    std::vector<int32_t> samplingRateVec(
-        taiheCb->audioRecorderChangeInfo.inputDeviceInfo.audioStreamInfo.samplingRate.begin(),
-        taiheCb->audioRecorderChangeInfo.inputDeviceInfo.audioStreamInfo.samplingRate.end());
-    std::vector<int32_t> channelsVec(taiheCb->audioRecorderChangeInfo.inputDeviceInfo.audioStreamInfo.channels.begin(),
-        taiheCb->audioRecorderChangeInfo.inputDeviceInfo.audioStreamInfo.channels.end());
-    taihe::string networkId =
-        MediaTaiheUtils::ToTaiheString(taiheCb->audioRecorderChangeInfo.inputDeviceInfo.networkId);
-    taihe::string displayName = MediaTaiheUtils::ToTaiheString(
-        taiheCb->audioRecorderChangeInfo.inputDeviceInfo.displayName);
-    ohos::multimedia::audio::AudioEncodingType::key_t audioEncodingTypeKey;
-    MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::audio::AudioEncodingType>(
-        taiheCb->audioRecorderChangeInfo.inputDeviceInfo.audioStreamInfo.encoding, audioEncodingTypeKey);
+    auto &inputDeviceInfo = taiheCb->audioRecorderChangeInfo.inputDeviceInfo;
+    auto deviceRoleKey = GetDeviceEnumKey<::ohos::multimedia::audio::DeviceRole>(
+        inputDeviceInfo.deviceRole, "deviceRole");
+    auto deviceTypeKey = GetDeviceEnumKey<::ohos::multimedia::audio::DeviceType>(
+        inputDeviceInfo.deviceType, "deviceType");
+    auto audioEncodingTypeKey = GetDeviceEnumKey<::ohos::multimedia::audio::AudioEncodingType>(
+        inputDeviceInfo.audioStreamInfo.encoding, "audioEncodingType");
+    taihe::string name = MediaTaiheUtils::ToTaiheString(inputDeviceInfo.deviceName);
+    taihe::string address = MediaTaiheUtils::ToTaiheString(inputDeviceInfo.macAddress);
+    taihe::string networkId = MediaTaiheUtils::ToTaiheString(inputDeviceInfo.networkId);
+    taihe::string displayName = MediaTaiheUtils::ToTaiheString(inputDeviceInfo.displayName);
+    std::vector<int32_t> samplingRateVec(inputDeviceInfo.audioStreamInfo.samplingRate.begin(),
+        inputDeviceInfo.audioStreamInfo.samplingRate.end());
+    std::vector<int32_t> channelsVec(inputDeviceInfo.audioStreamInfo.channels.begin(),
+        inputDeviceInfo.audioStreamInfo.channels.end());
     std::vector<int32_t> channelMasks;
-    channelMasks.push_back(taiheCb->audioRecorderChangeInfo.inputDeviceInfo.channelMasks);
+    channelMasks.push_back(inputDeviceInfo.channelMasks);
     std::vector<::ohos::multimedia::audio::AudioEncodingType> audioEncodingType;
     audioEncodingType.push_back(audioEncodingTypeKey);
 
     ::ohos::multimedia::audio::AudioDeviceDescriptor descriptor {
         std::move(::ohos::multimedia::audio::DeviceRole(deviceRoleKey)),
         std::move(::ohos::multimedia::audio::DeviceType(deviceTypeKey)),
-        std::move(taiheCb->audioRecorderChangeInfo.inputDeviceInfo.deviceId),
+        std::move(inputDeviceInfo.deviceId),
         std::move(name),
         std::move(address),
         array<int32_t>(samplingRateVec),
         array<int32_t>(channelsVec),
         array<int32_t>(channelMasks),
         std::move(networkId),
-        std::move(taiheCb->audioRecorderChangeInfo.inputDeviceInfo.interruptGroupId),
-        std::move(taiheCb->audioRecorderChangeInfo.inputDeviceInfo.volumeGroupId),
+        std::move(inputDeviceInfo.interruptGroupId),
+        std::move(inputDeviceInfo.volumeGroupId),
         std::move(displayName),
         optional<::taihe::array<::ohos::multimedia::audio::AudioEncodingType>>(
             std::in_place_t{}, array<::ohos::multimedia::audio::AudioEncodingType>(audioEncodingType)),
