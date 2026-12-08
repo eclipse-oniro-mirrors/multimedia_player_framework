@@ -1032,7 +1032,6 @@ int32_t SoundPoolNapi::ParserLoadOptionFromJs(std::unique_ptr<SoundPoolAsyncCont
             (asyncCtx->SoundPoolAsyncSignError(MSERR_OPEN_FILE_FAILED, "getlength", "length"), MSERR_OPEN_FILE_FAILED));
     } else {
         MEDIA_LOGI("Get Value error,return error:MSERR_INVALID_VAL");
-        asyncCtx->SoundPoolAsyncSignError(MSERR_INVALID_VAL, "load", "argCount");
         return MSERR_INVALID_VAL;
     }
     return ret;
