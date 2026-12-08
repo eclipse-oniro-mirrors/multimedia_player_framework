@@ -16,7 +16,6 @@
 #ifndef ACCOUNT_OBSERVER_H
 #define ACCOUNT_OBSERVER_H
 
-#include "account_listener.h"
 #include "account_observer_callback.h"
 #include "os_account_subscribe_info.h"
 #include "os_account_subscriber.h"
@@ -35,7 +34,7 @@ public:
 private:
     void UnregisterObserver();
     std::vector<std::weak_ptr<AccountObserverCallBack>> accountObserverCallBacks_;
-    std::shared_ptr<AccountListener> accountListener_ = nullptr;
+    std::shared_ptr<AccountSA::OsAccountSubscriber> accountListener_ = nullptr;
     std::mutex mutex_;
 };
 } // namespace Media

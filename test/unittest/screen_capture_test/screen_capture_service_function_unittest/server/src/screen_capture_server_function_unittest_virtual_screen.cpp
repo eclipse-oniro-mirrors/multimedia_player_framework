@@ -212,7 +212,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_CtorOption_InitWhitelist
     EXPECT_CALL(sm, StopMirror(_)).Times(1).WillOnce(Return(Rosen::DMError::DM_OK));
     EXPECT_CALL(sm, StopWindowMirror(_)).Times(1).WillOnce(Return(Rosen::DMError::DM_OK));
     bool destroyed = false;
-    EXPECT_CALL(sm, DestroyVirtualScreen(_, _)).WillOnce(DoAll(testing::Assign(&destroyed, true), Return(Rosen::DMError::DM_OK)));
+    EXPECT_CALL(sm, DestroyVirtualScreen(_, _))
+        .WillOnce(DoAll(testing::Assign(&destroyed, true), Return(Rosen::DMError::DM_OK)));
     {
         VirtualScreen vs(option);
         EXPECT_EQ(vs.whitelistIds_.size(), 2u);
@@ -226,7 +227,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_CtorOption_CreateFailed_
     MockScreenManagerFlowActions sm;
     Rosen::VirtualScreenOption option;
     EXPECT_CALL(sm, CreateVirtualScreen(_, _))
-        .WillOnce(DoAll(testing::SetArgPointee<1>(Rosen::DMError::DM_ERROR_INVALID_PARAM), Return(Rosen::SCREEN_ID_INVALID)));
+        .WillOnce(
+            DoAll(testing::SetArgPointee<1>(Rosen::DMError::DM_ERROR_INVALID_PARAM), Return(Rosen::SCREEN_ID_INVALID)));
     EXPECT_CALL(sm, DestroyVirtualScreen(_, _)).Times(0);
     VirtualScreen vs(option);
     EXPECT_FALSE(vs.IsValid());
@@ -268,8 +270,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_CreateMirror_RegularForR
     MockScreenManagerFlowActions sm;
     VirtualScreen vs(VS_SCREEN_ID);
     MirrorContext ctx = MakeSingleDisplayCtx();
-    EXPECT_CALL(sm, MakeMirrorForRecord(_, _, _))
-        .WillOnce(Return(Rosen::DMError::DM_ERROR_INVALID_PARAM));
+    EXPECT_CALL(sm, MakeMirrorForRecord(_, _, _)).WillOnce(Return(Rosen::DMError::DM_ERROR_INVALID_PARAM));
     EXPECT_EQ(vs.CreateMirror(MakeRegular(true), ctx), MSERR_UNKNOWN);
     EXPECT_EQ(vs.GetSourceDisplayId(), Rosen::SCREEN_ID_INVALID);
 }
@@ -378,7 +379,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_SwitchMirror_WindowToWin
     EXPECT_EQ(vs.SwitchMirror(tgt, ctx), MSERR_UNKNOWN);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_SwitchMirror_RegularInCapture_ResetWhitelist_001, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_SwitchMirror_RegularInCapture_ResetWhitelist_001,
+    TestSize.Level2)
 {
     MockScreenManagerFlowActions sm;
     VirtualScreen vs(VS_SCREEN_ID);
@@ -403,13 +405,13 @@ HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_SwitchMirror_RegularInCa
     EXPECT_CALL(sm, AddVirtualScreenWhiteList(_, _)).WillOnce(Return(Rosen::DMError::DM_OK));
     EXPECT_EQ(vs.CreateMirror(MakeRegular(false), ctx), MSERR_OK);
     EXPECT_EQ(vs.AddWindow(MakeRegular(false, {VS_MISSION_ID}), ctx), MSERR_OK);
-    EXPECT_CALL(sm, RemoveVirtualScreenWhiteList(_, _))
-        .WillOnce(Return(Rosen::DMError::DM_ERROR_INVALID_PARAM));
+    EXPECT_CALL(sm, RemoveVirtualScreenWhiteList(_, _)).WillOnce(Return(Rosen::DMError::DM_ERROR_INVALID_PARAM));
     EXPECT_EQ(vs.SwitchMirror(MakeRegular(false, {21}), ctx), MSERR_UNKNOWN);
     EXPECT_EQ(vs.whitelistIds_.count(VS_MISSION_ID), 1u);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_SwitchMirror_RegularInCapture_EmptyWindowIds_001, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_SwitchMirror_RegularInCapture_EmptyWindowIds_001,
+    TestSize.Level2)
 {
     MockScreenManagerFlowActions sm;
     VirtualScreen vs(VS_SCREEN_ID);
@@ -473,7 +475,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_SwitchMirror_RebuildClea
     EXPECT_CALL(sm, StopMirror(_)).Times(2).WillRepeatedly(Return(Rosen::DMError::DM_OK));
     EXPECT_CALL(sm, StopWindowMirror(_)).Times(2).WillRepeatedly(Return(Rosen::DMError::DM_OK));
     EXPECT_CALL(sm, MakeMirror(_, _, _)).Times(0);
-    EXPECT_CALL(sm, RemoveVirtualScreenWhiteList(_, _)).Times(1).WillOnce(Return(Rosen::DMError::DM_ERROR_INVALID_PARAM));
+    EXPECT_CALL(sm, RemoveVirtualScreenWhiteList(_, _))
+        .Times(1)
+        .WillOnce(Return(Rosen::DMError::DM_ERROR_INVALID_PARAM));
     EXPECT_EQ(vs.SwitchMirror(MakeRegular(false), switchCtx), MSERR_UNKNOWN);
     EXPECT_EQ(vs.whitelistIds_.count(VS_MISSION_ID), 1u);
 }
@@ -523,7 +527,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_SwitchMirror_WindowToReg
     EXPECT_FALSE(vs.IsCaptureScreen(VS_DISPLAY_ID));
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_SwitchMirror_RegularInCapture_SetWhitelistFail_001, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_SwitchMirror_RegularInCapture_SetWhitelistFail_001,
+    TestSize.Level2)
 {
     MockScreenManagerFlowActions sm;
     VirtualScreen vs(VS_SCREEN_ID);
