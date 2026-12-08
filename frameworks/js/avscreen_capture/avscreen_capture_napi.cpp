@@ -680,7 +680,7 @@ napi_value AVScreenCaptureNapi::JsSetCaptureArea(napi_env env, napi_callback_inf
     napi_status status = GetRectangleRegionParam(area, env, args[1]);
     if (status != napi_ok) {
         asyncCtx->SignError(MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE,
-           "The parameter check failed, parameter value out of range: SetCaptureArea invalid RectangleRegion "
+            "The parameter check failed, parameter value out of range: SetCaptureArea invalid RectangleRegion "
             "(left/top must be non-negative, width/height must be positive, and all fields must be present)");
         QueueAsyncWork(asyncCtx, env, opt, AsyncJsTaskExecute);
         return result;
@@ -817,7 +817,7 @@ napi_value AVScreenCaptureNapi::JsSetEventCallback(napi_env env, napi_callback_i
     napi_valuetype valueType1 = napi_undefined;
     if (napi_typeof(env, args[0], &valueType0) != napi_ok || valueType0 != napi_string ||
         napi_typeof(env, args[1], &valueType1) != napi_ok || valueType1 != napi_function) {
-       avScreenCaptureNapi->ErrorCallback(MSERR_INVALID_VAL, "SetEventCallback",
+        avScreenCaptureNapi->ErrorCallback(MSERR_INVALID_VAL, "SetEventCallback",
             "SetEventCallback requires a string event type and a function callback. ");
         return result;
     }
