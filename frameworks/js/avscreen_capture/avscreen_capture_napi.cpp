@@ -1423,7 +1423,7 @@ void AVScreenCaptureNapi::ErrorCallback(int32_t errCode, const std::string &oper
     auto napiCb = std::static_pointer_cast<AVScreenCaptureCallback>(screenCaptureCb_);
 
     MediaServiceExtErrCodeAPI9 err = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errCode));
-   std::string detail = MSErrorToString(static_cast<MediaServiceErrCode>(errCode));
+    std::string detail = MSErrorToString(static_cast<MediaServiceErrCode>(errCode));
     std::string msg = MSExtAVErrorToString(err) +
         (operate.empty() ? "" : "operate: " + operate + ". ") + detail + add;
     napiCb->SendErrorCallback(errCode, msg);
