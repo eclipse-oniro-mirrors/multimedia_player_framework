@@ -44,5 +44,28 @@ HWTEST_F(ScreenCaptureServerFunctionTest, BuildMirrorVariant_FillMode_RenderFit_
     EXPECT_EQ(preserveMirror->option.renderFit_, Rosen::WindowRecordFit::ASPECT_FIT);
 }
 
+HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureArea_001, TestSize.Level2)
+{
+    OHOS::Rect area;
+    area.x = 0;
+    area.y = 0;
+    area.w = 5;
+    area.h = 5;
+    screenCaptureServer_->virtualScreen_ = nullptr;
+    screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
+    int32_t ret = screenCaptureServer_->SetCaptureArea(0, area);
+    EXPECT_EQ(ret, MSERR_INVALID_VAL);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, Server_ChangeMirrorScreen_EmptyDisplayIds_001, TestSize.Level2)
+{
+    // displayIds_ 为空时 ctx 回退 GetDisplayIdOfWindows（默认屏 0）并重建到默认屏
+    screenCaptureServer_->virtualScreen_ = ScreenCaptureTestParam::MakeTestVirtualScreen(100);
+    screenCaptureServer_->displayIds_.clear();
+    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({999});
+    EXPECT_EQ(ScreenCaptureTestParam::TrySwitchMirror(screenCaptureServer_.get()), MSERR_OK);
+    EXPECT_EQ(screenCaptureServer_->virtualScreen_->GetSourceDisplayId(), 0u);
+}
+
 } // namespace Media
 } // namespace OHOS

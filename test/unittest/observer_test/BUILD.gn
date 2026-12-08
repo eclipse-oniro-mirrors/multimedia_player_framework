@@ -123,8 +123,13 @@ ohos_unittest("account_observer_unit_test") {
   ]
 
   if (player_framework_support_screen_capture) {
-    sources = [ "./observer_unittest/account_observer_func_unittest.cpp" ]
+    sources = [
+      "./observer_unittest/account_observer_func_unittest.cpp",
+      "./observer_unittest/mock_os_account_manager.cpp",
+    ]
   }
+
+  include_dirs += [ "$MEDIA_PLAYER_ROOT_DIR/test/unittest/observer_test/observer_unittest" ]
 
   deps = [
     "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native:media_client",
@@ -150,6 +155,7 @@ ohos_unittest("account_observer_unit_test") {
     "call_manager:tel_call_manager_api",
     "core_service:tel_core_service_api",
     "eventhandler:libeventhandler",
+    "googletest:gmock",
     "graphic_surface:surface",
     "hilog:libhilog",
     "init:libbegetutil",

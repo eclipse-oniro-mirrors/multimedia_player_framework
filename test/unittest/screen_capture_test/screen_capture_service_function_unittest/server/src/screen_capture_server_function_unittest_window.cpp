@@ -751,6 +751,28 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCapture_002, TestSize.L
 }
 #endif
 
+HWTEST_F(ScreenCaptureServerFunctionTest, ParseDisplayId_001, TestSize.Level2)
+{
+    std::string jsonStr = R"({"displayId":1})";
+    Json::Reader reader;
+    Json::Value root;
+    ASSERT_TRUE(reader.parse(jsonStr, root));
+    EXPECT_TRUE(screenCaptureServer_->ParseDisplayId(root["displayId"]));
+    ASSERT_EQ(screenCaptureServer_->displayIds_.size(), 1);
+    EXPECT_EQ(screenCaptureServer_->displayIds_.front(), 1);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, ParseMissionId_001, TestSize.Level2)
+{
+    std::string jsonStr = R"({"missionId":5})";
+    Json::Reader reader;
+    Json::Value root;
+    ASSERT_TRUE(reader.parse(jsonStr, root));
+    EXPECT_TRUE(screenCaptureServer_->ParseMissionId(root["missionId"]));
+    ASSERT_EQ(screenCaptureServer_->missionInfos_.size(), 1);
+    EXPECT_EQ(screenCaptureServer_->missionInfos_.front().missionId, 5);
+}
+
 HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_001, TestSize.Level2)
 {
     Json::Value root;
