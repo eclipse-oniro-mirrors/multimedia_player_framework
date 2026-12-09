@@ -30,6 +30,10 @@ namespace Media {
 namespace {
 constexpr int32_t WAIT_TIMEOUT_MS = 3000;
 constexpr int32_t WAIT_INTERVAL_US = 10000;
+constexpr int32_t US_PER_MS = 1000;
+constexpr int64_t TEST_FUTURE_TIME_OFFSET_MS = 10000;
+constexpr int32_t TEST_VIDEO_WIDTH = 1920;
+constexpr int32_t TEST_VIDEO_HEIGHT = 1080;
 constexpr int32_t TEST_ERROR_CODE = 530;
 constexpr uint32_t TEST_BITRATE = 4096;
 constexpr int32_t TEST_INVALID_EFFECT_MODE = 99;
@@ -46,7 +50,7 @@ bool WaitForCondition(const std::function<bool()> &condition)
             return true;
         }
         usleep(WAIT_INTERVAL_US);
-        waitedMs += WAIT_INTERVAL_US / 1000;
+        waitedMs += WAIT_INTERVAL_US / US_PER_MS;
     }
     return condition();
 }
@@ -565,9 +569,9 @@ HWTEST_F(PlayerServerUnitTest, Player_FormatToString_001, TestSize.Level1)
     std::shared_ptr<PlayerServer> server_ = std::make_shared<PlayerServer>();
     ASSERT_EQ(MSERR_OK, server_->Init());
     Format video1;
-    (void)video1.PutIntValue("width", 1920);
+    (void)video1.PutIntValue("width", TEST_VIDEO_WIDTH);
     Format video2;
-    (void)video2.PutIntValue("height", 1080);
+    (void)video2.PutIntValue("height", TEST_VIDEO_HEIGHT);
     std::vector<Format> videoTrack = {video1, video2};
 
     std::string dumpString;
@@ -969,7 +973,7 @@ HWTEST_F(PlayerServerUnitTest, Player_CalculatePauseTime_001, TestSize.Level1)
         std::chrono::steady_clock::now().time_since_epoch()).count();
     EXPECT_GE(server_->CalculatePauseTime(), 0);
     server_->pauseTimestamp_ = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::steady_clock::now().time_since_epoch()).count() + 10000; // 10s in the future
+        std::chrono::steady_clock::now().time_since_epoch()).count() + TEST_FUTURE_TIME_OFFSET_MS;
     EXPECT_EQ(0, server_->CalculatePauseTime());
 }
 
