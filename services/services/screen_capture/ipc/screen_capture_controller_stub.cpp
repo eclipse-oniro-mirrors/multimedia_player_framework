@@ -161,7 +161,7 @@ int32_t ScreenCaptureControllerStub::GetAVScreenCaptureConfigurableParameters(Me
     int32_t sessionId = data.ReadInt32();
     std::string resultStr;
     int32_t ret = GetAVScreenCaptureConfigurableParameters(sessionId, resultStr);
-    MEDIA_LOGI("ScreenCaptureControllerStub::GetAVScreenCaptureConfigurableParameters start resultStr: %{public}s",
+    MEDIA_LOGI("ScreenCaptureControllerStub::GetAVScreenCaptureConfigurableParameters start resultStr: %{private}s",
         resultStr.c_str());
     reply.WriteInt32(ret);
     reply.WriteString(resultStr);

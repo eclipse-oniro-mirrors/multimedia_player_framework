@@ -80,6 +80,7 @@ ohos_shared_library("media_service_screen_capture") {
   subsystem_name = "multimedia"
   part_name = "player_framework"
   version_script = "screen_capture.versionscript"
+  branch_protector_ret = "pac_ret"
   stack_protector_ret = true
   install_enable = true
 

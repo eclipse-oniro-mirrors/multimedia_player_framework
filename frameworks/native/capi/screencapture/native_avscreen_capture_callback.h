@@ -155,6 +155,7 @@ private:
         contentChangedCallback_ = nullptr;
     std::shared_ptr<NativeScreenCaptureForwardCallback<OH_AVScreenCapture_OnUserSelected>>
         userSelectedCallback_ = nullptr;
+    std::shared_ptr<ScreenCaptureUserSelectionObject> userSelectionObject_ = nullptr;
     std::shared_ptr<NativeScreenCaptureForwardCallback<OH_AVScreenCapture_OnPrivacyProtect>>
         privacyProtectCallback_ = nullptr;
 };

@@ -181,10 +181,6 @@ OH_AVSCREEN_CAPTURE_ErrCode NativeScreenCaptureDataCallback::OnProcessAudioBuffe
         callback_(capture, reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()), bufferType, timestamp, userData_);
         MEDIA_LOGD("OnProcessAudioBuffer: %{public}" PRIu64 " Out",
             reinterpret_cast<ScreenCaptureObject *>(capture)->uniqueId_);
-        if (ohAvBuffer->buffer_ == nullptr || ohAvBuffer->buffer_->memory_ == nullptr) {
-            return AV_SCREEN_CAPTURE_ERR_INVALID_VAL;
-        }
-        free(ohAvBuffer->buffer_->memory_->GetAddr());
     }
     errCode = ReleaseAudioBuffer(screenCaptureObj->screenCapture_, audioSourceType);
     return errCode;
@@ -297,11 +293,15 @@ void NativeScreenCaptureCallback::OnDisplaySelected(uint64_t displayId)
 void NativeScreenCaptureCallback::OnUserSelected(ScreenCaptureUserSelectionInfo selectionInfo)
 {
     MEDIA_LOGI("OnUserSelected() is called");
+    std::shared_ptr<ScreenCaptureUserSelectionObject> object(new (std::nothrow)
+        ScreenCaptureUserSelectionObject(selectionInfo));
+    CHECK_AND_RETURN_LOG(object != nullptr, "failed to new ScreenCaptureUserSelectionObject");
+    {
+        std::unique_lock<std::shared_mutex> lock(mutex_);
+        userSelectionObject_ = object;
+    }
     DispatchCallback(&NativeScreenCaptureCallback::userSelectedCallback_,
-        [&selectionInfo](struct OH_AVScreenCapture *capture, const auto &cb) {
-            std::unique_ptr<ScreenCaptureUserSelectionObject> object(
-                new (std::nothrow) ScreenCaptureUserSelectionObject(selectionInfo));
-            CHECK_AND_RETURN_LOG(object != nullptr, "failed to new ScreenCaptureUserSelectionObject");
+        [&object](struct OH_AVScreenCapture *capture, const auto &cb) {
             cb->Invoke(capture, reinterpret_cast<OH_AVScreenCapture_UserSelectionInfo *>(object.get()));
         });
 }
@@ -351,6 +351,11 @@ void NativeScreenCaptureCallback::OnAudioBufferAvailable(bool isReady, AudioCapt
         return;
     }
     if (callback.onAudioBufferAvailable != nullptr) {
+        if (type != AudioCaptureSourceType::SOURCE_DEFAULT && type != AudioCaptureSourceType::MIC &&
+            type != AudioCaptureSourceType::ALL_PLAYBACK && type != AudioCaptureSourceType::APP_PLAYBACK) {
+            MEDIA_LOGD("OnAudioBufferAvailable() is called, invalid audio source type:%{public}d", type);
+            return;
+        }
         callback.onAudioBufferAvailable(capture, isReady, static_cast<OH_AudioCaptureSourceType>(type));
         MEDIA_LOGD("OnAudioBufferAvailable finished");
         return;
