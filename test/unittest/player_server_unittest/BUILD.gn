@@ -46,6 +46,7 @@ ohos_unittest("player_server_unittest") {
       "src/player_server_mock.cpp",
       "src/player_server_unittest.cpp",
       "src/player_server_state_test.cpp",
+      "src/player_server_coverage_test.cpp",
       "../common/src/scoped_hap_token.cpp",
     ]
   }
