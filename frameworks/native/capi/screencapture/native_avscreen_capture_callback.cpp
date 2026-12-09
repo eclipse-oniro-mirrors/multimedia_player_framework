@@ -179,8 +179,6 @@ OH_AVSCREEN_CAPTURE_ErrCode NativeScreenCaptureDataCallback::OnProcessAudioBuffe
         MEDIA_LOGD("OnProcessAudioBuffer: %{public}" PRIu64 " In",
             reinterpret_cast<ScreenCaptureObject *>(capture)->uniqueId_);
         callback_(capture, reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()), bufferType, timestamp, userData_);
-        MEDIA_LOGD("OnProcessAudioBuffer: %{public}" PRIu64 " Out",
-            reinterpret_cast<ScreenCaptureObject *>(capture)->uniqueId_);
     }
     errCode = ReleaseAudioBuffer(screenCaptureObj->screenCapture_, audioSourceType);
     return errCode;
