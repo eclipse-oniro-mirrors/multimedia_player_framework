@@ -21,7 +21,7 @@ namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_METADATA, "CJAVMetadataExtractorImpl" };
 
 // Allocates a zero-initialized char* array of the given size; nullptr on failure.
-char **AllocCStringArray(int64_t count)
+static char **AllocCStringArray(int64_t count)
 {
     if (count <= 0) {
         return nullptr;
@@ -418,23 +418,20 @@ RetDataI64 CJAVMetadataExtractorImpl::FetchFrameByTime(int64_t timeUs, int32_t o
     return {.code = MSERR_OK, .data = result->GetID()};
 }
 
-int32_t CJAVMetadataExtractorImpl::Release()
+// Idempotent: mirrors the native lifecycle (napi keeps helper_ alive after release and
+// re-invocation succeeds). Errors of post-release operations are reported by fetchMetadata.
+void CJAVMetadataExtractorImpl::Release()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (dataSrcCb_ != nullptr) {
         dataSrcCb_->ClearCallbackReference();
         dataSrcCb_ = nullptr;
     }
-    // 机制镜像 napi：release 不改 state_、不清空 helper_（napi 全程持有 helper_，
-    // state 也从不置 RELEASED——其"重复 release 报 5400102"的检查为死代码，
-    // 实际幂等成功）。二次 Release 由门面层幂等兜底；release 后 fetchMetadata
-    // 走 GetAVMetadata() 返回 nullptr → 5400106，与 napi 可观察行为一致。
     if (helper_ == nullptr) {
         MEDIA_LOGE("helper_ is nullptr!");
-        return MSERR_OK;
+        return;
     }
     helper_->Release();
-    return MSERR_OK;
 }
 
 } // namespace Media

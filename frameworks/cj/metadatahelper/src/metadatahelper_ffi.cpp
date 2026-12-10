@@ -145,7 +145,8 @@ FFI_EXPORT int32_t FfiAVMetadataExtractorRelease(int64_t id)
     if (instance == nullptr) {
         return MSERR_UNKNOWN;
     }
-    return instance->Release();
+    instance->Release();
+    return MSERR_OK;
 }
 }
 } // namespace Media
