@@ -302,6 +302,10 @@ RetInfo GetRetInfo(int32_t msErrCode, const std::string &operation, const std::s
         message = message + " " + add;
     }
 
+    if (extErrCode == MSERR_EXT_API9_INVALID_PARAMETER && message.rfind("Parameter error.", 0) != 0) {
+        message = "Parameter error. " + message;
+    }
+
     MEDIA_LOGE("%{public}s failed, msErrCode: %{public}d, extErrCode: %{public}d, message: %{public}s",
         operation.c_str(), msErrCode, extErrCode, message.c_str());
     return RetInfo(extErrCode, message);
@@ -1475,7 +1479,8 @@ napi_value AVRecorderNapi::JsSetWillMuteWhenInterrupted(napi_env env, napi_callb
     napi_status status = napi_get_value_bool(env, args[0], &enabled);
     if (status != napi_ok) {
         asyncCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER,
-            "Invalid parameters, please check the input.");
+            "Parameter error. The muteWhenInterrupted parameter is invalid. Possible causes: "
+            "Incorrect parameter types. The type of the muteWhenInterrupted parameter should be boolean.");
     } else {
         asyncCtx->task_ = AVRecorderNapi::SetWillMuteWhenInterruptedTask(asyncCtx, enabled);
         int32_t ret = asyncCtx->napi->taskQue_->EnqueueTask(asyncCtx->task_);
