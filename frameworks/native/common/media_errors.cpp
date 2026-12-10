@@ -25,7 +25,7 @@ const std::map<MediaServiceErrCode, std::string> MSERRCODE_INFOS = {
     {MSERR_OK, "success"},
     {MSERR_NO_MEMORY, "no memory"},
     {MSERR_INVALID_OPERATION, "operation not be permitted"},
-    {MSERR_INVALID_VAL, "invalid argument. Please check the type and range."},
+    {MSERR_INVALID_VAL, "invalid argument"},
     {MSERR_UNKNOWN, "unkown error"},
     {MSERR_MANDATORY_PARAMETER_UNSPECIFIED, "mandatory parameters are left unspecified"},
     {MSERR_INCORRECT_PARAMETER_TYPE, "Incorrect parameter types"},
