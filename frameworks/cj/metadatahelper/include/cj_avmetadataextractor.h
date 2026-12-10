@@ -44,7 +44,7 @@ public:
     int32_t SetAVDataSrcDescriptor(CAVDataSrcDescriptor data);
     int32_t GetAVDataSrcDescriptor(CAVDataSrcDescriptor* data);
     RetDataI64 FetchFrameByTime(int64_t timeUs, int32_t option, const CPixelMapParams& param);
-    void Release();
+    int32_t Release();
 private:
     uint64_t uniqueId_ = AllocateUniqueId();
     std::shared_ptr<AVMetadataHelper> helper_ = nullptr;

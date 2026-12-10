@@ -19,6 +19,23 @@
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = { LOG_CORE, LOG_DOMAIN_METADATA, "CJAVMetadataExtractorImpl" };
+
+// Allocates a zero-initialized char* array of the given size; nullptr on failure.
+char **AllocCStringArray(int64_t count)
+{
+    if (count <= 0) {
+        return nullptr;
+    }
+    char **arr = static_cast<char **>(malloc(count * sizeof(char *)));
+    if (arr == nullptr) {
+        return nullptr;
+    }
+    if (memset_s(arr, count * sizeof(char *), 0, count * sizeof(char *)) != 0) {
+        free(arr);
+        return nullptr;
+    }
+    return arr;
+}
 }
 
 namespace OHOS {
@@ -61,34 +78,18 @@ bool CreateCustomInfo(std::shared_ptr<Meta>& meta, CCustomInfo& info)
     if (index == 0) {
         return false;
     }
-    
-    info.key = static_cast<char **>(malloc(index * sizeof(char*)));
-    if (info.key == nullptr) {
-        info.size = 0;
-        return false;
-    }
-    info.value = static_cast<char **>(malloc(index * sizeof(char*)));
+
+    info.key = AllocCStringArray(index);
+    info.value = (info.key != nullptr) ? AllocCStringArray(index) : nullptr;
     if (info.value == nullptr) {
+        // free(nullptr) is a no-op; the pointers are nulled so the struct never
+        // carries a dangling key after a failed value allocation.
         free(info.key);
-        info.size = 0;
-        return false;
-    }
-    if (memset_s(info.key, index * sizeof(char*), 0, index * sizeof(char*)) != 0) {
-        free(info.key);
-        free(info.value);
         info.key = nullptr;
-        info.value = nullptr;
         info.size = 0;
         return false;
     }
-    if (memset_s(info.value, index * sizeof(char*), 0, index * sizeof(char*)) != 0) {
-        free(info.key);
-        free(info.value);
-        info.key = nullptr;
-        info.value = nullptr;
-        info.size = 0;
-        return false;
-    }
+
     index = 0;
     for (auto iter = meta->begin(); iter != meta->end(); iter++) {
         AnyValueType type = meta->GetValueType(iter->first);
@@ -206,7 +207,9 @@ void InitAVMetadata(CAVMetadata* data)
     data->videoHeight = nullptr;
     data->videoWidth = nullptr;
     data->videoOrientation = nullptr;
-    data->hdrType = 0;
+    // -1 表示元数据中无 hdrType key：仓颉侧 toCJObject 以 hdrType >= 0 为有效值守卫，
+    // 缺省 0 会被误 parse 成 AvHdrTypeNone（napi 对缺失 key 不设置该属性，即 undefined）
+    data->hdrType = -1;
     data->location.latitude = 0.0;
     data->location.longitude = 0.0;
     data->customInfo.key = nullptr;
@@ -415,24 +418,23 @@ RetDataI64 CJAVMetadataExtractorImpl::FetchFrameByTime(int64_t timeUs, int32_t o
     return {.code = MSERR_OK, .data = result->GetID()};
 }
 
-void CJAVMetadataExtractorImpl::Release()
+int32_t CJAVMetadataExtractorImpl::Release()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (state_ == HelperState::HELPER_STATE_RELEASED) {
-        MEDIA_LOGE("Has released once, can't release again.");
-        return;
-    }
     if (dataSrcCb_ != nullptr) {
         dataSrcCb_->ClearCallbackReference();
         dataSrcCb_ = nullptr;
     }
+    // 机制镜像 napi：release 不改 state_、不清空 helper_（napi 全程持有 helper_，
+    // state 也从不置 RELEASED——其"重复 release 报 5400102"的检查为死代码，
+    // 实际幂等成功）。二次 Release 由门面层幂等兜底；release 后 fetchMetadata
+    // 走 GetAVMetadata() 返回 nullptr → 5400106，与 napi 可观察行为一致。
     if (helper_ == nullptr) {
         MEDIA_LOGE("helper_ is nullptr!");
-        return;
+        return MSERR_OK;
     }
     helper_->Release();
-    helper_ = nullptr;
-    state_ = HelperState::HELPER_STATE_RELEASED;
+    return MSERR_OK;
 }
 
 } // namespace Media

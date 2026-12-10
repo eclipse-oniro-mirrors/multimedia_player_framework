@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+#include <climits>
 #include "cj_avtranscoder.h"
 #include "media_core.h"
 #include "media_log.h"
@@ -20,6 +21,11 @@
 
 namespace OHOS {
 namespace Media {
+
+static std::string CStringToString(const char *value)
+{
+    return value == nullptr ? std::string() : std::string(value);
+}
 
 std::unordered_map<CjAVTransCoderOpt, const char *, EnumClassHash> OPT2CSTR = {
     {CjAVTransCoderOpt::PREPARE, "Prepare"},
@@ -43,6 +49,11 @@ std::unordered_map<CjAVTransCoderState, const char *, EnumClassHash> STATE2CSTR 
 
 };
 
+// Mirrors the napi op gating: PREPARE/START/... follow the napi STATE_LIST verbatim.
+// SET_FD mirrors the effective server-side gate (TransCoderServer requires REC_INITIALIZED):
+// IDLE and CANCELLED (a successful Cancel returns the server to REC_INITIALIZED, so fd
+// setters succeed there in napi) allow fd setters, while COMPLETED leaves the server in
+// REC_TRANSCODERING and rejects them.
 const std::unordered_map<CjAVTransCoderState, std::vector<CjAVTransCoderOpt>, EnumClassHash> STATE_LIST = {
     {CjAVTransCoderState::STATE_IDLE, {
         CjAVTransCoderOpt::SET_FD,
@@ -51,27 +62,48 @@ const std::unordered_map<CjAVTransCoderState, std::vector<CjAVTransCoderOpt>, En
     }},
     {CjAVTransCoderState::STATE_PREPARED, {
         CjAVTransCoderOpt::START,
-        CjAVTransCoderOpt::CANCEL,
         CjAVTransCoderOpt::RELEASE
     }},
     {CjAVTransCoderState::STATE_STARTED, {
+        CjAVTransCoderOpt::START,
         CjAVTransCoderOpt::PAUSE,
+        CjAVTransCoderOpt::RESUME,
         CjAVTransCoderOpt::CANCEL,
         CjAVTransCoderOpt::RELEASE
     }},
     {CjAVTransCoderState::STATE_PAUSED, {
+        CjAVTransCoderOpt::START,
+        CjAVTransCoderOpt::PAUSE,
         CjAVTransCoderOpt::RESUME,
         CjAVTransCoderOpt::CANCEL,
         CjAVTransCoderOpt::RELEASE
     }},
     {CjAVTransCoderState::STATE_CANCELLED, {
+        CjAVTransCoderOpt::SET_FD,
         CjAVTransCoderOpt::RELEASE
     }},
     {CjAVTransCoderState::STATE_COMPLETED, {
         CjAVTransCoderOpt::RELEASE
     }},
-    {CjAVTransCoderState::STATE_RELEASED, {}},
+    {CjAVTransCoderState::STATE_RELEASED, {
+        CjAVTransCoderOpt::RELEASE
+    }},
     {CjAVTransCoderState::STATE_ERROR, {
+        CjAVTransCoderOpt::RELEASE
+    }},
+};
+
+// Mirrors the napi STATE_CTRL: repeat operations short-circuit as idempotent no-op
+// success instead of being rejected by the state machine.
+const std::unordered_map<CjAVTransCoderState, std::vector<CjAVTransCoderOpt>, EnumClassHash> STATE_CTRL = {
+    {CjAVTransCoderState::STATE_STARTED, {
+        CjAVTransCoderOpt::START,
+        CjAVTransCoderOpt::RESUME
+    }},
+    {CjAVTransCoderState::STATE_PAUSED, {
+        CjAVTransCoderOpt::PAUSE
+    }},
+    {CjAVTransCoderState::STATE_RELEASED, {
         CjAVTransCoderOpt::RELEASE
     }},
 };
@@ -160,16 +192,16 @@ int32_t CJAVTranscoder::GetOutputFormat(const std::string &extension, OutputForm
 
 int32_t CJAVTranscoder::GetConfig(const CAVTransCoderConfig &cconfig, CjAVTransCoderConfig &config)
 {
-    int32_t ret = GetAudioCodecFormat(std::string(cconfig.audioCodecFormat), config.audioCodecFormat);
-    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "GetAudioCodecFormat failed");
-
-    ret = GetVideoCodecFormat(std::string(cconfig.videoCodecFormat), config.videoCodecFormat);
-    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "GetVideoCodecFormat failed");
-
-    ret = GetOutputFormat(std::string(cconfig.fileFormat), config.fileFormat);
+    // Mirror napi: codec-mime lookup failures are ignored ((void) on the napi side) and
+    // keep the default encoder; only an unknown fileFormat fails prepare.
+    (void)GetAudioCodecFormat(CStringToString(cconfig.audioCodecFormat), config.audioCodecFormat);
+    (void)GetVideoCodecFormat(CStringToString(cconfig.videoCodecFormat), config.videoCodecFormat);
+    int32_t ret = GetOutputFormat(CStringToString(cconfig.fileFormat), config.fileFormat);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "GetOutputFormat failed");
 
-    config.audioBitrate = cconfig.audioBitrate;
+    // Unset audioBitrate crosses FFI as -1 (wrapper INVALID_INT); the engine's invalid
+    // sentinel is INT32_MAX (also the napi default), driving the default-bitrate path.
+    config.audioBitrate = cconfig.audioBitrate == -1 ? INT32_MAX : cconfig.audioBitrate;
     config.videoBitrate = cconfig.videoBitrate;
     config.videoFrameWidth = cconfig.videoFrameWidth;
     config.videoFrameHeight = cconfig.videoFrameHeight;
@@ -217,6 +249,24 @@ int32_t CJAVTranscoder::CheckStateMachine(CjAVTransCoderOpt opt)
         return MSERR_INVALID_OPERATION;
     }
 
+    return MSERR_OK;
+}
+
+int32_t CJAVTranscoder::CheckRepeatOperation(CjAVTransCoderOpt opt)
+{
+    auto cjCb = std::static_pointer_cast<CJAVTranscoderCallback>(transCoderCb_);
+    CHECK_AND_RETURN_RET_LOG(cjCb != nullptr, MSERR_INVALID_OPERATION, "cjCb is nullptr!");
+
+    CjAVTransCoderState curState = cjCb->GetState();
+    auto iter = STATE_CTRL.find(curState);
+    if (iter != STATE_CTRL.end()) {
+        const std::vector<CjAVTransCoderOpt> &repeatOpt = iter->second;
+        if (find(repeatOpt.begin(), repeatOpt.end(), opt) != repeatOpt.end()) {
+            MEDIA_LOGI("Current state is %{public}d, please do not call %{public}d again!",
+                static_cast<int32_t>(curState), static_cast<int32_t>(opt));
+            return MSERR_INVALID_OPERATION;
+        }
+    }
     return MSERR_OK;
 }
 
@@ -272,6 +322,9 @@ int32_t CJAVTranscoder::Start(std::shared_ptr<TransCoder> transCoder)
 {
     int32_t ret = CheckStateMachine(CjAVTransCoderOpt::START);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
+    if (CheckRepeatOperation(CjAVTransCoderOpt::START) != MSERR_OK) {
+        return MSERR_EXT_API9_OK;
+    }
 
     ret = transCoder->Start();
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
@@ -283,6 +336,9 @@ int32_t CJAVTranscoder::Pause(std::shared_ptr<TransCoder> transCoder)
 {
     int32_t ret = CheckStateMachine(CjAVTransCoderOpt::PAUSE);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
+    if (CheckRepeatOperation(CjAVTransCoderOpt::PAUSE) != MSERR_OK) {
+        return MSERR_EXT_API9_OK;
+    }
 
     ret = transCoder->Pause();
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
@@ -294,6 +350,9 @@ int32_t CJAVTranscoder::Resume(std::shared_ptr<TransCoder> transCoder)
 {
     int32_t ret = CheckStateMachine(CjAVTransCoderOpt::RESUME);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
+    if (CheckRepeatOperation(CjAVTransCoderOpt::RESUME) != MSERR_OK) {
+        return MSERR_EXT_API9_OK;
+    }
 
     ret = transCoder->Resume();
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
@@ -317,7 +376,10 @@ int32_t CJAVTranscoder::Release(std::shared_ptr<TransCoder> transCoder)
 {
     int32_t ret = CheckStateMachine(CjAVTransCoderOpt::RELEASE);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
-    
+    if (CheckRepeatOperation(CjAVTransCoderOpt::RELEASE) != MSERR_OK) {
+        return MSERR_EXT_API9_OK;
+    }
+
     ret = transCoder->Release();
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
     StateCallback(CjAVTransCoderState::STATE_RELEASED);
@@ -334,12 +396,15 @@ CAVFileDescriptor CJAVTranscoder::GetInputFile()
 
 int32_t CJAVTranscoder::SetInputFile(std::shared_ptr<TransCoder> transCoder, CAVFileDescriptor fdSrc)
 {
-    int32_t ret = CheckStateMachine(CjAVTransCoderOpt::SET_FD);
-    CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
-
+    // Store before gating, mirroring the napi ordering: JsSetSrcFd writes srcFd_ on the
+    // JS thread before the async task runs, so a setter rejected by the state machine
+    // still leaves the new value readable (readback = new value + 5400102).
     fdSrc_.fd = fdSrc.fd;
     fdSrc_.offset = fdSrc.offset;
     fdSrc_.length = fdSrc.length;
+    int32_t ret = CheckStateMachine(CjAVTransCoderOpt::SET_FD);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
+
     ret = transCoder->SetInputFile(fdSrc_.fd, fdSrc_.offset, fdSrc_.length);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
     return MSERR_EXT_API9_OK;
@@ -352,10 +417,11 @@ int32_t CJAVTranscoder::GetOutputFile()
 
 int32_t CJAVTranscoder::SetOutputFile(std::shared_ptr<TransCoder> transCoder, int32_t fdDst)
 {
+    // Same store-before-gating ordering as JsSetDstFd (see SetInputFile).
+    fdDst_ = fdDst;
     int32_t ret = CheckStateMachine(CjAVTransCoderOpt::SET_FD);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
-    
-    fdDst_ = fdDst;
+
     ret = transCoder->SetOutputFile(fdDst);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, GetReturnRet(ret));
     return MSERR_EXT_API9_OK;
