@@ -45,6 +45,14 @@ constexpr int32_t AVRECORDER_STOP = 5;
 constexpr int32_t AVRECORDER_RESET = 6;
 constexpr int32_t AVRECORDER_RELEASE = 7;
 
+// The cangjie side passes nullptr for unset optional string fields; constructing
+// std::string from nullptr is undefined behavior, so normalize null to "".
+// "" is already the "not set" representation of the codec/format lookup tables.
+static std::string CStringToString(const char *value)
+{
+    return value == nullptr ? std::string() : std::string(value);
+}
+
 int64_t CjAVRecorder::CreateAVRecorder(int32_t *errCode)
 {
     if (!errCode) {
@@ -297,18 +305,18 @@ int32_t CjAVRecorder::GetAVMetaData(CAVMetadata metaData)
         MEDIA_LOGI("No metaData, ok");
         return MSERR_OK;
     }
-    config_->metadata.genre = metaData.genre;
+    config_->metadata.genre = CStringToString(metaData.genre);
     if (metaData.location.isValid) {
         config_->withLocation = true;
         config_->metadata.location.latitude = static_cast<float>(metaData.location.latitude);
         config_->metadata.location.longitude = static_cast<float>(metaData.location.longitude);
     }
-    std::string strRotation = metaData.videoOrientation;
+    std::string strRotation = CStringToString(metaData.videoOrientation);
     if (strRotation == "0" || strRotation == "90" || strRotation == "180" || strRotation == "270") {
         config_->rotation = std::stoi(strRotation);
         MEDIA_LOGI("rotation: %{public}d", config_->rotation);
     } else if (strRotation != "") {
-        MEDIA_LOGE("not support the videoOrientation: %{public}s!", metaData.videoOrientation);
+        MEDIA_LOGE("not support the videoOrientation: %{public}s!", strRotation.c_str());
         return MSERR_INVALID_VAL;
     }
     int64_t infoCount = metaData.customInfo.size;
@@ -425,10 +433,10 @@ int32_t CjAVRecorder::GetProfile(CAVRecorderProfile profile)
 {
     int32_t ret = MSERR_OK;
     if (config_->withAudio) {
-        std::string audioCodec = profile.audioCodec;
+        std::string audioCodec = CStringToString(profile.audioCodec);
         ret = GetAudioCodecFormat(audioCodec, config_->profile.audioCodecFormat);
         if (ret != MSERR_OK) {
-            MEDIA_LOGE("GetAudioCodecFormat error, audioCodec %{public}s", profile.audioCodec);
+            MEDIA_LOGE("GetAudioCodecFormat error, audioCodec %{public}s", audioCodec.c_str());
             return ret;
         }
         config_->profile.audioBitrate = profile.audioBitrate;
@@ -437,10 +445,10 @@ int32_t CjAVRecorder::GetProfile(CAVRecorderProfile profile)
         MediaProfileLog(false, config_->profile);
     }
     if (config_->withVideo) {
-        std::string videoCodec = profile.videoCodec;
+        std::string videoCodec = CStringToString(profile.videoCodec);
         ret = GetVideoCodecFormat(videoCodec, config_->profile.videoCodecFormat);
         if (ret != MSERR_OK) {
-            MEDIA_LOGE("GetVideoCodecFormat error, videoCodec %{public}s", profile.videoCodec);
+            MEDIA_LOGE("GetVideoCodecFormat error, videoCodec %{public}s", videoCodec.c_str());
             return ret;
         }
         config_->profile.videoBitrate = profile.videoBitrate;
@@ -455,10 +463,10 @@ int32_t CjAVRecorder::GetProfile(CAVRecorderProfile profile)
         config_->profile.enableTemporalScale = profile.enableTemporalScale;
         MediaProfileLog(true, config_->profile);
     }
-    std::string outputFile = profile.fileFormat;
+    std::string outputFile = CStringToString(profile.fileFormat);
     ret = GetOutputFormat(outputFile, config_->profile.fileFormat);
     if (ret != MSERR_OK) {
-        MEDIA_LOGE("GetOutputFormat error, fileFormat %{public}s", profile.fileFormat);
+        MEDIA_LOGE("GetOutputFormat error, fileFormat %{public}s", outputFile.c_str());
     }
     return ret;
 }
@@ -580,6 +588,14 @@ RetInfo CjAVRecorder::SetAVConfigParams()
     recorder_->SetMaxDuration(config_->maxDuration);
     MEDIA_LOGI("CjAVRecorder::Configure SetMaxDuration = %{public}d", config_->maxDuration);
 
+    retInfo = SetMetadataParams();
+    CHECK_AND_RETURN_RET(retInfo.first == MSERR_OK, retInfo);
+    return SetConfigUrl(config_);
+}
+
+// Applies location/orientation/genre/customInfo after the profile and duration are set.
+RetInfo CjAVRecorder::SetMetadataParams()
+{
     if (config_->withLocation) {
         recorder_->SetLocation(config_->metadata.location.latitude, config_->metadata.location.longitude);
     }
@@ -589,14 +605,14 @@ RetInfo CjAVRecorder::SetAVConfigParams()
     }
 
     if (!config_->metadata.genre.empty()) {
-        ret = recorder_->SetGenre(config_->metadata.genre);
+        int32_t ret = recorder_->SetGenre(config_->metadata.genre);
         CHECK_AND_RETURN_RET(ret == MSERR_OK, GetRetInfo(ret, "SetGenre", "Genre"));
     }
     if (!config_->metadata.customInfo.Empty()) {
-        ret = recorder_->SetUserCustomInfo(config_->metadata.customInfo);
+        int32_t ret = recorder_->SetUserCustomInfo(config_->metadata.customInfo);
         CHECK_AND_RETURN_RET(ret == MSERR_OK, GetRetInfo(ret, "SetUserCustomInfo", "customInfo"));
     }
-    return SetConfigUrl(config_);
+    return RetInfo(MSERR_OK, "");
 }
 
 void CjAVRecorder::RemoveSurface()
@@ -893,40 +909,20 @@ int32_t CjAVRecorder::SetFileFormat(OutputFormatType &type, std::string &extensi
 
 int32_t CjAVRecorder::ToCAVRecorderConfig(CAVRecorderConfig &retConfig)
 {
-    int32_t ret;
     if (!config_) {
         MEDIA_LOGE("config_ nullptr");
         return MSERR_INVALID_OPERATION;
     }
     // get audio
     if (config_->withAudio) {
-        retConfig.audioSourceType = config_->audioSourceType;
-        retConfig.profile.audioBitrate = config_->profile.audioBitrate;
-        retConfig.profile.audioChannels = config_->profile.audioChannels;
-        retConfig.profile.audioSampleRate = config_->profile.audioSampleRate;
-        std::string audioCodec;
-        ret = SetAudioCodecFormat(config_->profile.audioCodecFormat, audioCodec);
-        if (ret != MSERR_OK) {
-            MEDIA_LOGE("SetAudioCodecFormat failed");
-            return ret;
-        }
-        retConfig.profile.audioCodec = MallocCString(audioCodec);
+        int32_t ret = FillAudioSection(retConfig);
+        CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
     }
 
     // get video
     if (config_->withVideo) {
-        retConfig.videoSourceType = config_->videoSourceType;
-        retConfig.profile.videoBitrate = config_->profile.videoBitrate;
-        retConfig.profile.videoFrameWidth = config_->profile.videoFrameWidth;
-        retConfig.profile.videoFrameHeight = config_->profile.videoFrameHeight;
-        retConfig.profile.videoFrameRate = config_->profile.videoFrameRate;
-        std::string videoCodec;
-        ret = SetVideoCodecFormat(config_->profile.videoCodecFormat, videoCodec);
-        if (ret != MSERR_OK) {
-            MEDIA_LOGE("SetVideoCodecFormat failed");
-            return ret;
-        }
-        retConfig.profile.videoCodec = MallocCString(videoCodec);
+        int32_t ret = FillVideoSection(retConfig);
+        CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
     }
 
     // get location
@@ -935,16 +931,71 @@ int32_t CjAVRecorder::ToCAVRecorderConfig(CAVRecorderConfig &retConfig)
     retConfig.metadata.isValid = true;
     // get profile
     if (config_->withAudio || config_->withVideo) {
-        retConfig.url = MallocCString(config_->url);
-        std::string fileFormat;
-        ret = SetFileFormat(config_->profile.fileFormat, fileFormat);
-        if (ret != MSERR_OK) {
-            MEDIA_LOGE("SetFileFormat failed");
-            return ret;
-        }
-        retConfig.profile.fileFormat = MallocCString(fileFormat);
+        return FillUrlFormatSection(retConfig);
     }
     return MSERR_OK;
+}
+
+// Audio section of ToCAVRecorderConfig: numeric fields plus the malloc'd audioCodec string.
+int32_t CjAVRecorder::FillAudioSection(CAVRecorderConfig &retConfig)
+{
+    retConfig.audioSourceType = config_->audioSourceType;
+    retConfig.profile.audioBitrate = config_->profile.audioBitrate;
+    retConfig.profile.audioChannels = config_->profile.audioChannels;
+    retConfig.profile.audioSampleRate = config_->profile.audioSampleRate;
+    std::string audioCodec;
+    int32_t ret = SetAudioCodecFormat(config_->profile.audioCodecFormat, audioCodec);
+    if (ret != MSERR_OK) {
+        MEDIA_LOGE("SetAudioCodecFormat failed");
+        return ret;
+    }
+    retConfig.profile.audioCodec = MallocCString(audioCodec);
+    return MSERR_OK;
+}
+
+// Video section of ToCAVRecorderConfig: numeric fields plus the malloc'd videoCodec string.
+int32_t CjAVRecorder::FillVideoSection(CAVRecorderConfig &retConfig)
+{
+    retConfig.videoSourceType = config_->videoSourceType;
+    retConfig.profile.videoBitrate = config_->profile.videoBitrate;
+    retConfig.profile.videoFrameWidth = config_->profile.videoFrameWidth;
+    retConfig.profile.videoFrameHeight = config_->profile.videoFrameHeight;
+    retConfig.profile.videoFrameRate = config_->profile.videoFrameRate;
+    std::string videoCodec;
+    int32_t ret = SetVideoCodecFormat(config_->profile.videoCodecFormat, videoCodec);
+    if (ret != MSERR_OK) {
+        MEDIA_LOGE("SetVideoCodecFormat failed");
+        return ret;
+    }
+    retConfig.profile.videoCodec = MallocCString(videoCodec);
+    return MSERR_OK;
+}
+
+// Common section of ToCAVRecorderConfig: the malloc'd url and fileFormat strings.
+int32_t CjAVRecorder::FillUrlFormatSection(CAVRecorderConfig &retConfig)
+{
+    retConfig.url = MallocCString(config_->url);
+    std::string fileFormat;
+    int32_t ret = SetFileFormat(config_->profile.fileFormat, fileFormat);
+    if (ret != MSERR_OK) {
+        MEDIA_LOGE("SetFileFormat failed");
+        return ret;
+    }
+    retConfig.profile.fileFormat = MallocCString(fileFormat);
+    return MSERR_OK;
+}
+
+// Only the fields ToCAVRecorderConfig can allocate; free(nullptr) is a no-op.
+static void FreeCAVRecorderConfig(CAVRecorderConfig &config)
+{
+    free(config.profile.fileFormat);
+    config.profile.fileFormat = nullptr;
+    free(config.profile.audioCodec);
+    config.profile.audioCodec = nullptr;
+    free(config.profile.videoCodec);
+    config.profile.videoCodec = nullptr;
+    free(config.url);
+    config.url = nullptr;
 }
 
 int32_t CjAVRecorder::ToCAVRecorderConfigV2(CAVRecorderConfigV2 &retConfig)
@@ -954,6 +1005,9 @@ int32_t CjAVRecorder::ToCAVRecorderConfigV2(CAVRecorderConfigV2 &retConfig)
     CAVRecorderConfig legacy {};
     int32_t ret = ToCAVRecorderConfig(legacy);
     if (ret != MSERR_OK) {
+        // On mid-conversion failure the struct is not returned to the caller, so the
+        // strings ToCAVRecorderConfig already allocated must be freed here.
+        FreeCAVRecorderConfig(legacy);
         return ret;
     }
     retConfig.profile = legacy.profile;

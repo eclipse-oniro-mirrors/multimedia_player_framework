@@ -1079,6 +1079,10 @@ int32_t FfiMediaAVPlayerAddSubtitleFromUrl(int64_t id, char *url)
         MEDIA_LOGE("failed to get CJAVPlayer");
         return MSERR_EXT_API9_NO_MEMORY;
     }
+    if (url == nullptr) {
+        MEDIA_LOGE("url is null");
+        return MSERR_EXT_API9_INVALID_PARAMETER;
+    }
     return avPlayerImpl->AddSubtitleFromUrl(std::string(url));
 }
 
@@ -1089,6 +1093,7 @@ void FreeCPlaybackInfos(CPlaybackInfo *infos, int64_t index)
         infos[i].value = nullptr;
     }
     free(infos);
+    infos = nullptr;
 }
 
 bool GetServerIpAddress(Format &format, CPlaybackInfo *infos, int64_t &index)

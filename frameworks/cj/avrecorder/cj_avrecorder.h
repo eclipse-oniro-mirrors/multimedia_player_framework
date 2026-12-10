@@ -197,6 +197,7 @@ private:
     RetInfo SetAVConfigParams();
     RetInfo SetConfigUrl(std::shared_ptr<CjAVRecorderConfig> config);
     RetInfo SetProfile(std::shared_ptr<CjAVRecorderConfig> config);
+    RetInfo SetMetadataParams(); // location/orientation/genre/customInfo applied after profile
     int32_t GetProfile(CAVRecorderProfile profile);
     int32_t GetOutputFormat(const std::string &extension, OutputFormatType &type);
     int32_t GetVideoCodecFormat(const std::string &mime, VideoCodecFormat &codecFormat);
@@ -210,6 +211,9 @@ private:
     int32_t CheckRepeatOperation(const std::string &opt);
     int32_t ToCAVRecorderConfig(CAVRecorderConfig &retConfig);
     int32_t ToCAVRecorderConfigV2(CAVRecorderConfigV2 &retConfig); // V2: config with rotation
+    int32_t FillAudioSection(CAVRecorderConfig &retConfig);
+    int32_t FillVideoSection(CAVRecorderConfig &retConfig);
+    int32_t FillUrlFormatSection(CAVRecorderConfig &retConfig);
     int32_t SetFileFormat(OutputFormatType &type, std::string &extension);
     int32_t SetVideoCodecFormat(VideoCodecFormat &codecFormat, std::string &mime);
     int32_t SetAudioCodecFormat(AudioCodecFormat &codecFormat, std::string &mime);

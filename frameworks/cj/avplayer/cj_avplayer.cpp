@@ -42,11 +42,10 @@ bool StrToInt(const std::string_view &str, T &value)
     std::string valStr(str);
     char *end = nullptr;
     errno = 0;
-    const char *addr = valStr.c_str();
-    long long result = strtoll(addr, &end, 10); /* 10 means decimal */
+    long long result = strtoll(valStr.c_str(), &end, 10); /* 10 means decimal */
     CHECK_AND_RETURN_RET_LOG(result >= LLONG_MIN && result <= LLONG_MAX, false,
                              "call StrToInt func false,  input str is: %{public}s!", valStr.c_str());
-    CHECK_AND_RETURN_RET_LOG(end != addr && end[0] == '\0' && errno != ERANGE, false,
+    CHECK_AND_RETURN_RET_LOG(end != valStr.c_str() && end[0] == '\0' && errno != ERANGE, false,
                              "call StrToInt func false,  input str is: %{public}s!", valStr.c_str());
     if constexpr (std::is_same<int32_t, T>::value) {
         CHECK_AND_RETURN_RET_LOG(result >= INT_MIN && result <= INT_MAX, false,
@@ -148,6 +147,12 @@ void CJAVPlayer::SetUrl(char *url)
     MEDIA_LOGD("SetUrl In");
     if (GetCurrentState() != AVPlayerState::STATE_IDLE) {
         OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "current state is not idle, unsupport set url");
+        return;
+    }
+    // The cangjie url prop is optional (?String): None crosses the FFI as nullptr.
+    // Mirror the ArkTS "url is not string" check instead of building std::string from null.
+    if (url == nullptr) {
+        OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "url is null");
         return;
     }
 
@@ -267,6 +272,11 @@ void CJAVPlayer::SetSurfaceID(char *surfaceId)
     } else {
         OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
                   "the attribute(SurfaceID) can only be set in the initialized state");
+        return;
+    }
+    // The cangjie surfaceId prop is optional (?String): None crosses the FFI as nullptr.
+    if (surfaceId == nullptr) {
+        OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "surfaceId is null");
         return;
     }
     surface_ = surfaceId;
@@ -427,7 +437,7 @@ void CJAVPlayer::SetAudioEffectMode(int32_t effectMode)
 char *CJAVPlayer::GetState()
 {
     std::string curState = GetCurrentState();
-    return MallocCString(curState.c_str());
+    return MallocCString(curState);
 }
 
 int32_t CJAVPlayer::GetCurrentTime()
@@ -497,6 +507,12 @@ bool CJAVPlayer::WaitTargetState(std::unique_lock<std::recursive_mutex> &lock, P
             return false;
         }
         if (std::chrono::steady_clock::now() >= deadline) {
+            return false;
+        }
+        // Release interrupts every wait; reset interrupts only interruptible ones. Without this
+        // exit the sticky flags keep the predicate true and the loop spins on taskMutex_ until
+        // the deadline, stalling every API that takes the lock.
+        if (isReleased_.load() || (interruptible && isInterrupted_.load())) {
             return false;
         }
         stopWait_ = false;
@@ -680,7 +696,6 @@ int32_t CJAVPlayer::ResetTask()
     PauseListenCurrentResource(); // Pause event listening for the current resource
     ResetUserParameters();
     {
-        isInterrupted_.store(false);
         std::unique_lock<std::recursive_mutex> lock(taskMutex_);
         if (GetCurrentState() == AVPlayerState::STATE_RELEASED) {
             return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
@@ -712,7 +727,9 @@ int32_t CJAVPlayer::Reset()
         return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
     } else {
         // Same as AVPlayerNapi::Reset: interrupt the lifecycle task still waiting for a state
-        // change (e.g. a prepare/play called from another thread) before running reset.
+        // change (e.g. a prepare/play called from another thread) before running reset. The flag
+        // stays set until reset finishes; clearing it at ResetTask start would shrink the
+        // interrupt window to a few instructions and waiters would miss it.
         isInterrupted_.store(true);
         stateChangeCond_.notify_all();
         int32_t res = ResetTask();
@@ -721,6 +738,7 @@ int32_t CJAVPlayer::Reset()
             dataSrcCb_ = nullptr;
         }
         isLiveStream_ = false;
+        isInterrupted_.store(false);
         return res;
     }
 }
@@ -744,6 +762,9 @@ int32_t CJAVPlayer::ReleaseTask()
         }
         MEDIA_LOGI("%{public}" PRIu64 " Release Task Out", uniqueId_);
         isReleased_.store(true);
+        // The flag alone cannot interrupt a condition-variable wait; wake blocked
+        // WaitTargetState callers so they observe isReleased_ immediately.
+        stateChangeCond_.notify_all();
     }
     return MSERR_EXT_API9_OK;
 }
