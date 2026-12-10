@@ -17,6 +17,7 @@
 
 #include <climits>
 #include <cstring>
+#include <mutex>
 #include <sstream>
 #include <unistd.h>
 
@@ -61,9 +62,18 @@ bool PathUtils::IsPathTraversalSafe(const std::string &path)
 void PathUtils::SetAllowedRootDir(const std::string &dir)
 {
     std::unique_lock<std::shared_mutex> lock(rootDirsMutex_);
+    if (dir.empty() || dir[0] != '/') {
+        MEDIA_LOGE("SetAllowedRootDir: invalid dir (empty or not absolute), ignored");
+        return;
+    }
     std::string normalizedDir = dir;
     while (normalizedDir.length() > 1 && normalizedDir.back() == '/') {
         normalizedDir.pop_back();
+    }
+    for (const auto &existing: allowedRootDirs_) {
+        if (existing == normalizedDir) {
+            return; // 已存在，幂等，防止反复初始化导致白名单无界增长
+        }
     }
     allowedRootDirs_.push_back(normalizedDir);
 }
@@ -78,7 +88,8 @@ bool PathUtils::IsPathInAllowedDir(const std::string &path)
 {
     std::shared_lock<std::shared_mutex> lock(rootDirsMutex_);
     if (allowedRootDirs_.empty()) {
-        return true;
+        MEDIA_LOGE("IsPathInAllowedDir: allowed root dirs empty, reject path (fail-closed)");
+        return false;
     }
     for (const auto &root: allowedRootDirs_) {
         if (path.length() >= root.length() && path.compare(0, root.length(), root) == 0 &&

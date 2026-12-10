@@ -18,6 +18,7 @@
 #include <chrono>
 #include <thread>
 #include <charconv>
+#include <cstdint>
 #include <cerrno>
 #include <fcntl.h>
 #include <unistd.h>
@@ -52,6 +53,16 @@ namespace MediaDownload {
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SYSTEM_PLAYER, "NetDownloaderNetworkClient"};
 constexpr int32_t HTTP_OK = 200;
+int64_t SaturatingAdd(int64_t a, int64_t b)
+{
+    if (a > 0 && b > INT64_MAX - a) {
+        return INT64_MAX;
+    }
+    if (a < 0 && b < INT64_MIN - a) {
+        return INT64_MIN;
+    }
+    return a + b;
+}
 constexpr int32_t HTTP_PARTIAL_CONTENT = 206;
 constexpr int32_t HTTP_RANGE_NOT_SATISFIABLE = 416;
 const std::string HTTP_HEADER_CONTENT_LENGTH = "content-length";
@@ -185,12 +196,12 @@ size_t NetworkClient::RxHeaderCallback(void* buffer, size_t size, size_t nitems,
         if (key == HTTP_HEADER_CONTENT_LENGTH) {
             int64_t contentLength = 0;
             auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), contentLength);
-            if (ec == std::errc{} && ptr == value.data() + value.size()) {
+            if (ec == std::errc{} && ptr == value.data() + value.size() && contentLength >= 0) {
                 ctx->totalSize.store(contentLength);
                 client->totalSize_.store(contentLength);
                 MEDIA_LOGI("Content-Length: %{public}" PRId64, contentLength);
             } else {
-                MEDIA_LOGW("Failed to parse Content-Length");
+                MEDIA_LOGW("Invalid Content-Length, rejected");
             }
         }
         pos = newlinePos + 1;
@@ -317,8 +328,8 @@ size_t NetworkClient::WriteData(DownloadContext* ctx, NetworkClient* client, voi
     }
     ctx->downloadedSize.fetch_add(dataLen);
     if (client->progressCallback_) {
-        client->progressCallback_(ctx->downloadedSize.load() + client->startPos_,
-            client->totalSize_.load() + client->startPos_);
+        client->progressCallback_(SaturatingAdd(ctx->downloadedSize.load(), client->startPos_),
+            SaturatingAdd(client->totalSize_.load(), client->startPos_));
     }
     return dataLen;
 }

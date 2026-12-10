@@ -64,7 +64,8 @@ private:
     std::shared_ptr<TaskHandler<AdsTaskRet>> AddAdsMediaSourceTask(
         const std::shared_ptr<OHOS::Media::Player> &playerInstance,
         OHOS::Media::TaskQueue *taskQueue,
-        const std::shared_ptr<AVMediaSource> &mediaSource, int32_t startMs, std::string &outId);
+        const std::shared_ptr<AVMediaSource> &mediaSource, int32_t startMs,
+        const std::shared_ptr<std::string> &outIdResult);
 
     std::optional<AVPlayer> playerHolder_;
     AVPlayerImpl *player_ = nullptr;

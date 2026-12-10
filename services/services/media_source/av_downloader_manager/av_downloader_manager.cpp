@@ -104,7 +104,8 @@ void DownloadTaskCallback::HandleParseCompleted(uint64_t downloaderId,
     std::shared_ptr<AVDownloadTaskInfo> taskInfo, std::shared_ptr<AVDownloaderManagerImpl> manager)
 {
     std::vector<DownloadFileInfo> filesToAdd;
-    ParseFiles(downloaderId, taskInfo, filesToAdd, manager);
+    std::unordered_set<std::string> knownUrls;
+    ParseFiles(downloaderId, taskInfo, filesToAdd, knownUrls, manager);
     for (const auto& fileInfo : filesToAdd) {
         taskInfo->fileList.push_back(fileInfo);
     }
@@ -143,14 +144,19 @@ void DownloadTaskCallback::ProcessDownloadFinish(uint64_t downloaderId,
 }
 
 void DownloadTaskCallback::ParseFiles(uint64_t downloaderId, std::shared_ptr<AVDownloadTaskInfo> taskInfo,
-    std::vector<DownloadFileInfo> &filesToAdd, std::shared_ptr<AVDownloaderManagerImpl> manager)
+    std::vector<DownloadFileInfo> &filesToAdd, std::unordered_set<std::string> &knownUrls,
+    std::shared_ptr<AVDownloaderManagerImpl> manager)
 {
     (void)SourceParseAgent::Create();
+    for (const auto& fileInfo : taskInfo->fileList) {
+        knownUrls.insert(fileInfo.url);
+    }
+    ParseContext ctx {downloaderId, taskInfo, filesToAdd, knownUrls, manager};
     for (auto& fileInfo : taskInfo->fileList) {
         if (!fileInfo.needParse) {
             continue;
         }
-        ParseSingleFile(downloaderId, fileInfo, taskInfo, filesToAdd, manager);
+        ParseSingleFile(fileInfo, ctx);
     }
     SourceParseAgent::Destroy();
 }
@@ -204,9 +210,7 @@ bool DownloadTaskCallback::ReadFileToBuffer(const std::string &filePath, std::ve
     return true;
 }
 
-void DownloadTaskCallback::ParseSingleFile(uint64_t downloaderId, DownloadFileInfo &fileInfo,
-    std::shared_ptr<AVDownloadTaskInfo> taskInfo, std::vector<DownloadFileInfo> &filesToAdd,
-    std::shared_ptr<AVDownloaderManagerImpl> manager)
+void DownloadTaskCallback::ParseSingleFile(DownloadFileInfo &fileInfo, ParseContext &ctx)
 {
     std::string normalizedPath;
     auto validateRet = MediaSourceUtils::PathUtils::ValidateAndNormalizePath(
@@ -217,7 +221,8 @@ void DownloadTaskCallback::ParseSingleFile(uint64_t downloaderId, DownloadFileIn
         return;
     }
 
-    MEDIA_LOGI("TaskId: %{public}" PRIu64 ", parsing file: %{public}s", downloaderId, normalizedPath.c_str());
+    MEDIA_LOGI("TaskId: %{public}" PRIu64 ", parsing file: %{public}s",
+        ctx.downloaderId, normalizedPath.c_str());
 
     std::vector<uint8_t> buffer;
     if (!ReadFileToBuffer(normalizedPath, buffer)) {
@@ -225,23 +230,32 @@ void DownloadTaskCallback::ParseSingleFile(uint64_t downloaderId, DownloadFileIn
     }
 
     MEDIA_LOGI("ParseSingleFile: protocol=%{public}d, url=%{private}s",
-        static_cast<int32_t>(taskInfo->detectedProtocol), fileInfo.url.c_str());
+        static_cast<int32_t>(ctx.taskInfo->detectedProtocol), fileInfo.url.c_str());
     auto parser = SourceParseAgent::GetStreamResourceParser(buffer.data(), buffer.size(),
-        taskInfo->detectedProtocol, fileInfo.url, taskInfo->filter);
+        ctx.taskInfo->detectedProtocol, fileInfo.url, ctx.taskInfo->filter);
     FALSE_RETURN_MSG(parser != nullptr, "GetStreamResourceParser failed");
 
     auto resources = parser->GetAll();
     MEDIA_LOGI("TaskId: %{public}" PRIu64 ", parsed %{public}zu sub-resources from %{public}s",
-        downloaderId, resources.size(), fileInfo.filePath.c_str());
+        ctx.downloaderId, resources.size(), fileInfo.filePath.c_str());
 
     for (const auto& resource : resources) {
-        std::string subFilePath = manager->GetFilePath(taskInfo->cacheDir, resource.url);
+        if (ctx.taskInfo->fileList.size() + ctx.filesToAdd.size() >= maxFileListEntries_) {
+            MEDIA_LOGE("TaskId: %{public}" PRIu64 ", fileList reaches MAX_FILE_LIST_ENTRIES=%{public}zu, truncated",
+                ctx.downloaderId, maxFileListEntries_);
+            break;
+        }
+        if (!ctx.knownUrls.insert(resource.url).second) {
+            MEDIA_LOGW("TaskId: %{public}" PRIu64 ", skip duplicated sub-resource url", ctx.downloaderId);
+            continue;
+        }
+        std::string subFilePath = ctx.manager->GetFilePath(ctx.taskInfo->cacheDir, resource.url);
         DownloadFileInfo subFileInfo;
         subFileInfo.url = resource.url;
         subFileInfo.filePath = subFilePath;
         subFileInfo.downloaded = false;
         subFileInfo.needParse = resource.isSubPlaylist;
-        filesToAdd.push_back(subFileInfo);
+        ctx.filesToAdd.push_back(subFileInfo);
     }
     fileInfo.needParse = false;
 }
@@ -605,7 +619,6 @@ AVDownloaderManagerImpl::AVDownloaderManagerImpl()
     });
     MediaSourceUtils::PathUtils::SetAllowedRootDir(DownloadedCache::DOWNLOAD_CACHE_BASE_DIR);
     MEDIA_LOGI("AVDownloaderManagerImpl: messageQueue_ started");
-    StartNetworkListening();
 }
 
 AVDownloaderManagerImpl::~AVDownloaderManagerImpl()
@@ -677,6 +690,7 @@ std::string AVDownloaderManagerImpl::AddDownloadTask(std::shared_ptr<Plugins::Me
     auto url = source->GetSourceUri();
     std::string retrieveKey = source->GetRetrieveKey();
     MEDIA_LOGI("AddDownloadTask url: %{private}s", url.c_str());
+    StartNetworkListening();
 
     if (url.empty()) {
         MEDIA_LOGE("AddDownloadTask failed: url is empty");
@@ -1235,8 +1249,13 @@ void AVDownloaderManagerImpl::StartNetworkListening()
     MEDIA_LOGI("StartNetworkListening, current network: %{public}d", networkUtils.GetCurrentNetworkType());
 
     networkUtils.RegisterNetworkChangeCallback(
-        [this](MediaSourceUtils::NetConnType newType) {
-            OnNetworkChanged(newType);
+        [weakSelf = weak_from_this()](MediaSourceUtils::NetConnType newType) {
+            // 捕获 weak_ptr 而非裸 this：防止管理器析构后网络回调经悬垂指针访问已释放对象（UAF）
+            auto self = weakSelf.lock();
+            if (self == nullptr) {
+                return;
+            }
+            self->OnNetworkChanged(newType);
         });
     networkListeningStarted_ = true;
 }

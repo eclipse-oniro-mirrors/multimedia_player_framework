@@ -79,10 +79,13 @@ void WriteString(std::vector<uint8_t>& buffer, const std::string& str)
     }
 }
 
-uint32_t ReadUint32(const std::vector<uint8_t>& buffer, size_t& offset)
+uint32_t ReadUint32(const std::vector<uint8_t>& buffer, size_t& offset, bool& ok)
 {
-    if (offset + sizeof(uint32_t) > buffer.size()) {
-        MEDIA_LOGE("ReadUint32: offset %{public}zu out of bounds, size=%{public}zu", offset, buffer.size());
+    if (!ok || offset + sizeof(uint32_t) > buffer.size()) {
+        if (ok) {
+            MEDIA_LOGE("ReadUint32: offset %{public}zu out of bounds, size=%{public}zu", offset, buffer.size());
+            ok = false;
+        }
         offset = buffer.size();
         return 0;
     }
@@ -90,6 +93,7 @@ uint32_t ReadUint32(const std::vector<uint8_t>& buffer, size_t& offset)
     errno_t ret = memcpy_s(&value, sizeof(uint32_t), buffer.data() + offset, sizeof(uint32_t));
     if (ret != EOK) {
         MEDIA_LOGE("ReadUint32 memcpy_s failed");
+        ok = false;
         offset = buffer.size();
         return 0;
     }
@@ -97,10 +101,13 @@ uint32_t ReadUint32(const std::vector<uint8_t>& buffer, size_t& offset)
     return value;
 }
 
-int32_t ReadInt32(const std::vector<uint8_t>& buffer, size_t& offset)
+int32_t ReadInt32(const std::vector<uint8_t>& buffer, size_t& offset, bool& ok)
 {
-    if (offset + sizeof(int32_t) > buffer.size()) {
-        MEDIA_LOGE("ReadInt32: offset %{public}zu out of bounds, size=%{public}zu", offset, buffer.size());
+    if (!ok || offset + sizeof(int32_t) > buffer.size()) {
+        if (ok) {
+            MEDIA_LOGE("ReadInt32: offset %{public}zu out of bounds, size=%{public}zu", offset, buffer.size());
+            ok = false;
+        }
         offset = buffer.size();
         return 0;
     }
@@ -108,6 +115,7 @@ int32_t ReadInt32(const std::vector<uint8_t>& buffer, size_t& offset)
     errno_t ret = memcpy_s(&value, sizeof(int32_t), buffer.data() + offset, sizeof(int32_t));
     if (ret != EOK) {
         MEDIA_LOGE("ReadInt32 memcpy_s failed");
+        ok = false;
         offset = buffer.size();
         return 0;
     }
@@ -115,10 +123,13 @@ int32_t ReadInt32(const std::vector<uint8_t>& buffer, size_t& offset)
     return value;
 }
 
-double ReadDouble(const std::vector<uint8_t>& buffer, size_t& offset)
+double ReadDouble(const std::vector<uint8_t>& buffer, size_t& offset, bool& ok)
 {
-    if (offset + sizeof(double) > buffer.size()) {
-        MEDIA_LOGE("ReadDouble: offset %{public}zu out of bounds, size=%{public}zu", offset, buffer.size());
+    if (!ok || offset + sizeof(double) > buffer.size()) {
+        if (ok) {
+            MEDIA_LOGE("ReadDouble: offset %{public}zu out of bounds, size=%{public}zu", offset, buffer.size());
+            ok = false;
+        }
         offset = buffer.size();
         return 0;
     }
@@ -126,6 +137,7 @@ double ReadDouble(const std::vector<uint8_t>& buffer, size_t& offset)
     errno_t ret = memcpy_s(&value, sizeof(double), buffer.data() + offset, sizeof(double));
     if (ret != EOK) {
         MEDIA_LOGE("ReadDouble memcpy_s failed");
+        ok = false;
         offset = buffer.size();
         return 0;
     }
@@ -133,10 +145,13 @@ double ReadDouble(const std::vector<uint8_t>& buffer, size_t& offset)
     return value;
 }
 
-bool ReadBool(const std::vector<uint8_t>& buffer, size_t& offset)
+bool ReadBool(const std::vector<uint8_t>& buffer, size_t& offset, bool& ok)
 {
-    if (offset >= buffer.size()) {
-        MEDIA_LOGE("ReadBool: offset %{public}zu out of bounds, size=%{public}zu", offset, buffer.size());
+    if (!ok || offset >= buffer.size()) {
+        if (ok) {
+            MEDIA_LOGE("ReadBool: offset %{public}zu out of bounds, size=%{public}zu", offset, buffer.size());
+            ok = false;
+        }
         offset = buffer.size();
         return false;
     }
@@ -145,15 +160,19 @@ bool ReadBool(const std::vector<uint8_t>& buffer, size_t& offset)
     return value != 0;
 }
 
-std::string ReadString(const std::vector<uint8_t>& buffer, size_t& offset)
+std::string ReadString(const std::vector<uint8_t>& buffer, size_t& offset, bool& ok)
 {
-    uint32_t len = ReadUint32(buffer, offset);
+    uint32_t len = ReadUint32(buffer, offset, ok);
+    if (!ok) {
+        return "";
+    }
     if (len == 0) {
         return "";
     }
-    if (offset + len > buffer.size()) {
+    if (len > buffer.size() - offset) {
         MEDIA_LOGE("ReadString: offset %{public}zu + len %{public}u out of bounds, size=%{public}zu",
             offset, len, buffer.size());
+        ok = false;
         offset = buffer.size();
         return "";
     }
@@ -290,54 +309,60 @@ bool PlayStrategySerializer::Serialize(const std::string& rootUrl,
 bool PlayStrategySerializer::DeserializePlayStrategy(const std::vector<uint8_t>& input, size_t& offset,
     Plugins::PlayStrategy& strategy)
 {
-    strategy.width = ReadUint32(input, offset);
-    strategy.height = ReadUint32(input, offset);
-    strategy.duration = ReadUint32(input, offset);
-    strategy.preferHDR = ReadBool(input, offset);
-    strategy.audioLanguage = ReadString(input, offset);
-    strategy.subtitleLanguage = ReadString(input, offset);
-    strategy.bufferDurationForPlaying = ReadDouble(input, offset);
-    strategy.thresholdForAutoQuickPlay = ReadDouble(input, offset);
-    return offset <= input.size();
+    bool ok = true;
+    strategy.width = ReadUint32(input, offset, ok);
+    strategy.height = ReadUint32(input, offset, ok);
+    strategy.duration = ReadUint32(input, offset, ok);
+    strategy.preferHDR = ReadBool(input, offset, ok);
+    strategy.audioLanguage = ReadString(input, offset, ok);
+    strategy.subtitleLanguage = ReadString(input, offset, ok);
+    strategy.bufferDurationForPlaying = ReadDouble(input, offset, ok);
+    strategy.thresholdForAutoQuickPlay = ReadDouble(input, offset, ok);
+    return ok;
 }
 
 bool PlayStrategySerializer::ReadStringList(const std::vector<uint8_t>& input, size_t& offset,
     std::vector<std::string>& list, const char* fieldName)
 {
-    uint32_t count = ReadUint32(input, offset);
+    bool ok = true;
+    uint32_t count = ReadUint32(input, offset, ok);
+    if (!ok) {
+        return false;
+    }
     if (count > MAX_MIME_COUNT) {
         MEDIA_LOGE("%{public}s count too large: %{public}u", fieldName, count);
         return false;
     }
     list.resize(count);
     for (uint32_t i = 0; i < count; ++i) {
-        list[i] = ReadString(input, offset);
+        list[i] = ReadString(input, offset, ok);
     }
-    return true;
+    return ok;
 }
 
 bool PlayStrategySerializer::DeserializeTrackSelectionFilter(const std::vector<uint8_t>& input,
     size_t& offset, Plugins::TrackSelectionFilter& filter)
 {
-    filter.maxVideoBitrate = ReadInt32(input, offset);
-    filter.minVideoBitrate = ReadInt32(input, offset);
-    filter.maxVideoFrameRate = ReadInt32(input, offset);
-    filter.minVideoFrameRate = ReadInt32(input, offset);
-    filter.maxVideoResolution.first = ReadInt32(input, offset);
-    filter.maxVideoResolution.second = ReadInt32(input, offset);
-    filter.minVideoResolution.first = ReadInt32(input, offset);
-    filter.minVideoResolution.second = ReadInt32(input, offset);
-    if (offset > input.size()) {
+    bool ok = true;
+    filter.maxVideoBitrate = ReadInt32(input, offset, ok);
+    filter.minVideoBitrate = ReadInt32(input, offset, ok);
+    filter.maxVideoFrameRate = ReadInt32(input, offset, ok);
+    filter.minVideoFrameRate = ReadInt32(input, offset, ok);
+    filter.maxVideoResolution.first = ReadInt32(input, offset, ok);
+    filter.maxVideoResolution.second = ReadInt32(input, offset, ok);
+    filter.minVideoResolution.first = ReadInt32(input, offset, ok);
+    filter.minVideoResolution.second = ReadInt32(input, offset, ok);
+    if (!ok) {
         return false;
     }
-
+ 
     if (!ReadStringList(input, offset, filter.preferredVideoMimeTypes, "preferredVideoMimeTypes")) {
         return false;
     }
-    filter.maxAudioBitrate = ReadInt32(input, offset);
-    filter.minAudioBitrate = ReadInt32(input, offset);
-    filter.maxAudioChannels = ReadInt32(input, offset);
-    if (offset > input.size()) {
+    filter.maxAudioBitrate = ReadInt32(input, offset, ok);
+    filter.minAudioBitrate = ReadInt32(input, offset, ok);
+    filter.maxAudioChannels = ReadInt32(input, offset, ok);
+    if (!ok) {
         return false;
     }
 
@@ -350,7 +375,7 @@ bool PlayStrategySerializer::DeserializeTrackSelectionFilter(const std::vector<u
     if (!ReadStringList(input, offset, filter.preferredSubtitleLanguages, "preferredSubtitleLanguages")) {
         return false;
     }
-    return offset <= input.size();
+    return true;
 }
 
 bool PlayStrategySerializer::Deserialize(const std::vector<uint8_t>& input,
@@ -364,9 +389,10 @@ bool PlayStrategySerializer::Deserialize(const std::vector<uint8_t>& input,
     }
 
     size_t offset = 0;
-    rootUrl = ReadString(input, offset);
-    if (offset > input.size()) {
-        MEDIA_LOGE("Deserialize: buffer overflow at offset %{public}zu, size=%{public}zu", offset, input.size());
+    bool ok = true;
+    rootUrl = ReadString(input, offset, ok);
+    if (!ok) {
+        MEDIA_LOGE("Deserialize: read rootUrl failed (truncated data), size=%{public}zu", input.size());
         return false;
     }
     if (!DeserializePlayStrategy(input, offset, strategy)) {

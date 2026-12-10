@@ -93,6 +93,7 @@ AVDownloaderManagerNapi::~AVDownloaderManagerNapi()
         statusChangeCallback_.reset();
         progressChangeCallback_.reset();
     }
+    DrainFailedTasks();
     if (downloaderManager_) {
         downloaderManager_->Release();
         downloaderManager_.reset();
@@ -141,7 +142,7 @@ void AVDownloaderManagerNapi::TriggerStatusCallback(const std::string &taskId, A
     }
 
     napi_env env = cbHolder->env_;
-    auto task = [cbHolder, taskId, state]() {
+    auto task = std::make_shared<std::function<void()>>([cbHolder, taskId, state]() {
         std::string request = "TriggerStatusCallback";
         MEDIA_LOGI("JsCallBack %{public}s, start", request.c_str());
 
@@ -168,11 +169,13 @@ void AVDownloaderManagerNapi::TriggerStatusCallback(const std::string &taskId, A
             nstatus = napi_call_function(cbHolder->env_, nullptr, jsCallback, 2, args, &result);
             CHECK_AND_BREAK_LOG(nstatus == napi_ok, "fail to napi call function");
         } while (0);
-    };
+    });
 
-    auto ret = napi_send_event(env, task, napi_eprio_high, "AVDownloaderManagerNapi::TriggerStatusCallback");
+    auto ret = napi_send_event(env, [task]() { (*task)(); },
+        napi_eprio_high, "AVDownloaderManagerNapi::TriggerStatusCallback");
     if (ret != napi_ok) {
         MEDIA_LOGE("Failed to SendEvent, ret = %{public}d", ret);
+        DeferFailedTask(std::move(task));
     }
 }
 
@@ -188,7 +191,7 @@ void AVDownloaderManagerNapi::TriggerProgressCallback(const std::string &taskId,
     }
 
     napi_env env = cbHolder->env_;
-    auto task = [cbHolder, taskId, progress]() {
+    auto task = std::make_shared<std::function<void()>>([cbHolder, taskId, progress]() {
         std::string request = "TriggerProgressCallback";
         MEDIA_LOGI("JsCallBack %{public}s, start", request.c_str());
 
@@ -214,11 +217,33 @@ void AVDownloaderManagerNapi::TriggerProgressCallback(const std::string &taskId,
             nstatus = napi_call_function(cbHolder->env_, nullptr, jsCallback, 2, args, &result);
             CHECK_AND_BREAK_LOG(nstatus == napi_ok, "fail to napi call function");
         } while (0);
-    };
+    });
 
-    auto ret = napi_send_event(env, task, napi_eprio_high, "AVDownloaderManagerNapi::TriggerProgressCallback");
+    auto ret = napi_send_event(env, [task]() { (*task)(); },
+        napi_eprio_high, "AVDownloaderManagerNapi::TriggerProgressCallback");
     if (ret != napi_ok) {
         MEDIA_LOGE("Failed to SendEvent, ret = %{public}d", ret);
+        DeferFailedTask(std::move(task));
+    }
+}
+ 
+void AVDownloaderManagerNapi::DeferFailedTask(std::shared_ptr<std::function<void()>> &&task)
+{
+    std::lock_guard<std::mutex> lock(cbMutex_);
+    pendingFailedTasks_.push_back(std::move(task));
+}
+ 
+void AVDownloaderManagerNapi::DrainFailedTasks()
+{
+    std::vector<std::shared_ptr<std::function<void()>>> tasks;
+    {
+        std::lock_guard<std::mutex> lock(cbMutex_);
+        tasks.swap(pendingFailedTasks_);
+    }
+    // 仅在 JS 线程调用：任务析构会连带释放其捕获的 AutoRef 拷贝，
+    // 若为最后引用则触发 napi_delete_reference，必须与 napi_ref 创建线程一致
+    for (auto &task : tasks) {
+        task.reset();
     }
 }
 
@@ -878,6 +903,7 @@ napi_value AVDownloaderManagerNapi::OffStatusChange(napi_env env, napi_callback_
         std::lock_guard<std::mutex> lock(manager->cbMutex_);
         manager->statusChangeCallback_.reset();
     }
+    manager->DrainFailedTasks();
 
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -908,6 +934,7 @@ napi_value AVDownloaderManagerNapi::OffProgressChange(napi_env env, napi_callbac
         std::lock_guard<std::mutex> lock(manager->cbMutex_);
         manager->progressChangeCallback_.reset();
     }
+    manager->DrainFailedTasks();
 
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
@@ -931,6 +958,7 @@ napi_value AVDownloaderManagerNapi::Release(napi_env env, napi_callback_info inf
         manager->statusChangeCallback_.reset();
         manager->progressChangeCallback_.reset();
     }
+    manager->DrainFailedTasks();
     if (manager->downloaderManager_) {
         manager->downloaderManager_->Release();
     }
