@@ -211,7 +211,7 @@ struct ListenerRegisterParams {
     int32_t appUserId = -1;
 };
 
-class ScreenCaptureListenerManager : public std::enable_shared_from_this<ScreenCaptureListenerManager> {
+class ScreenCaptureListenerManager {
 public:
     ScreenCaptureListenerManager(std::shared_ptr<IScreenCaptureEventListener> listener,
         IScreenCaptureServiceProviders *providers);

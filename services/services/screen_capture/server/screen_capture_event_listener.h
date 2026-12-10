@@ -53,6 +53,7 @@ public:
         const std::vector<Rosen::ISessionLifecycleListener::LifecycleEventPayload> &payloads) = 0;
     virtual void OnAppInstanceLifecycleEvent(
         const Rosen::ISessionLifecycleListener::LifecycleEventPayload &payload) = 0;
+    virtual void OnSceneSessionManagerDied() = 0;
 };
 
 } // namespace OHOS::Media

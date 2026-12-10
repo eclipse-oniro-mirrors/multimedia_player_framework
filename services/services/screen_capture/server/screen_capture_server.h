@@ -188,7 +188,7 @@ public:
     bool IsState(uint32_t cap) const;
     int32_t AudioRendererStateUpdate(
         const std::vector<std::shared_ptr<AudioRendererChangeInfo>> &audioRendererChangeInfos);
-    void OnSceneSessionManagerDied(const wptr<IRemoteObject> &remote);
+    void OnSceneSessionManagerDied() override;
     bool IsCaptureScreen(uint64_t displayId);
 
 private:

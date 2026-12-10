@@ -259,6 +259,16 @@ void ScreenCaptureServer::OnBatchLifecycleEvent(
     taskQue_.EnqueueTask(task);
 }
 
+void ScreenCaptureServer::OnSceneSessionManagerDied()
+{
+    auto listenerManager = listenerManager_;
+    CHECK_AND_RETURN_LOG(listenerManager != nullptr, "listenerManager is nullptr");
+    auto task = std::make_shared<TaskHandler<void>>(
+        [listenerManager] { listenerManager->OnSceneSessionManagerDied(); });
+    int32_t ret = taskQue_.EnqueueTask(task);
+    CHECK_AND_RETURN_LOG(ret == MSERR_OK, "EnqueueTask failed, ret:%{public}d", ret);
+}
+
 void ScreenCaptureServer::OnAppInstanceLifecycleEvent(
     const Rosen::ISessionLifecycleListener::LifecycleEventPayload &payload)
 {

@@ -23,18 +23,18 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SCREENCAPTUR
 
 class SceneSessionDeathRecipient : public IRemoteObject::DeathRecipient {
 public:
-    explicit SceneSessionDeathRecipient(std::weak_ptr<ScreenCaptureListenerManager> manager) : manager_(manager) {}
+    explicit SceneSessionDeathRecipient(std::weak_ptr<IScreenCaptureEventListener> listener) : listener_(listener) {}
     ~SceneSessionDeathRecipient() override = default;
     void OnRemoteDied(const wptr<IRemoteObject> &remote) final
     {
-        auto listenerManager = manager_.lock();
-        if (listenerManager) {
-            listenerManager->OnSceneSessionManagerDied();
+        auto listener = listener_.lock();
+        if (listener != nullptr) {
+            listener->OnSceneSessionManagerDied();
         }
     }
 
 private:
-    std::weak_ptr<ScreenCaptureListenerManager> manager_;
+    std::weak_ptr<IScreenCaptureEventListener> listener_;
 };
 
 ScreenCaptureListenerManager::ScreenCaptureListenerManager(std::shared_ptr<IScreenCaptureEventListener> listener,
@@ -176,7 +176,7 @@ void ScreenCaptureListenerManager::SetupSceneSessionManagerDeathRecipient()
                                    .GetSceneSessionManagerLiteProxy();
     CHECK_AND_RETURN_LOG(sceneSessionManager != nullptr, "sceneSessionManager is nullptr");
 
-    lifecycleListenerDeathRecipient_ = sptr<SceneSessionDeathRecipient>::MakeSptr(weak_from_this());
+    lifecycleListenerDeathRecipient_ = sptr<SceneSessionDeathRecipient>::MakeSptr(eventListener_);
 
     auto listenerObject = sceneSessionManager->AsObject();
     if (listenerObject && lifecycleListenerDeathRecipient_) {

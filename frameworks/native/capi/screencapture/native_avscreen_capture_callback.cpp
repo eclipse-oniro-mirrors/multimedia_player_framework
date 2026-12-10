@@ -97,10 +97,15 @@ void SetVideoBufferMetadata(const OHOS::sptr<OHOS::SurfaceBuffer> &surfaceBuffer
         setRectKey(format, OH_SCREEN_CAPTURE_SCREEN_RECT, originalRect);
     }
     int32_t orientation = static_cast<int32_t>(angle);
-    bool formatRes = OH_AVFormat_SetIntValue(format, OH_SCREEN_CAPTURE_SCREEN_ORIENTATION, orientation);
-    OH_AVErrCode paramRes = OH_AVBuffer_SetParameter(reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()), format);
-    TRUE_LOG(!formatRes || paramRes != AV_ERR_OK, MEDIA_LOGE,
-        "OH_AVFormat_SetIntValue SCREEN_ORIENTATION or OH_AVBuffer_SetParameter failed.");
+    if (orientation == Plugins::VideoRotation::VIDEO_ROTATION_0 ||
+        orientation == Plugins::VideoRotation::VIDEO_ROTATION_90 ||
+        orientation == Plugins::VideoRotation::VIDEO_ROTATION_180 ||
+        orientation == Plugins::VideoRotation::VIDEO_ROTATION_270) {
+        auto formatRes = OH_AVFormat_SetIntValue(format, OH_SCREEN_CAPTURE_SCREEN_ORIENTATION, orientation);
+        auto paramRes = OH_AVBuffer_SetParameter(reinterpret_cast<OH_AVBuffer *>(ohAvBuffer.GetRefPtr()), format);
+        TRUE_LOG(!formatRes || paramRes != AV_ERR_OK, MEDIA_LOGE,
+            "OH_AVFormat_SetIntValue SCREEN_ORIENTATION or OH_AVBuffer_SetParameter failed.");
+    }
     OH_AVFormat_Destroy(format);
 }
 } // namespace
