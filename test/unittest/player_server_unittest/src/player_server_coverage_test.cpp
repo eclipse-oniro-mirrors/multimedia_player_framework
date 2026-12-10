@@ -14,6 +14,7 @@
  */
 
 #include "player_server_unittest.h"
+#include "player_server_state.h"
 #include <unistd.h>
 #include <chrono>
 #include <functional>
