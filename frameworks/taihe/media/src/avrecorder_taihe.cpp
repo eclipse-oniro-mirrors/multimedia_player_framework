@@ -102,6 +102,9 @@ RetInfo GetRetInfo(int32_t errCode, const std::string &operate, const std::strin
     std::string message;
     if (err == MSERR_EXT_API9_INVALID_PARAMETER) {
         message = MSExtErrorAPI9ToString(err, param, "") + add;
+        if (message.rfind("Parameter error.", 0) != 0) {
+            message = "Parameter error. " + message;
+        }
     } else {
         message = MSExtErrorAPI9ToString(err, operate, "") + add;
     }
