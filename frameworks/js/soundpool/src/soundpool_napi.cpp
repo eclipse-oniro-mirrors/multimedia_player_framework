@@ -472,7 +472,9 @@ napi_value SoundPoolNapi::JsStop(napi_env env, napi_callback_info info)
     napi_status status = napi_get_value_int32(env, args[PARAM0], &asyncCtx->streamId_);
     if (status != napi_ok || asyncCtx->streamId_ <= 0) {
         DFX_API_CALL_FAIL(stop);
-        asyncCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Failed to stop sound, streamID is invalid");
+        asyncCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: "
+            "1. Mandatory parameters are left unspecified; 2. Incorrect parameter types; "
+            "3. Parameter verification failed.");
     }
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "JsStop", NAPI_AUTO_LENGTH, &resource);
@@ -534,7 +536,9 @@ napi_value SoundPoolNapi::JsSetLoop(napi_env env, napi_callback_info info)
     napi_status status = napi_get_value_int32(env, args[PARAM0], &asyncCtx->streamId_);
     if (status != napi_ok || asyncCtx->streamId_ <= 0) {
         DFX_API_CALL_FAIL(setLoop);
-        asyncCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Failed to setLoop, streamID is invalid");
+        asyncCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: "
+            "1. Mandatory parameters are left unspecified; 2. Incorrect parameter types; "
+            "3. Parameter verification failed.");
     }
     status = napi_get_value_int32(env, args[PARAM1], &asyncCtx->loop_);
     CHECK_AND_RETURN_RET_LOG(
@@ -606,12 +610,16 @@ napi_value SoundPoolNapi::JsSetPriority(napi_env env, napi_callback_info info)
     napi_status status = napi_get_value_int32(env, args[PARAM0], &asyncCtx->streamId_);
     if (status != napi_ok || asyncCtx->streamId_ <= 0) {
         DFX_API_CALL_FAIL(setPriority);
-        asyncCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Failed to setPriority");
+        asyncCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: "
+            "1. Mandatory parameters are left unspecified; 2. Incorrect parameter types; "
+            "3. Parameter verification failed.");
     }
     status = napi_get_value_int32(env, args[PARAM1], &asyncCtx->priority_);
     if (status != napi_ok || asyncCtx->priority_ < 0) {
         DFX_API_CALL_FAIL(setPriority);
-        asyncCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Failed to setPriority, priority is invalid");
+        asyncCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: "
+            "1. Mandatory parameters are left unspecified; 2. Incorrect parameter types; "
+            "3. Parameter verification failed.");
     }
 
     napi_value resource = nullptr;
@@ -1227,7 +1235,8 @@ RetInfo GetRetInfo(int32_t errCode, const std::string &operate, const std::strin
 
     std::string message;
     if (err == MSERR_EXT_API9_INVALID_PARAMETER) {
-        message = MSExtErrorAPI9ToString(err, param, "") + add;
+        message = "Parameter error. Possible causes: 1. Mandatory parameters are left unspecified; "
+            "2. Incorrect parameter types; 3. Parameter verification failed." + add;
     } else {
         message = MSExtErrorAPI9ToString(err, operate, "") + add;
     }

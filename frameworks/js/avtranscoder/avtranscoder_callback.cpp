@@ -60,7 +60,17 @@ void AVTransCoderCallback::ClearCallbackReference()
 
 void AVTransCoderCallback::SendErrorCallback(MediaServiceExtErrCodeAPI9 errCode, const std::string &msg)
 {
-    std::string message = MSExtAVErrorToString(errCode) + msg;
+    std::string message;
+    if (errCode == MSERR_EXT_API9_INVALID_PARAMETER) {
+        message = "Parameter error. Possible causes: 1. Mandatory parameters are left unspecified; "
+            "2. Incorrect parameter types; 3. Parameter verification failed.";
+    } else if (errCode == MSERR_EXT_API9_UNSUPPORT_CAPABILITY) {
+        message = msg.empty() ? "Capability not supported. Possible causes: 1. The hardware does not support "
+            "the capability; 2. The chip does not support the capability; 3. A dependent service feature is "
+            "not supported." : "Capability not supported because " + msg;
+    } else {
+        message = MSExtAVErrorToString(errCode) + msg;
+    }
     MEDIA_LOGE("SendErrorCallback:errorCode %{public}d, errorMsg %{public}s", errCode, message.c_str());
     std::lock_guard<std::mutex> lock(mutex_);
     if (refMap_.find(AVTransCoderEvent::EVENT_ERROR) == refMap_.end()) {

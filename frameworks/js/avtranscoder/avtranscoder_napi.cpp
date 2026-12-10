@@ -306,7 +306,8 @@ RetInfo GetReturnRet(int32_t errCode, const std::string &operate, const std::str
     
     std::string message;
     if (err == MSERR_EXT_API9_INVALID_PARAMETER) {
-        message = MSExtErrorAPI9ToString(err, param, "") + add;
+        message = "Parameter error. Possible causes: 1. Mandatory parameters are left unspecified; "
+            "2. Incorrect parameter types; 3. Parameter verification failed." + add;
     } else {
         message = MSExtErrorAPI9ToString(err, operate, "") + add;
     }
