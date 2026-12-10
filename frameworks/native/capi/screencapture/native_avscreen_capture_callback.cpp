@@ -291,14 +291,10 @@ void NativeScreenCaptureCallback::OnDisplaySelected(uint64_t displayId)
 void NativeScreenCaptureCallback::OnUserSelected(ScreenCaptureUserSelectionInfo selectionInfo)
 {
     MEDIA_LOGI("OnUserSelected() is called");
-    std::shared_ptr<ScreenCaptureUserSelectionObject> object =
-        std::make_shared<ScreenCaptureUserSelectionObject>(selectionInfo);
-    {
-        std::unique_lock<std::shared_mutex> lock(mutex_);
-        userSelectionObject_ = object;
-    }
     DispatchCallback(&NativeScreenCaptureCallback::userSelectedCallback_,
-        [&object](struct OH_AVScreenCapture *capture, const auto &cb) {
+        [&selectionInfo](struct OH_AVScreenCapture *capture, const auto &cb) {
+            std::unique_ptr<ScreenCaptureUserSelectionObject> object =
+                std::make_unique<ScreenCaptureUserSelectionObject>(selectionInfo);
             cb->Invoke(capture, reinterpret_cast<OH_AVScreenCapture_UserSelectionInfo *>(object.get()));
         });
 }
