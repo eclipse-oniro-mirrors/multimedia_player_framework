@@ -96,7 +96,11 @@ int ScreenCaptureListenerStub::OnRemoteRequest(uint32_t code, MessageParcel &dat
         }
         case ScreenCaptureListenerMsg::ON_AUDIO_AVAILABLE: {
             bool isReady = data.ReadBool();
-            AudioCaptureSourceType type = static_cast<AudioCaptureSourceType>(data.ReadInt32());
+            int32_t typeValue = data.ReadInt32();
+            CHECK_AND_RETURN_RET_LOG(typeValue >= static_cast<int32_t>(AudioCaptureSourceType::SOURCE_INVALID) &&
+                typeValue <= static_cast<int32_t>(AudioCaptureSourceType::APP_PLAYBACK),
+                MSERR_INVALID_VAL, "OnAudioBufferAvailable type invalid");
+            AudioCaptureSourceType type = static_cast<AudioCaptureSourceType>(typeValue);
             OnAudioBufferAvailable(isReady, type);
             return MSERR_OK;
         }

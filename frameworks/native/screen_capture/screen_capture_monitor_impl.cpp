@@ -139,7 +139,7 @@ ScreenCaptureMonitorImpl::~ScreenCaptureMonitorImpl()
 {
     MEDIA_LOGD("ScreenCaptureMonitorImpl:%{public}" PRIu64 " Instances destroy", uniqueId_);
     std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN(screenCaptureMonitorService_ == nullptr);
+    CHECK_AND_RETURN(screenCaptureMonitorService_ != nullptr);
     MEDIA_LOGD("ScreenCaptureMonitorImpl:%{public}" PRIu64 " DestroyScreenCaptureMonitorService",
         uniqueId_);
     (void)MediaServiceFactory::GetInstance().DestroyScreenCaptureMonitorService(screenCaptureMonitorService_);

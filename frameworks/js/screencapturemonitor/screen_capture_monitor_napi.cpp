@@ -67,6 +67,10 @@ napi_value ScreenCaptureMonitorNapi::Init(napi_env env, napi_value exports)
 
     status = napi_create_reference(env, constructor, 1, &constructor_);
     CHECK_AND_RETURN_RET_LOG(status == napi_ok, nullptr, "Failed to create reference of constructor");
+    ON_SCOPE_EXIT(0) {
+        (void)napi_delete_reference(env, constructor_);
+        constructor_ = nullptr;
+    };
 
     status = napi_set_named_property(env, exports, CLASS_NAME.c_str(), constructor);
     CHECK_AND_RETURN_RET_LOG(status == napi_ok, nullptr, "Failed to set constructor");
@@ -74,6 +78,7 @@ napi_value ScreenCaptureMonitorNapi::Init(napi_env env, napi_value exports)
     status = napi_define_properties(env, exports, sizeof(staticProperty) / sizeof(staticProperty[0]), staticProperty);
     CHECK_AND_RETURN_RET_LOG(status == napi_ok, nullptr, "Failed to define static function");
 
+    CANCEL_SCOPE_EXIT_GUARD(0);
     MEDIA_LOGI("Js Init End");
     return exports;
 }
