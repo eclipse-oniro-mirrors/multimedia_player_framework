@@ -532,7 +532,8 @@ const std::map<MediaServiceExtErrCodeAPI9, std::string> MSEXTERRCODE_API9_INFOS 
     {MSERR_EXT_API14_IO_SSL_SERVER_CERT_UNTRUSTED, "IO SSL Server Cert Untrusted: "},
     {MSERR_EXT_API14_IO_UNSUPPORTTED_REQUEST, "IO Unsupported Request: "},
     {MSERR_EXT_API16_SEEK_CONTINUOUS_UNSUPPORTED, "Seek continuous unsupported: "},
-    {MSERR_EXT_API20_HARDWARE_FAILED, "Hardware failed: "}
+    {MSERR_EXT_API20_HARDWARE_FAILED, "Hardware failed: "},
+    {MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE, "The parameter check failed, parameter value out of range. "},
 };
 
 const std::set<MediaServiceErrCode> API14_EXT_IO_ERRORS = {

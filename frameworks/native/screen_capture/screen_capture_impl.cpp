@@ -533,7 +533,7 @@ int32_t ScreenCaptureImpl::SetCaptureArea(uint64_t displayId, OHOS::Rect area)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     MEDIA_LOGD("ScreenCaptureImpl:%{public}" PRIu64 " SetCaptureArea in", uniqueId_);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_NO_MEMORY,
+    CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_SERVICE_DIED,
         "screen capture service does not exist.");
     return screenCaptureService_->SetCaptureArea(displayId, area);
 }
