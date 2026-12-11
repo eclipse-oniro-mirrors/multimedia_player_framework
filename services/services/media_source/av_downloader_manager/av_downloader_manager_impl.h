@@ -83,7 +83,6 @@ struct ParseContext {       // 单次解析的共享上下文，避免解析函�
 
 class DownloadTaskCallback : public MediaDownload::DownloadCallback {
 public:
-    static constexpr size_t MAX_FILE_LIST_ENTRIES = 1000000;
     explicit DownloadTaskCallback(const std::weak_ptr<AVDownloaderManagerImpl> &manager)
         : manager_(manager) {}
     ~DownloadTaskCallback() = default;
@@ -96,7 +95,7 @@ public:
     void OnFileCompleted(uint64_t downloaderId, const std::string &url, int64_t fileSize) override;
 
 protected:
-    size_t maxFileListEntries_ = MAX_FILE_LIST_ENTRIES;
+    size_t maxFileListEntries_ {1000000};
 
 private:
     void ProcessDownloadFinish(uint64_t downloaderId, std::shared_ptr<AVDownloaderManagerImpl> manager);
