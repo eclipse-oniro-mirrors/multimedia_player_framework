@@ -192,8 +192,9 @@ void CJAVPlayerCallback::OnStateChangeCb(const int32_t extra, const Format &info
 
     // NotifyState acquires CJAVPlayer::taskMutex_; it must not run under mutex_ to avoid the
     // lock-order inversion with the release task (taskMutex_ then mutex_).
-    if (listener_ != nullptr) {
-        listener_.load()->NotifyState(state);
+    CJAVPlayerNotify *listener = listener_.load();
+    if (listener != nullptr) {
+        listener->NotifyState(state);
     }
 
     std::function<void(std::string &stateStr, int32_t reason)> callback;
@@ -322,10 +323,10 @@ void CJAVPlayerCallback::OnPositionUpdateCb(const int32_t extra, const Format &i
     int32_t position = extra;
     MEDIA_LOGD("OnPositionUpdateCb is called, position: %{public}d", position);
 
-    if (listener_ != nullptr) {
-        listener_.load()->NotifyPosition(position);
+    CJAVPlayerNotify *listener = listener_.load();
+    if (listener != nullptr) {
+        listener->NotifyPosition(position);
     }
-
     std::function<void(int32_t)> callback;
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -346,8 +347,9 @@ void CJAVPlayerCallback::OnDurationUpdateCb(const int32_t extra, const Format &i
     MEDIA_LOGI("%{public}" PRIu64 " OnDurationUpdateCb is called, duration: %{public}d", uniqueId_,
                duration);
 
-    if (listener_ != nullptr) {
-        listener_.load()->NotifyDuration(duration);
+    CJAVPlayerNotify *listener = listener_.load();
+    if (listener != nullptr) {
+        listener->NotifyDuration(duration);
     }
 
     std::function<void(int32_t)> callback;
@@ -433,8 +435,9 @@ void CJAVPlayerCallback::OnVideoSizeChangedCb(const int32_t extra, const Format 
     MEDIA_LOGI("%{public}" PRIu64 " OnVideoSizeChangedCb is called, width = %{public}d, height = %{public}d",
                uniqueId_, width, height);
 
-    if (listener_ != nullptr) {
-        listener_.load()->NotifyVideoSize(width, height);
+    CJAVPlayerNotify *listener = listener_.load();
+    if (listener != nullptr) {
+        listener->NotifyVideoSize(width, height);
     }
 
     std::function<void(int32_t, int32_t)> callback;
@@ -570,8 +573,9 @@ int32_t CJAVPlayerCallback::SetDrmInfoData(const uint8_t *drmInfoAddr, int32_t i
         drmInfoMap.insert({uuid, pssh});
     }
 
-    if (listener_ != nullptr) {
-        listener_.load()->NotifyDrmInfoUpdated(drmInfoMap);
+    CJAVPlayerNotify *listener = listener_.load();
+    if (listener != nullptr) {
+        listener->NotifyDrmInfoUpdated(drmInfoMap);
     }
     return MSERR_OK;
 }
