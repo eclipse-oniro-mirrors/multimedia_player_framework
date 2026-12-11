@@ -86,7 +86,8 @@ int32_t CJSoundPool::Play(int32_t soundID, int32_t &errorcode)
         return -1;
     }
     int32_t streamID = soundPool_->Play(soundID, params);
-    if (streamID < 0) {
+    // 对齐 ArkTS napi , 检查 soundID 未加载/不存在场景。
+    if (streamID == MSERR_SOUNDPOOL_SOUND_NOT_LOADED || streamID == MSERR_INVALID_VAL || streamID < 0) {
         errorcode = MSERR_EXT_API9_OPERATE_NOT_PERMIT;
     }
     return streamID;
@@ -111,7 +112,8 @@ int32_t CJSoundPool::Play(int32_t soundID, CPlayParameters cParams,
         return -1;
     }
     int32_t streamID = soundPool_->Play(soundID, params);
-    if (streamID < 0) {
+    // 对齐 ArkTS napi , 检查 soundID 未加载/不存在场景。
+    if (streamID == MSERR_SOUNDPOOL_SOUND_NOT_LOADED || streamID == MSERR_INVALID_VAL || streamID < 0) {
         errorcode = MSERR_EXT_API9_OPERATE_NOT_PERMIT;
     }
     return streamID;

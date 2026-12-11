@@ -164,7 +164,6 @@ public:
     ~CjAVRecorder() = default;
     static int64_t CreateAVRecorder(int32_t *errCode);
     int32_t Prepare(CAVRecorderConfig config);
-    int32_t PrepareV2(CAVRecorderConfigV2 config); // V2: config with rotation
     char *GetInputSurface(int32_t *errCode);
     int32_t GetState(std::string& state);
     int32_t Start();
@@ -174,7 +173,6 @@ public:
     int32_t Reset();
     int32_t Release();
     CAVRecorderConfig GetAVRecorderConfig(int32_t *errCode);
-    CAVRecorderConfigV2 GetAVRecorderConfigV2(int32_t *errCode); // V2: config with rotation
     int32_t GetAudioCapturerMaxAmplitude(int32_t *errCode);
     int32_t GetCurrentAudioCapturerInfo(AudioRecorderChangeInfo &changeInfo);
     int32_t GetAvailableEncoder(std::vector<EncoderCapabilityData> &encoderInfo);
@@ -206,14 +204,12 @@ private:
     int32_t GetAVMetaData(CAVMetadata metaData);
     int32_t GetSourceType(CAVRecorderConfig config);
     int32_t GetConfig(CAVRecorderConfig config);
-    int32_t GetConfigV2(CAVRecorderConfigV2 config); // V2: config with rotation
     int32_t CheckStateMachine(const std::string &opt);
     int32_t CheckRepeatOperation(const std::string &opt);
     int32_t ToCAVRecorderConfig(CAVRecorderConfig &retConfig);
-    int32_t ToCAVRecorderConfigV2(CAVRecorderConfigV2 &retConfig); // V2: config with rotation
-    int32_t FillAudioSection(CAVRecorderConfig &retConfig);
-    int32_t FillVideoSection(CAVRecorderConfig &retConfig);
-    int32_t FillUrlFormatSection(CAVRecorderConfig &retConfig);
+    int32_t GetAudioConfig(CAVRecorderConfig &retConfig);
+    int32_t GetVideoConfig(CAVRecorderConfig &retConfig);
+    int32_t GetUrlAndFileFormat(CAVRecorderConfig &retConfig);
     int32_t SetFileFormat(OutputFormatType &type, std::string &extension);
     int32_t SetVideoCodecFormat(VideoCodecFormat &codecFormat, std::string &mime);
     int32_t SetAudioCodecFormat(AudioCodecFormat &codecFormat, std::string &mime);

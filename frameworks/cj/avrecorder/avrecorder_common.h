@@ -90,21 +90,6 @@ struct CAVRecorderConfig {
     int32_t maxDuration; // INT32_MAX by default
 };
 
-// V2 of CAVRecorderConfig: extends the legacy layout with a rotation field.
-// The legacy struct must keep its original layout for CFFI ABI compatibility
-// (existing CFFI consumers pass it by value), so rotation is only available
-// through the V2 struct and the V2 FFI entry points.
-struct CAVRecorderConfigV2 {
-    CAVRecorderProfile profile;
-    char *url;
-    int32_t audioSourceType;
-    int32_t videoSourceType;
-    int32_t fileGenerationMode;
-    CAVMetadata metadata;
-    int32_t maxDuration; // INT32_MAX by default
-    int32_t rotation; // 0/90/180/270 when set, INVALID_RECORDER_VALUE when not set; no NSDMI to keep POD
-};
-
 struct CRange {
     int32_t minVal;
     int32_t maxVal;
