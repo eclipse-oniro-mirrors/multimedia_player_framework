@@ -4425,7 +4425,7 @@ napi_value AVPlayerNapi::JsDeselectTrack(napi_env env, napi_callback_info info)
 
     napi_valuetype valueType = napi_undefined;
     if (argCount < 1 || napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_number) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "track index is not number");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. track index is not number");
         return result;
     }
 
@@ -4608,7 +4608,7 @@ napi_value AVPlayerNapi::JsSetOnCallback(napi_env env, napi_callback_info info)
     AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstanceWithParameter");
     if (argCount < ARRAY_ARG_COUNTS_TWO || argCount > ARRAY_ARG_COUNTS_THREE) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Mandatory parameters are left unspecified.");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "[Sync] Parameter error. Possible causes: Parameter error. Incorrect parameter count.");
         return result;
     }
 
