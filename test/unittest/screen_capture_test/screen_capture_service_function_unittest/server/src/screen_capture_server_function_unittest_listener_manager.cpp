@@ -87,6 +87,11 @@ public:
         eventCount_++;
     }
 
+    void OnSceneSessionManagerDied() override
+    {
+        eventCount_++;
+    }
+
     void OnRecordDisplayChange(const std::vector<Rosen::DisplayId> &displayIds) override
     {
         recordDisplayIds_ = displayIds;
@@ -1062,6 +1067,35 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_OnSceneSessionManagerD
     EXPECT_EQ(manager->appLifecycleListener_, nullptr);
     ClearMockSceneSessionManagerLite();
     EXPECT_EQ(manager->UnregisterListeners(), MSERR_OK);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_ServerOnSceneSessionManagerDied_AsyncRebind_001,
+    TestSize.Level2)
+{
+    auto manager = screenCaptureServer_->listenerManager_;
+    ASSERT_NE(manager, nullptr);
+    auto mock = InjectMockSceneSessionManagerLite();
+    EXPECT_CALL(*mock, RegisterSessionLifecycleListenerByIds(_, _)).WillOnce(Return(Rosen::WMError::WM_OK));
+    manager->SetupSceneSessionManagerDeathRecipient();
+    ASSERT_NE(manager->lifecycleListenerDeathRecipient_, nullptr);
+
+    auto oldWindow = sptr<SessionLifecycleListenerWrapper>::MakeSptr(manager->eventListener_);
+    manager->windowLifecycleListener_ = oldWindow;
+    manager->appLifecycleListener_ = nullptr;
+    manager->registerParams_.windowIdList = {1};
+
+    wptr<IRemoteObject> remote;
+    manager->lifecycleListenerDeathRecipient_->OnRemoteDied(remote);
+    WaitForTaskComplete();
+
+    EXPECT_NE(manager->windowLifecycleListener_, nullptr);
+    EXPECT_NE(manager->windowLifecycleListener_, oldWindow);
+    EXPECT_NE(manager->lifecycleListenerDeathRecipient_, nullptr);
+    EXPECT_EQ(manager->windowLifecycleListener_->eventListener_.lock(), manager->eventListener_.lock());
+
+    ClearMockSceneSessionManagerLite();
+    manager->windowLifecycleListener_ = nullptr;
+    manager->lifecycleListenerDeathRecipient_ = nullptr;
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_UnregisterWindowLifecycleNotRegistered_001, TestSize.Level2)
