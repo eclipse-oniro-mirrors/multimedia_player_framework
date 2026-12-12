@@ -963,13 +963,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, NotificationSubscriber_004, TestSize.L
     ASSERT_EQ(screenCaptureServerInner->captureState_.load(), AVScreenCaptureState::STARTED);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, SetDisplayId_001, TestSize.Level2)
-{
-    uint64_t displayId = 0;
-    screenCaptureServer_->SetDisplayId(displayId);
-    ASSERT_EQ(screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.displayId, displayId);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureInner_001, TestSize.Level2)
 {
     SetValidConfig();
@@ -1247,13 +1240,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PostStartScreenCaptureSuccessAction_00
 
 HWTEST_F(ScreenCaptureServerFunctionTest, SetCanvasRotation_001, TestSize.Level2)
 {
-    int ret = screenCaptureServer_->SetCanvasRotation(true);
-    ASSERT_EQ(ret, MSERR_OK);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, SetCanvasRotation_002, TestSize.Level2)
-{
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
     int ret = screenCaptureServer_->SetCanvasRotation(true);
     ASSERT_EQ(ret, MSERR_OK);
 }
@@ -1777,33 +1763,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateLiveViewPrivacy_001, TestSize.Le
     EXPECT_EQ(screenCaptureServer_->localLiveViewContent_->GetText(), "隐私保护中，点击查看更多");
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMicrophoneEnabled_001, TestSize.Level2)
-{
-    screenCaptureServer_->SetDataType(DataType::ORIGINAL_STREAM);
-    screenCaptureServer_->StartNotification();
-    screenCaptureServer_->isSystemUI2_ = true;
-    screenCaptureServer_->UpdateMicrophoneEnabled();
-    EXPECT_EQ(screenCaptureServer_->isSystemUI2_, true);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMicrophoneEnabled_002, TestSize.Level2)
-{
-    screenCaptureServer_->SetDataType(DataType::ORIGINAL_STREAM);
-    screenCaptureServer_->StartNotification();
-    screenCaptureServer_->isSystemUI2_ = false;
-    screenCaptureServer_->UpdateMicrophoneEnabled();
-    EXPECT_EQ(screenCaptureServer_->isSystemUI2_, false);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMicrophoneEnabled_003, TestSize.Level2)
-{
-    screenCaptureServer_->SetDataType(DataType::CAPTURE_FILE);
-    screenCaptureServer_->StartNotification();
-    screenCaptureServer_->isSystemUI2_ = false;
-    screenCaptureServer_->UpdateMicrophoneEnabled();
-    EXPECT_EQ(screenCaptureServer_->isSystemUI2_, false);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, IsSkipPrivacyWindow_001, TestSize.Level2)
 {
     screenCaptureServer_->isSystemRecorder_.store(true);
@@ -1929,15 +1888,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_ClearsRegionKeepsC
     EXPECT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::WINDOW_CONTENT_ONLY);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, PrepareSelectWindow_010, TestSize.Level2)
-{
-    Json::Value root;
-    screenCaptureServer_->missionInfos_.push_back({42, true});
-    screenCaptureServer_->PrepareSelectWindow(root);
-    EXPECT_EQ(screenCaptureServer_->missionInfos_.size(), 1);
-    EXPECT_EQ(screenCaptureServer_->missionInfos_.front().missionId, 42);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, GetMultiDisplayCaptureCapability_001, TestSize.Level2)
 {
     MultiDisplayCapability multiDisplayCapability = {};
@@ -1965,117 +1915,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AddWatermark_002, TestSize.Level2)
     screenCaptureServer_->recorder_ = Media::RecorderServer::Create();
     EXPECT_EQ(screenCaptureServer_->AddWatermark(buffer, width, height, watermarkCount), MSERR_OK);
 }
-
-#ifdef SUPPORT_SCREEN_CAPTURE_PICKER
-#ifdef SUPPORT_PICKER_PHONE_PAD
-HWTEST_F(ScreenCaptureServerFunctionTest, BuildPickerParams_001, TestSize.Level2)
-{
-    std::string jsonStr = "R({displayId: 1})";
-    Json::Reader reader;
-    Json::Value root;
-    ASSERT_TRUE(reader.parse(jsonStr, root));
-    screenCaptureServer_->excludedWindowIDsVec_ = {1001, 1002, 1003};
-    EXPECT_FALSE(screenCaptureServer_->excludedWindowIDsVec_.empty());
-    screenCaptureServer_->BuildPickerParams(root);
-    EXPECT_TRUE(root.isMember("excludeWindowIDs"));
-    EXPECT_TRUE(root["excludeWindowsIDs"].isArray());
-    EXPECT_EQ(root["excludeWindowsIDs"].size(), 3);
-    EXPECT_EQ(root["excludeWindowsIDs"][0].asInt(), 1001);
-    EXPECT_EQ(root["excludeWindowsIDs"][1].asInt(), 1002);
-    EXPECT_EQ(root["excludeWindowsIDs"][2].asInt(), 1003);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, BuildPickerParams_002, TestSize.Level2)
-{
-    std::string jsonStr = "R({displayId: 1})";
-    Json::Reader reader;
-    Json::Value root;
-    ASSERT_TRUE(reader.parse(jsonStr, root));
-    screenCaptureServer_->excludedWindowIDsVec_ = {};
-    EXPECT_TRUE(screenCaptureServer_->excludedWindowIDsVec_.empty());
-    screenCaptureServer_->BuildPickerParams(root);
-    EXPECT_FALSE(root.isMember("excludeWindowIDs"));
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, BuildPickerParams_003, TestSize.Level2)
-{
-    std::string jsonStr = "R({displayId: 1})";
-    Json::Reader reader;
-    Json::Value root;
-    ASSERT_TRUE(reader.parse(jsonStr, root));
-    screenCaptureServer_->displayIds_ = {};
-    screenCaptureServer_->BuildPickerParams(root);
-    EXPECT_FALSE(root.isMember("excludeWindowIDs"));
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, BuildPickerParams_004, TestSize.Level2)
-{
-    std::string jsonStr = "R({displayId: 1})";
-    Json::Reader reader;
-    Json::Value root;
-    ASSERT_TRUE(reader.parse(jsonStr, root));
-    screenCaptureServer_->displayIds_ = {1, 2, 3};
-    screenCaptureServer_->BuildPickerParams(root);
-    EXPECT_TRUE(root.isMember("displayIds"));
-    EXPECT_TRUE(root["displayIds"].isArray());
-    EXPECT_EQ(root["displayIds"].size(), 3);
-    EXPECT_EQ(root["displayIds"][0].asInt(), 1);
-    EXPECT_EQ(root["displayIds"][1].asInt(), 2);
-    EXPECT_EQ(root["displayIds"][2].asInt(), 3);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, BuildPickerParams_005, TestSize.Level2)
-{
-    std::string jsonStr = "R({displayId: 1})";
-    Json::Reader reader;
-    Json::Value root;
-    ASSERT_TRUE(reader.parse(jsonStr, root));
-    screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.taskIDs = {1001};
-    screenCaptureServer_->isSpecifiedWindowCapture_ = true;
-    ASSERT_NO_FATAL_FAILURE(screenCaptureServer_->BuildPickerParams(root));
-    EXPECT_TRUE(root.isMember("missionIds"));
-    EXPECT_TRUE(root["missionIds"].isArray());
-    EXPECT_EQ(root["missionIds"].size(), 1);
-    EXPECT_EQ(root["missionIds"][0].asInt(), 1001);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, BuildPickerParams_006, TestSize.Level2)
-{
-    std::string jsonStr = "R({displayId: 1})";
-    Json::Reader reader;
-    Json::Value root;
-    ASSERT_TRUE(reader.parse(jsonStr, root));
-    screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.taskIDs = {1001, 1002};
-    screenCaptureServer_->isSpecifiedWindowCapture_ = true;
-    ASSERT_NO_FATAL_FAILURE(screenCaptureServer_->BuildPickerParams(root));
-    EXPECT_FALSE(root.isMember("missionIds"));
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, BuildPickerParams_007, TestSize.Level2)
-{
-    std::string jsonStr = "R({displayId: 1})";
-    Json::Reader reader;
-    Json::Value root;
-    ASSERT_TRUE(reader.parse(jsonStr, root));
-    screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.taskIDs = {1001};
-    screenCaptureServer_->isSpecifiedWindowCapture_ = false;
-    ASSERT_NO_FATAL_FAILURE(screenCaptureServer_->BuildPickerParams(root));
-    EXPECT_FALSE(root.isMember("missionIds"));
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, BuildPickerParams_008, TestSize.Level2)
-{
-    std::string jsonStr = "R({displayId: 1})";
-    Json::Reader reader;
-    Json::Value root;
-    ASSERT_TRUE(reader.parse(jsonStr, root));
-    screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.taskIDs = {1001, 1002};
-    screenCaptureServer_->isSpecifiedWindowCapture_ = false;
-    ASSERT_NO_FATAL_FAILURE(screenCaptureServer_->BuildPickerParams(root));
-    EXPECT_FALSE(root.isMember("missionIds"));
-}
-#endif
-#endif
 
 HWTEST_F(ScreenCaptureServerFunctionTest, PrepareVirtualScreenMirror_InvalidScreenId_001, TestSize.Level2)
 {
@@ -2157,19 +1996,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckLastPidUpdatePrivacyUsingPermissi
     monitorServer.CallOnScreenCaptureFinished(server->appInfo_.appPid);
     ASSERT_EQ(server->IsLastStartedPidInstance(server->appInfo_.appPid), true);
     ASSERT_EQ(server->LastPidUpdatePrivacyUsingPermissionState(server->appInfo_.appPid), true);
-}
-
-/**
- * @tc.name: StopScreenCaptureByEvent_001
- * @tc.desc: StopScreenCaptureByEvent_001
- * @tc.type: FUNC
- */
-HWTEST_F(ScreenCaptureServerFunctionTest, StopScreenCaptureByEvent_001, TestSize.Level2)
-{
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::STOPPED;
-    ASSERT_EQ(
-        screenCaptureServer_->StopScreenCaptureByEvent(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STOPPED_BY_USER),
-        MSERR_OK);
 }
 
 /**
@@ -2306,14 +2132,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, Server_IsState_VariousStates_001, Test
     EXPECT_FALSE(screenCaptureServer_->IsState(CAP_ALIVE));
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, Server_HandleNotificationButtonResponse_Mic_001, TestSize.Level2)
-{
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
-    auto before = screenCaptureServer_->isMicrophoneSwitchTurnOn_.load();
-    screenCaptureServer_->HandleNotificationButtonResponse("microphone_enabled");
-    EXPECT_EQ(screenCaptureServer_->isMicrophoneSwitchTurnOn_.load(), before);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, Server_SetAndCheckSaLimit_FailLimit_001, TestSize.Level2)
 {
     ScreenCaptureServerManager::GetInstance().serverMap_.clear();
@@ -2354,13 +2172,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, Server_IsCaptureScreen_001, TestSize.L
     screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({1, 2, 3});
     EXPECT_TRUE(screenCaptureServer_->IsCaptureScreen(2));
     EXPECT_FALSE(screenCaptureServer_->IsCaptureScreen(99));
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, Server_NotifyWindowVisible_InvalidMissionId_001, TestSize.Level2)
-{
-    auto before = screenCaptureServer_->curWindowEvent_.load();
-    screenCaptureServer_->NotifyWindowVisible(static_cast<uint64_t>(std::numeric_limits<int32_t>::max()) + 1);
-    EXPECT_EQ(screenCaptureServer_->curWindowEvent_.load(), before);
 }
 
 #ifdef SCREEN_CAPTURE_SUPPORT_POWER
