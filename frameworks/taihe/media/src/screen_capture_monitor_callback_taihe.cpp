@@ -82,8 +82,15 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureStarted(int32_t pid)
     cb->callbackName = EVENT_SYSTEM_SCREEN_RECORD;
     cb->captureEvent = ScreenCaptureMonitorEvent::SCREENCAPTURE_STARTED;
     MEDIA_LOGI("OnScreenCaptureStarted E");
-    auto task = [this, cb]() {
-        this->OnTaiheCaptureCallBack(cb);
+    OHOS::wptr<ScreenCaptureMonitorCallback> self(this);
+    auto task = [self, cb]() {
+        auto sp = self.Promote();
+        if (sp != nullptr) {
+            sp->OnTaiheCaptureCallBack(cb);
+        } else {
+            MEDIA_LOGW("ScreenCaptureMonitorCallback has been destroyed, drop callback");
+            delete cb;
+        }
     };
     bool ret = mainHandler_->PostTask(task, "OnScreenCaptureStarted", 0,
         OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
@@ -114,8 +121,15 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureFinished(int32_t pid)
     cb->callbackName = EVENT_SYSTEM_SCREEN_RECORD;
     cb->captureEvent = ScreenCaptureMonitorEvent::SCREENCAPTURE_STOPPED;
     MEDIA_LOGI("OnScreenCaptureFinished E");
-    auto task = [this, cb]() {
-        this->OnTaiheCaptureCallBack(cb);
+    OHOS::wptr<ScreenCaptureMonitorCallback> self(this);
+    auto task = [self, cb]() {
+        auto sp = self.Promote();
+        if (sp != nullptr) {
+            sp->OnTaiheCaptureCallBack(cb);
+        } else {
+            MEDIA_LOGW("ScreenCaptureMonitorCallback has been destroyed, drop callback");
+            delete cb;
+        }
     };
     bool ret = mainHandler_->PostTask(task, "OnScreenCaptureFinished", 0,
         OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
@@ -140,8 +154,15 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureDied()
     cb->callbackName = EVENT_SYSTEM_SCREEN_RECORD;
     cb->captureEvent = ScreenCaptureMonitorEvent::SCREENCAPTURE_DIED;
     MEDIA_LOGI("ScreenCaptureMonitorCallback::OnScreenCaptureDied E");
-    auto task = [this, cb]() {
-        this->OnTaiheCaptureCallBack(cb);
+    OHOS::wptr<ScreenCaptureMonitorCallback> self(this);
+    auto task = [self, cb]() {
+        auto sp = self.Promote();
+        if (sp != nullptr) {
+            sp->OnTaiheCaptureCallBack(cb);
+        } else {
+            MEDIA_LOGW("ScreenCaptureMonitorCallback has been destroyed, drop callback");
+            delete cb;
+        }
     };
     bool ret = mainHandler_->PostTask(task, "OnScreenCaptureDied", 0,
         OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});

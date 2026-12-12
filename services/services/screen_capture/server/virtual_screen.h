@@ -88,7 +88,7 @@ private:
     int32_t UpdateWindowMirrorTo(const Rosen::WindowMirrorOption &option, const MirrorContext &ctx);
     int32_t ApplyWindowMirrorUpdate(const MirrorVariant &variant, const MirrorContext &ctx);
     int32_t RebuildAs(const MirrorVariant &target, const MirrorContext &ctx);
-    int32_t SwitchMirrorTo(const WindowMirror &, const WindowMirror &tgt, const MirrorVariant &target,
+    int32_t SwitchMirrorTo(const WindowMirror &, const WindowMirror &, const MirrorVariant &target,
         const MirrorContext &ctx);
     int32_t SwitchMirrorTo(const RegularMirror &, const RegularMirror &tgt, const MirrorVariant &target,
         const MirrorContext &ctx);

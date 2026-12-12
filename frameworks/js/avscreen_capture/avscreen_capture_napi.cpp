@@ -370,7 +370,9 @@ void AVScreenCaptureNapi::AsyncJsReportAVScreenCaptureUserChoice(napi_env env, v
 
     if (asyncCtx->task_) {
         auto result = asyncCtx->task_->GetResult();
-        if (result.Value().first != MSERR_EXT_API9_OK) {
+        if (!result.HasResult()) {
+            asyncCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "task canceled before execution");
+        } else if (result.Value().first != MSERR_EXT_API9_OK) {
             asyncCtx->SignError(result.Value().first, result.Value().second);
         }
     }
@@ -733,7 +735,9 @@ void AVScreenCaptureNapi::AsyncJsTaskExecute(napi_env env, void *data)
     CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
     if (asyncCtx->task_) {
         auto result = asyncCtx->task_->GetResult();
-        if (result.Value().first != MSERR_EXT_API9_OK) {
+        if (!result.HasResult()) {
+            asyncCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "task canceled before execution");
+        } else if (result.Value().first != MSERR_EXT_API9_OK) {
             asyncCtx->SignError(result.Value().first, result.Value().second);
         }
     }
@@ -1509,11 +1513,11 @@ napi_value AVScreenCaptureNapi::ExecuteByPromise(napi_env env, napi_callback_inf
 
         if (asyncCtx->task_) {
             auto result = asyncCtx->task_->GetResult();
-            if (result.Value().first != MSERR_EXT_API9_OK) {
+            if (!result.HasResult()) {
+                asyncCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "task canceled before execution");
+            } else if (result.Value().first != MSERR_EXT_API9_OK) {
                 asyncCtx->SignError(result.Value().first, result.Value().second);
-            }
-
-            if (result.Value().first == MSERR_EXT_API9_OK) {
+            } else {
                 asyncCtx->JsResult = std::make_unique<MediaJsResultString>(result.Value().second);
             }
         }
@@ -1714,6 +1718,12 @@ napi_value AVScreenCaptureNapi::JsAddWatermark(napi_env env, napi_callback_info 
         (void)asyncCtx->napi->taskQue_->EnqueueTask(asyncCtx->task_);
         asyncCtx->opt_ = opt;
     }
+    ON_SCOPE_EXIT(0) {
+        if (asyncCtx->task_ != nullptr) {
+            asyncCtx->task_->Cancel();
+            (void)asyncCtx->task_->GetResult();
+        }
+    };
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
@@ -1722,21 +1732,21 @@ napi_value AVScreenCaptureNapi::JsAddWatermark(napi_env env, napi_callback_info 
         CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
         if (asyncCtx->task_) {
             auto result = asyncCtx->task_->GetResult();
-            if (result.Value().first != MSERR_EXT_API9_OK) {
+            if (!result.HasResult()) {
+                asyncCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "task canceled before execution");
+            } else if (result.Value().first != MSERR_EXT_API9_OK) {
                 asyncCtx->SignError(result.Value().first, result.Value().second);
-            }
-
-            if ((result.Value().first == MSERR_EXT_API9_OK) &&
-                (asyncCtx->opt_ == AVScreenCapturegOpt::ADD_WATERMARK)) {
+            } else if (asyncCtx->opt_ == AVScreenCapturegOpt::ADD_WATERMARK) {
                 asyncCtx->JsResult = std::make_unique<MediaJsResultInt>(asyncCtx->addWatermarkCount_);
             }
         }
         MEDIA_LOGI("The js thread of AddWatermark finishes execution and returns");
     }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
-    ON_SCOPE_EXIT(0) {
+    ON_SCOPE_EXIT(1) {
         napi_delete_async_work(env, asyncCtx->work);
     };
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
+    CANCEL_SCOPE_EXIT_GUARD(1);
     CANCEL_SCOPE_EXIT_GUARD(0);
     asyncCtx.release();
 
