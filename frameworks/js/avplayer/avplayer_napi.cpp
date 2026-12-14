@@ -1224,18 +1224,18 @@ napi_value AVPlayerNapi::JsCheckSupportPlaybackCommand(napi_env env, napi_callba
     MediaTrace trace("AVPlayerNapi::checkSupportPlaybackCommand");
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
-    MEDIA_LOGI("JsCheckSupportPlaybackCommand In"); 
+    MEDIA_LOGI("JsCheckSupportPlaybackCommand In");
     auto promiseCtx = std::make_unique<AVPlayerContext>(env);
     napi_value args[1] = { nullptr };
     size_t argCount = 1;
     promiseCtx->napi = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
     promiseCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
-    promiseCtx->deferred = CommonNapi::CreatePromise(env, promiseCtx->callbackRef, result); 
+    promiseCtx->deferred = CommonNapi::CreatePromise(env, promiseCtx->callbackRef, result);
     int32_t commandValue = -1;
     if (args[0] != nullptr) {
         napi_get_value_int32(env, args[0], &commandValue);
     }
-    promiseCtx->commandValue = commandValue; 
+    promiseCtx->commandValue = commandValue;
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "JsCheckSupportPlaybackCommand", NAPI_AUTO_LENGTH, &resource);
     NAPI_CALL(env, napi_create_async_work(env, nullptr, resource,
@@ -1245,7 +1245,7 @@ napi_value AVPlayerNapi::JsCheckSupportPlaybackCommand(napi_env env, napi_callba
             auto jsPlayer = promiseCtx->napi;
             CHECK_AND_RETURN_LOG(jsPlayer != nullptr, "jsPlayer is nullptr!");
             auto player = jsPlayer->GetPlayerInstance();
-            CHECK_AND_RETURN_LOG(player != nullptr, "player_ is nullptr!"); 
+            CHECK_AND_RETURN_LOG(player != nullptr, "player_ is nullptr!");
             if (promiseCtx->commandValue < static_cast<int32_t>(PlaybackCommand::PLAYBACK_COMMAND_SEEK) ||
                 promiseCtx->commandValue > static_cast<int32_t>(PlaybackCommand::PLAYBACK_COMMAND_RATE)) {
                 promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER,
@@ -1259,7 +1259,6 @@ napi_value AVPlayerNapi::JsCheckSupportPlaybackCommand(napi_env env, napi_callba
                         ". CheckSupportPlaybackCommand operation only supports prepared/playing/paused/completed.");
                 return;
             }
- 
             bool support = false;
             auto command = static_cast<PlaybackCommand>(promiseCtx->commandValue);
             int32_t ret = player->CheckSupportPlaybackCommand(command, support);
