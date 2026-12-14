@@ -1692,25 +1692,36 @@ int32_t AVScreenCaptureNapi::AddWatermark(std::shared_ptr<PixelMap> &pixelMap,
     return screenCapture_->AddWatermark(buffer, watermarkConfig->width, watermarkConfig->height, watermarkCount);
 }
 
+void AVScreenCaptureNapi::HandleAddWatermarkTaskResult(AVScreenCaptureAsyncContext &asyncCtx)
+{
+    if (asyncCtx.task_ == nullptr) {
+        return;
+    }
+    auto result = asyncCtx.task_->GetResult();
+    if (!result.HasResult()) {
+        asyncCtx.SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "task canceled before execution");
+    } else if (result.Value().first != MSERR_EXT_API9_OK) {
+        asyncCtx.SignError(result.Value().first, result.Value().second);
+    } else if (asyncCtx.opt_ == AVScreenCapturegOpt::ADD_WATERMARK) {
+        asyncCtx.JsResult = std::make_unique<MediaJsResultInt>(asyncCtx.addWatermarkCount_);
+    }
+}
+
 napi_value AVScreenCaptureNapi::JsAddWatermark(napi_env env, napi_callback_info info)
 {
     MediaTrace trace("AVScreenCapture::JsAddWatermark");
     const std::string &opt = AVScreenCapturegOpt::ADD_WATERMARK;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
-    const int32_t maxParam = 2;
-    size_t argCount = maxParam;
-    napi_value args[maxParam] = { nullptr };
-
+    size_t argCount = 2;
+    napi_value args[2] = { nullptr };
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
-
     auto asyncCtx = std::make_unique<AVScreenCaptureAsyncContext>(env);
     CHECK_AND_RETURN_RET_LOG(asyncCtx != nullptr, result, "failed to get AsyncContext");
     asyncCtx->napi = AVScreenCaptureNapi::GetJsInstanceAndArgs(env, info, argCount, args);
     CHECK_AND_RETURN_RET_LOG(asyncCtx->napi != nullptr, result, "failed to GetJsInstanceAndArgs");
     CHECK_AND_RETURN_RET_LOG(asyncCtx->napi->taskQue_ != nullptr, result, "taskQue is nullptr!");
-
     asyncCtx->deferred = CommonNapi::CreatePromise(env, nullptr, result);
 
     if (asyncCtx->napi->GetWatermarkParam(asyncCtx, env, args[0], args[1]) == MSERR_OK) {
@@ -1724,32 +1735,17 @@ napi_value AVScreenCaptureNapi::JsAddWatermark(napi_env env, napi_callback_info 
             (void)asyncCtx->task_->GetResult();
         }
     };
-
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
     NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void* data) {
-        AVScreenCaptureAsyncContext* asyncCtx = reinterpret_cast<AVScreenCaptureAsyncContext *>(data);
-        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
-        if (asyncCtx->task_) {
-            auto result = asyncCtx->task_->GetResult();
-            if (!result.HasResult()) {
-                asyncCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "task canceled before execution");
-            } else if (result.Value().first != MSERR_EXT_API9_OK) {
-                asyncCtx->SignError(result.Value().first, result.Value().second);
-            } else if (asyncCtx->opt_ == AVScreenCapturegOpt::ADD_WATERMARK) {
-                asyncCtx->JsResult = std::make_unique<MediaJsResultInt>(asyncCtx->addWatermarkCount_);
-            }
-        }
+        HandleAddWatermarkTaskResult(*reinterpret_cast<AVScreenCaptureAsyncContext *>(data));
         MEDIA_LOGI("The js thread of AddWatermark finishes execution and returns");
     }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
-    ON_SCOPE_EXIT(1) {
-        napi_delete_async_work(env, asyncCtx->work);
-    };
+    ON_SCOPE_EXIT(1) { napi_delete_async_work(env, asyncCtx->work); };
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     CANCEL_SCOPE_EXIT_GUARD(1);
     CANCEL_SCOPE_EXIT_GUARD(0);
     asyncCtx.release();
-
     MEDIA_LOGI("Js %{public}s End", opt.c_str());
     return result;
 }
