@@ -1252,12 +1252,8 @@ napi_value AVPlayerNapi::JsCheckSupportPlaybackCommand(napi_env env, napi_callba
                     "Parameter error. Possible causes: invalid parameters, please check playback command");
                 return;
             }
-            auto state = jsPlayer->GetCurrentState();
-            if (!jsPlayer->IsControllable()) {
-                promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
-                    "Operation not allowed. current state is " + state +
-                        ". CheckSupportPlaybackCommand operation only supports prepared/playing/paused/completed.");
-                return;
+            if (!CheckControllableState(jsPlayer, "checkSupportPlaybackCommand")) {
+                  return;
             }
             bool support = false;
             auto command = static_cast<PlaybackCommand>(promiseCtx->commandValue);
@@ -4061,7 +4057,7 @@ bool AVPlayerNapi::CheckControllableState(AVPlayerNapi *jsPlayer, const std::str
     auto state = jsPlayer->GetCurrentState();
     if (!jsPlayer->IsControllable()) {
         jsPlayer->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
-            "The current state is " + state +
+            "Operation not allowed. The current state is " + state +
                 ", " + operationName + " operation only support prepared/playing/paused/completed state.");
         return false;
     }
