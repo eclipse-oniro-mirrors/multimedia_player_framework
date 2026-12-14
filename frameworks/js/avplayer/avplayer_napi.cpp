@@ -1249,7 +1249,7 @@ napi_value AVPlayerNapi::JsCheckSupportPlaybackCommand(napi_env env, napi_callba
             if (promiseCtx->commandValue < static_cast<int32_t>(PlaybackCommand::PLAYBACK_COMMAND_SEEK) ||
                 promiseCtx->commandValue > static_cast<int32_t>(PlaybackCommand::PLAYBACK_COMMAND_RATE)) {
                 promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER,
-                    "[Async] Parameter error. Possible causes: invalid parameters, please check playback command");
+                    "Parameter error. Possible causes: invalid parameters, please check playback command");
                 return;
             }
             auto state = jsPlayer->GetCurrentState();
