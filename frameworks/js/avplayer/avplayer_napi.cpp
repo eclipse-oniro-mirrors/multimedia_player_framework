@@ -1011,11 +1011,11 @@ napi_value AVPlayerNapi::JsSetPlaybackRange(napi_env env, napi_callback_info inf
         || napi_get_value_int32(env, args[INDEX_A], &startTimeMs) != napi_ok ||
         napi_get_value_int32(env, args[INDEX_B], &endTimeMs) != napi_ok ||
         startTimeMs < PLAY_RANGE_DEFAULT_VALUE || endTimeMs < PLAY_RANGE_DEFAULT_VALUE) {
-        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check start or end time");
+        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: invalid parameters, please check start or end time");
     } else if (argCount > ARRAY_ARG_COUNTS_TWO && (napi_typeof(env, args[INDEX_C], &valueType) != napi_ok ||
         valueType != napi_number || napi_get_value_int32(env, args[INDEX_C], &mode) != napi_ok ||
         mode < SEEK_PREVIOUS_SYNC || mode > SEEK_MODE_CLOSEST)) {
-        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check seek mode");
+        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: invalid parameters, please check seek mode");
     } else if (IsListMode(jsPlayer)) {
         promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "in list mode, unsupport setPlaybackRange operation");
     } else {
@@ -1424,7 +1424,7 @@ napi_value AVPlayerNapi::JsAddSubtitleUrl(napi_env env, napi_callback_info info)
 
     napi_valuetype valueType = napi_undefined;
     if (argCount < 1 || napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_string) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "url is not string");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: url is not string");
         return result;
     }
 
@@ -1449,7 +1449,7 @@ napi_value AVPlayerNapi::JsAddSubtitleAVFileDescriptor(napi_env env, napi_callba
     if (status != napi_ok) {
         MEDIA_LOGE("JsAddSubtitleAVFileDescriptor status != napi_ok");
         jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
-            "invalid parameters, please check JsAddSubtitleAVFileDescriptor");
+            "Parameter error. Possible causes: invalid parameters, please check JsAddSubtitleAVFileDescriptor");
         return result;
     }
     int64_t offset = -1;
@@ -1467,7 +1467,7 @@ napi_value AVPlayerNapi::JsAddSubtitleAVFileDescriptor(napi_env env, napi_callba
     auto task = std::make_shared<TaskHandler<void>>([jsPlayer, subtitleFd, offset, length]() {
         if (jsPlayer->player_ != nullptr) {
             if (jsPlayer->player_->AddSubSource(subtitleFd, offset, length) != MSERR_OK) {
-                jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "failed to AddSubtitleAVFileDescriptor");
+                jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: failed to AddSubtitleAVFileDescriptor");
             }
         }
     });
@@ -1652,7 +1652,7 @@ napi_value AVPlayerNapi::JsSetDecryptConfig(napi_env env, napi_callback_info inf
     bool svp = 0;
     napi_status status = napi_get_value_bool(env, args[1], &svp);
     if (status != napi_ok) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "secureVideoPath type should be boolean.");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: secureVideoPath type should be boolean.");
         return result;
     }
     napi_value sessionObj;
@@ -1661,7 +1661,7 @@ napi_value AVPlayerNapi::JsSetDecryptConfig(napi_env env, napi_callback_info inf
 
     napi_valuetype valueType;
     if (argCount < 1 || napi_typeof(env, sessionObj, &valueType) != napi_ok || valueType != napi_object) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "mediaKeySession should be drm.MediaKeySession.");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: mediaKeySession should be drm.MediaKeySession.");
         return result;
     }
     napi_value nativePointer = nullptr;
@@ -2001,18 +2001,18 @@ napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info 
         promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "The current state is " + currentState +
                 ",SetPlaybackStrategy only supports initialized / stopped state.");
     } else if (napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_object) {
-        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check input parameter");
+        promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: invalid parameters, please check input parameter");
     } else {
         AVPlayStrategyTmp strategyTmp;
         (void)CommonNapi::GetPlayStrategy(env, args[0], strategyTmp);
         if ((jsPlayer->GetJsApiVersion() < API_VERSION_17) &&
             (strategyTmp.mutedMediaType != MediaType::MEDIA_TYPE_AUD)) {
-            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "only support mute media type audio now");
+            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: only support mute media type audio now");
         } else if (!jsPlayer->IsPalyingDurationValid(strategyTmp)) {
             promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER,
-                                  "playing duration is above buffer duration or below zero");
+                                  "Parameter error. Possible causes: playing duration is above buffer duration or below zero");
         } else if (!jsPlayer->IsLivingMaxDelayTimeValid(strategyTmp)) {
-            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "thresholdForAutoQuickPlay is invalid");
+            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: thresholdForAutoQuickPlay is invalid");
         } else {
             AVPlayStrategy strategy;
             jsPlayer->GetAVPlayStrategyFromStrategyTmp(strategy, strategyTmp);
@@ -2591,11 +2591,11 @@ napi_value AVPlayerNapi::JsSetMediaSource(napi_env env, napi_callback_info info)
     jsPlayer->StartListenCurrentResource(); // Listen to the events of the current resource
     napi_valuetype valueType = napi_undefined;
     if (argCount < MIN_ARG_COUNTS || napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_object) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "src type should be MediaSource.");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: src type should be MediaSource.");
         return result;
     }
     if (argCount > MAX_ARG_COUNTS) { // api allow one param
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: invalid parameters, please check");
         return result;
     }
     std::shared_ptr<AVMediaSourceTmp> srcTmp = MediaSourceNapi::GetMediaSource(env, args[0]);
@@ -2606,13 +2606,13 @@ napi_value AVPlayerNapi::JsSetMediaSource(napi_env env, napi_callback_info info)
     struct AVPlayStrategyTmp strategyTmp;
     struct AVPlayStrategy strategy;
     if (!CommonNapi::GetPlayStrategy(env, args[1], strategyTmp)) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "strategy type should be PlaybackStrategy.");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: strategy type should be PlaybackStrategy.");
         return result;
     } else if (!jsPlayer->IsPalyingDurationValid(strategyTmp)) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "playing duration is invalid");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: playing duration is invalid");
         return result;
     } else if (!jsPlayer->IsLivingMaxDelayTimeValid(strategyTmp)) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "thresholdForAutoQuickPlay is invalid");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: thresholdForAutoQuickPlay is invalid");
         return result;
     }
     jsPlayer->GetAVPlayStrategyFromStrategyTmp(strategy, strategyTmp);
@@ -4425,14 +4425,14 @@ napi_value AVPlayerNapi::JsDeselectTrack(napi_env env, napi_callback_info info)
 
     napi_valuetype valueType = napi_undefined;
     if (argCount < 1 || napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_number) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. track index is not number");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: track index is not number");
         return result;
     }
 
     int32_t index = -1;
     napi_status status = napi_get_value_int32(env, args[0], &index);
     if (status != napi_ok || index < 0) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "invalid parameters, please check the track index");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Possible causes: invalid parameters, please check the track index");
         return result;
     }
 
