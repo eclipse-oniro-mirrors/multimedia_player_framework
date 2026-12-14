@@ -193,6 +193,14 @@ std::shared_ptr<ScreenCaptureObject> GetValidCaptureObject(struct OH_AVScreenCap
     return it->second;
 }
 
+ScreenCaptureObject *GetScreenCaptureObj(struct OH_AVScreenCapture *capture)
+{
+    CHECK_AND_RETURN_RET(capture != nullptr, nullptr);
+    auto screenCaptureObjSp = GetValidCaptureObject(capture);
+    CHECK_AND_RETURN_RET(screenCaptureObjSp != nullptr, nullptr);
+    return screenCaptureObjSp.get();
+}
+
 std::shared_ptr<NativeScreenCaptureCallback> GetRegisteredCallback(struct ScreenCaptureObject *screenCaptureObj)
 {
     CHECK_AND_RETURN_RET(screenCaptureObj != nullptr, nullptr);
@@ -259,11 +267,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_ExcludeContent(struct OH_AVScreen
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture is null");
 
@@ -296,11 +302,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_ExcludePickerWindows(
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
 #ifdef SUPPORT_SCREEN_CAPTURE_PICKER
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture is null");
     CHECK_AND_RETURN_RET_LOG(windowCount >= 0 && windowCount < MAX_WINDOWS_LEN,
@@ -330,11 +334,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetPickerMode(
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
 #ifdef SUPPORT_SCREEN_CAPTURE_PICKER
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture is null");
 
@@ -355,12 +357,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_Init(struct OH_AVScreenCapture *c
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -376,12 +375,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_StartScreenCapture(struct OH_AVSc
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -406,10 +402,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_StartScreenCaptureWithSurface(str
     CHECK_AND_RETURN_RET_LOG(window->surface != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "Input window surface is nullptr!");
 
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -428,12 +423,10 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_StopScreenCapture(struct OH_AVScr
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    MEDIA_LOGI("OH_AVScreenCapture_StopScreenCapture In: %{public}" PRIu64, screenCaptureObjSp->uniqueId_);
-    auto *screenCaptureObj = screenCaptureObjSp.get();
+    MEDIA_LOGI("OH_AVScreenCapture_StopScreenCapture In: %{public}" PRIu64, screenCaptureObj->uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -448,12 +441,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_StartScreenRecording(struct OH_AV
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -472,12 +462,10 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_StopScreenRecording(struct OH_AVS
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    MEDIA_LOGI("OH_AVScreenCapture_StopScreenRecording In: %{public}" PRIu64, screenCaptureObjSp->uniqueId_);
-    auto *screenCaptureObj = screenCaptureObjSp.get();
+    MEDIA_LOGI("OH_AVScreenCapture_StopScreenRecording In: %{public}" PRIu64, screenCaptureObj->uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -492,12 +480,10 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_PresentPicker(struct OH_AVScreenC
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    MEDIA_LOGI("OH_AVScreenCapture_PresentPicker In: %{public}" PRIu64, screenCaptureObjSp->uniqueId_);
-    auto *screenCaptureObj = screenCaptureObjSp.get();
+    MEDIA_LOGI("OH_AVScreenCapture_PresentPicker In: %{public}" PRIu64, screenCaptureObj->uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -520,10 +506,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_AcquireAudioBuffer(struct OH_AVSc
     CHECK_AND_RETURN_RET_LOG(audiobuffer != nullptr && (*audiobuffer != nullptr), AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "input OH_AudioBuffer **audiobuffer is nullptr!");
 
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -557,9 +542,8 @@ OH_NativeBuffer* OH_AVScreenCapture_AcquireVideoBuffer(struct OH_AVScreenCapture
     CHECK_AND_RETURN_RET_LOG(timestamp != nullptr, nullptr, "input timestamp is nullptr!");
     CHECK_AND_RETURN_RET_LOG(region != nullptr, nullptr, "input region is nullptr!");
 
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, nullptr, "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, nullptr, "invalid capture handle");
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr, nullptr, "screenCapture_ is null");
 
     auto screenCaptureCb = GetRegisteredCallback(screenCaptureObj);
@@ -593,12 +577,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_ReleaseVideoBuffer(struct OH_AVSc
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -628,12 +609,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_ReleaseAudioBuffer(struct OH_AVSc
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -654,12 +632,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetCallback(struct OH_AVScreenCap
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
     std::shared_ptr<NativeScreenCaptureCallback> cb;
@@ -723,12 +698,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetMicrophoneEnabled(struct OH_AV
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -747,10 +719,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetStateCallback(struct OH_AVScre
     MEDIA_LOGD("OH_AVScreenCapture_SetStateCallback S");
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input stateCallback is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -775,10 +746,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetCaptureContentChangedCallback(
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "input contentChangedCallback is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -801,10 +771,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetErrorCallback(struct OH_AVScre
     MEDIA_LOGD("OH_AVScreenCapture_SetErrorCallback S");
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input errorCallback is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -827,10 +796,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetDataCallback(struct OH_AVScree
     MEDIA_LOGD("OH_AVScreenCapture_SetDataCallback E");
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input dataCallback is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -850,12 +818,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetCanvasRotation(struct OH_AVScr
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
                              AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -874,12 +839,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_ShowCursor(struct OH_AVScreenCapt
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
                              AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
     int32_t ret = screenCaptureObj->screenCapture_->ShowCursor(showCursor);
@@ -920,12 +882,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_ResizeCanvas(struct OH_AVScreenCa
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
                              AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -947,11 +906,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SkipPrivacyMode(struct OH_AVScree
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
                              AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
     CHECK_AND_RETURN_RET_LOG(windowCount >= 0 && windowCount < MAX_WINDOWS_LEN,
@@ -979,12 +936,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetMaxVideoFrameRate(struct OH_AV
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
                              AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -1009,10 +963,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetDisplayCallback(struct OH_AVSc
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input displayCallback is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -1054,10 +1007,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetCaptureAreaHighlight(struct OH
 #endif
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr");
 
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture is nullptr");
 
@@ -1085,10 +1037,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetCaptureStrategy(struct OH_AVSc
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr");
     CHECK_AND_RETURN_RET_LOG(strategy != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input strategy is nullptr");
 
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture is nullptr");
 
@@ -1116,11 +1067,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetCaptureArea(struct OH_AVScreen
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
     MEDIA_LOGD("OH_AVScreenCapture_SetCaptureArea S");
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -1170,10 +1119,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetSelectionCallback(struct OH_AV
     MEDIA_LOGD("OH_AVScreenCapture_SetSelectionCallback S");
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input callback is nullptr");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
     CHECK_AND_RETURN_RET_LOG(!screenCaptureObj->isStart,
@@ -1324,10 +1272,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_GetMultiDisplayCaptureCapability(
     CHECK_AND_RETURN_RET_LOG(displayIds != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "input displayIds invalid, nullptr but size not 0!");
     CHECK_AND_RETURN_RET_LOG(capability != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capability invalid!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "screenCapture_ is null");
     std::vector<uint64_t> displayIdList;
@@ -1352,10 +1299,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetPrivacyProtectCallback(struct 
     MEDIA_LOGD("OH_AVScreenCapture_SetPrivacyProtectCallback S");
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input callback is nullptr");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    auto *screenCaptureObj = screenCaptureObjSp.get();
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
     CHECK_AND_RETURN_RET_LOG(!screenCaptureObj->isStart,
@@ -1377,12 +1323,10 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_PauseScreenCapture(struct OH_AVSc
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    MEDIA_LOGI("OH_AVScreenCapture_PauseScreenCapture In: %{public}" PRIu64, screenCaptureObjSp->uniqueId_);
-    auto *screenCaptureObj = screenCaptureObjSp.get();
+    MEDIA_LOGI("OH_AVScreenCapture_PauseScreenCapture In: %{public}" PRIu64, screenCaptureObj->uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
@@ -1396,12 +1340,10 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_ResumeScreenCapture(struct OH_AVS
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
-    CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
-    std::shared_ptr<ScreenCaptureObject> screenCaptureObjSp = GetValidCaptureObject(capture);
-    CHECK_AND_RETURN_RET_LOG(screenCaptureObjSp != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+    auto *screenCaptureObj = GetScreenCaptureObj(capture);
+    CHECK_AND_RETURN_RET_LOG(screenCaptureObj != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
         "invalid capture handle");
-    MEDIA_LOGI("OH_AVScreenCapture_ResumeScreenCapture In: %{public}" PRIu64, screenCaptureObjSp->uniqueId_);
-    auto *screenCaptureObj = screenCaptureObjSp.get();
+    MEDIA_LOGI("OH_AVScreenCapture_ResumeScreenCapture In: %{public}" PRIu64, screenCaptureObj->uniqueId_);
     CHECK_AND_RETURN_RET_LOG(screenCaptureObj->screenCapture_ != nullptr,
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
 
