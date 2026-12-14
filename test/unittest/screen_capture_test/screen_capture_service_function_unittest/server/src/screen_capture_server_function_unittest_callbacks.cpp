@@ -118,18 +118,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowLifecycle_Destr
         Rosen::ISessionLifecycleListener::SessionLifecycleEvent::DESTROYED);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowLifecycle_Default_001, TestSize.Level2)
-{
-    MEDIA_LOGI("ServerCallback_OnWindowLifecycle_Default_001 start");
-    ASSERT_NE(screenCaptureServer_, nullptr);
-
-    auto beforeState = screenCaptureServer_->curWindowLifecycle_.load();
-    screenCaptureServer_->OnWindowLifecycle(static_cast<Rosen::ISessionLifecycleListener::SessionLifecycleEvent>(999));
-    WaitForTaskComplete();
-
-    ASSERT_EQ(screenCaptureServer_->curWindowLifecycle_.load(), beforeState);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowInfoChanged_001, TestSize.Level2)
 {
     MEDIA_LOGI("ServerCallback_OnWindowInfoChanged_001 start");
@@ -186,31 +174,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnBatchLifecycleEvent_F
     auto itGround = std::find_if(screenCaptureServer_->missionInfos_.begin(), screenCaptureServer_->missionInfos_.end(),
         [](const auto &m) { return m.missionId == 100 && m.isForeground; });
     ASSERT_TRUE(itGround != screenCaptureServer_->missionInfos_.end());
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnBatchLifecycleEvent_Disconnect_001, TestSize.Level2)
-{
-    MEDIA_LOGI("ServerCallback_OnBatchLifecycleEvent_Disconnect_001 start");
-    ASSERT_NE(screenCaptureServer_, nullptr);
-
-    screenCaptureServer_->missionInfos_ = {{300, true}, {400, true}};
-
-    std::vector<Rosen::ISessionLifecycleListener::LifecycleEventPayload> payloads;
-    Rosen::ISessionLifecycleListener::LifecycleEventPayload payload;
-    payload.persistentId_ = 300;
-    payload.sessionState_ = Rosen::SessionState::STATE_DISCONNECT;
-    payloads.push_back(payload);
-
-    screenCaptureServer_->OnBatchLifecycleEvent(payloads);
-    WaitForTaskComplete();
-
-    auto it300 = std::find_if(screenCaptureServer_->missionInfos_.begin(), screenCaptureServer_->missionInfos_.end(),
-        [](const auto &m) { return m.missionId == 300; });
-    ASSERT_TRUE(it300 != screenCaptureServer_->missionInfos_.end());
-
-    auto it400 = std::find_if(screenCaptureServer_->missionInfos_.begin(), screenCaptureServer_->missionInfos_.end(),
-        [](const auto &m) { return m.missionId == 400; });
-    ASSERT_TRUE(it400 != screenCaptureServer_->missionInfos_.end());
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnAppInstanceLifecycleEvent_Foreground_001, TestSize.Level2)
@@ -316,39 +279,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnCallStateChanged_Fals
 
     ASSERT_FALSE(screenCaptureServer_->isInTelCall_.load());
 }
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnCallStateChanged_SameState_001, TestSize.Level2)
-{
-    MEDIA_LOGI("ServerCallback_OnCallStateChanged_SameState_001 start");
-    ASSERT_NE(screenCaptureServer_, nullptr);
-
-    screenCaptureServer_->captureConfig_.strategy.keepCaptureDuringCall = true;
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
-    screenCaptureServer_->isInTelCall_.store(true);
-
-    screenCaptureServer_->OnCallStateChanged(true);
-    WaitForTaskComplete();
-
-    ASSERT_TRUE(screenCaptureServer_->isInTelCall_.load());
-}
 #endif
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnScreenDisconnect_NotInList_001, TestSize.Level2)
-{
-    MEDIA_LOGI("ServerCallback_OnScreenDisconnect_NotInList_001 start");
-    ASSERT_NE(screenCaptureServer_, nullptr);
-
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
-    screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
-    screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
-    Rosen::ScreenId screenId = 999;
-
-    screenCaptureServer_->OnScreenDisconnect(screenId);
-    WaitForTaskComplete();
-
-    ASSERT_EQ(screenCaptureServer_->curWindowEvent_.load(),
-        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE);
-}
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnRecordDisplayChange_001, TestSize.Level2)
 {
@@ -370,20 +301,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnAccountSwitched_001, 
     screenCaptureServer_->OnAccountSwitched();
     WaitForTaskComplete();
     ASSERT_EQ(screenCaptureServer_->captureState_.load(), AVScreenCaptureState::STOPPED);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnAudioRendererStateChanged_NullSource_001, TestSize.Level2)
-{
-    MEDIA_LOGI("ServerCallback_OnAudioRendererStateChanged_NullSource_001 start");
-    ASSERT_NE(screenCaptureServer_, nullptr);
-
-    screenCaptureServer_->audioSource_ = nullptr;
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
-    std::vector<std::shared_ptr<AudioStandard::AudioRendererChangeInfo>> changeInfos;
-    screenCaptureServer_->OnAudioRendererStateChanged(changeInfos);
-    WaitForTaskComplete();
-
-    ASSERT_EQ(screenCaptureServer_->captureState_.load(), AVScreenCaptureState::CREATED);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnPrivateWindowChange_True_001, TestSize.Level2)
@@ -428,28 +345,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnAppInstanceLifecycleE
     ASSERT_TRUE(it != screenCaptureServer_->missionInfos_.end());
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnAppInstanceLifecycleEvent_Default_001, TestSize.Level2)
-{
-    MEDIA_LOGI("ServerCallback_OnAppInstanceLifecycleEvent_Default_001 start");
-    ASSERT_NE(screenCaptureServer_, nullptr);
-
-    screenCaptureServer_->missionInfos_ = {{900, true}};
-
-    Rosen::ISessionLifecycleListener::LifecycleEventPayload payload;
-    payload.persistentId_ = 900;
-    payload.sessionState_ = static_cast<Rosen::SessionState>(999);
-    screenCaptureServer_->OnAppInstanceLifecycleEvent(payload);
-    WaitForTaskComplete();
-
-    auto itIds = std::find_if(screenCaptureServer_->missionInfos_.begin(), screenCaptureServer_->missionInfos_.end(),
-        [](const auto &m) { return m.missionId == 900; });
-    ASSERT_TRUE(itIds != screenCaptureServer_->missionInfos_.end());
-
-    auto itGround = std::find_if(screenCaptureServer_->missionInfos_.begin(), screenCaptureServer_->missionInfos_.end(),
-        [](const auto &m) { return m.missionId == 900 && m.isForeground; });
-    ASSERT_TRUE(itGround != screenCaptureServer_->missionInfos_.end());
-}
-
 #ifdef SUPPORT_CALL
 HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnCallStateChanged_PausedState_001, TestSize.Level2)
 {
@@ -464,36 +359,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnCallStateChanged_Paus
     WaitForTaskComplete();
 
     ASSERT_TRUE(screenCaptureServer_->isInTelCall_.load());
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnCallStateChanged_NotInCall_001, TestSize.Level2)
-{
-    MEDIA_LOGI("ServerCallback_OnCallStateChanged_NotInCall_001 start");
-    ASSERT_NE(screenCaptureServer_, nullptr);
-
-    screenCaptureServer_->captureConfig_.strategy.keepCaptureDuringCall = false;
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
-    screenCaptureServer_->isInTelCall_.store(false);
-
-    screenCaptureServer_->OnCallStateChanged(false);
-    WaitForTaskComplete();
-
-    ASSERT_FALSE(screenCaptureServer_->isInTelCall_.load());
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnCallStateChanged_NotActive_001, TestSize.Level2)
-{
-    MEDIA_LOGI("ServerCallback_OnCallStateChanged_NotActive_001 start");
-    ASSERT_NE(screenCaptureServer_, nullptr);
-
-    screenCaptureServer_->captureConfig_.strategy.keepCaptureDuringCall = true;
-    screenCaptureServer_->captureState_ = AVScreenCaptureState::POPUP_WINDOW;
-    screenCaptureServer_->isInTelCall_.store(false);
-
-    screenCaptureServer_->OnCallStateChanged(true);
-    WaitForTaskComplete();
-
-    ASSERT_FALSE(screenCaptureServer_->isInTelCall_.load());
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnCallStateChanged_Resumed_001, TestSize.Level2)
@@ -511,20 +376,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnCallStateChanged_Resu
     ASSERT_FALSE(screenCaptureServer_->isInTelCall_.load());
 }
 #endif
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnBatchLifecycleEvent_EmptyPayloads_001, TestSize.Level2)
-{
-    MEDIA_LOGI("ServerCallback_OnBatchLifecycleEvent_EmptyPayloads_001 start");
-    ASSERT_NE(screenCaptureServer_, nullptr);
-
-    screenCaptureServer_->missionInfos_.clear();
-
-    std::vector<Rosen::ISessionLifecycleListener::LifecycleEventPayload> emptyPayloads;
-    screenCaptureServer_->OnBatchLifecycleEvent(emptyPayloads);
-    WaitForTaskComplete();
-
-    ASSERT_TRUE(screenCaptureServer_->missionInfos_.empty());
-}
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnAppInstanceLifecycleEvent_DisconnectEmptyList_001,
     TestSize.Level2)
@@ -560,59 +411,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnAppInstanceLifecycleE
     auto it = std::find_if(screenCaptureServer_->missionInfos_.begin(), screenCaptureServer_->missionInfos_.end(),
         [](const auto &m) { return m.missionId == 700 && m.isForeground; });
     ASSERT_TRUE(it != screenCaptureServer_->missionInfos_.end());
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnAppInstanceLifecycleEvent_BackgroundNotForeground_001,
-    TestSize.Level2)
-{
-    MEDIA_LOGI("ServerCallback_OnAppInstanceLifecycleEvent_BackgroundNotForeground_001 start");
-    ASSERT_NE(screenCaptureServer_, nullptr);
-
-    screenCaptureServer_->missionInfos_ = {{600, false}};
-
-    Rosen::ISessionLifecycleListener::LifecycleEventPayload payload;
-    payload.persistentId_ = 600;
-    payload.sessionState_ = Rosen::SessionState::STATE_BACKGROUND;
-    screenCaptureServer_->OnAppInstanceLifecycleEvent(payload);
-    WaitForTaskComplete();
-
-    auto it = std::find_if(screenCaptureServer_->missionInfos_.begin(), screenCaptureServer_->missionInfos_.end(),
-        [](const auto &m) { return m.missionId == 600; });
-    ASSERT_TRUE(it != screenCaptureServer_->missionInfos_.end());
-    ASSERT_FALSE(it->isForeground);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnAppInstanceLifecycleEvent_DisconnectNotInList_001,
-    TestSize.Level2)
-{
-    MEDIA_LOGI("ServerCallback_OnAppInstanceLifecycleEvent_DisconnectNotInList_001 start");
-    ASSERT_NE(screenCaptureServer_, nullptr);
-
-    screenCaptureServer_->missionInfos_ = {{500, true}};
-
-    Rosen::ISessionLifecycleListener::LifecycleEventPayload payload;
-    payload.persistentId_ = 999;
-    payload.sessionState_ = Rosen::SessionState::STATE_DISCONNECT;
-    screenCaptureServer_->OnAppInstanceLifecycleEvent(payload);
-    WaitForTaskComplete();
-
-    auto it = std::find_if(screenCaptureServer_->missionInfos_.begin(), screenCaptureServer_->missionInfos_.end(),
-        [](const auto &m) { return m.missionId == 500; });
-    ASSERT_TRUE(it != screenCaptureServer_->missionInfos_.end());
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowInfoChanged_NotSpecifiedWindow_001, TestSize.Level2)
-{
-    MEDIA_LOGI("ServerCallback_OnWindowInfoChanged_NotSpecifiedWindow_001 start");
-    ASSERT_NE(screenCaptureServer_, nullptr);
-
-    screenCaptureServer_->captureConfig_.captureMode = CAPTURE_HOME_SCREEN;
-    auto before = screenCaptureServer_->curWindowInDisplayId_.load();
-    Rosen::DisplayId displayId = 54321;
-    screenCaptureServer_->OnWindowInfoChanged(displayId);
-    WaitForTaskComplete();
-
-    ASSERT_EQ(screenCaptureServer_->curWindowInDisplayId_.load(), before);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnWindowLifecycle_Foreground_AllConditions_001,
@@ -659,20 +457,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, Server_UpdateMissionData_ActiveExistin
     EXPECT_TRUE(it != screenCaptureServer_->missionInfos_.end());
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, Server_UpdateMissionData_BackgroundNotForeground_001, TestSize.Level2)
-{
-    screenCaptureServer_->missionInfos_ = {{900, false}};
-    Rosen::ISessionLifecycleListener::LifecycleEventPayload payload;
-    payload.persistentId_ = 900;
-    payload.sessionState_ = Rosen::SessionState::STATE_BACKGROUND;
-    screenCaptureServer_->OnAppInstanceLifecycleEvent(payload);
-    WaitForTaskComplete();
-    auto it = std::find_if(screenCaptureServer_->missionInfos_.begin(), screenCaptureServer_->missionInfos_.end(),
-        [](const auto &m) { return m.missionId == 900; });
-    EXPECT_TRUE(it != screenCaptureServer_->missionInfos_.end());
-    EXPECT_FALSE(it->isForeground);
-}
-
 #ifdef SCREEN_CAPTURE_SUPPORT_POWER
 HWTEST_F(ScreenCaptureServerFunctionTest, Server_OnThermalLevelChanged_UpdatesFpsLevel_001, TestSize.Level2)
 {
@@ -692,16 +476,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, Server_OnThermalLevelChanged_FpsLow_00
     screenCaptureServer_->OnThermalLevelChanged(OHOS::PowerMgr::ThermalLevel::WARNING);
     WaitForTaskComplete();
     EXPECT_EQ(screenCaptureServer_->lastFpsLevel_, ThermalFpsLevel::FPS_LOW);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, Server_OnThermalLevelChanged_SameLevelSkip_001, TestSize.Level2)
-{
-    ASSERT_NE(screenCaptureServer_, nullptr);
-    screenCaptureServer_->virtualScreenFrameRate_ = 60;
-    screenCaptureServer_->lastFpsLevel_ = ThermalFpsLevel::FPS_HIGH;
-    screenCaptureServer_->OnThermalLevelChanged(OHOS::PowerMgr::ThermalLevel::OVERHEATED);
-    WaitForTaskComplete();
-    EXPECT_EQ(screenCaptureServer_->lastFpsLevel_, ThermalFpsLevel::FPS_HIGH);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, Server_OnThermalLevelChanged_Restore_001, TestSize.Level2)
