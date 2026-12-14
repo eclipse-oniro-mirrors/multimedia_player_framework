@@ -84,7 +84,7 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureStarted(int32_t pid)
     MEDIA_LOGI("OnScreenCaptureStarted E");
     OHOS::wptr<ScreenCaptureMonitorCallback> self(this);
     auto task = [self, cb]() {
-        auto sp = self.Promote();
+        auto sp = self.promote();
         if (sp != nullptr) {
             sp->OnTaiheCaptureCallBack(cb);
         } else {
@@ -123,7 +123,7 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureFinished(int32_t pid)
     MEDIA_LOGI("OnScreenCaptureFinished E");
     OHOS::wptr<ScreenCaptureMonitorCallback> self(this);
     auto task = [self, cb]() {
-        auto sp = self.Promote();
+        auto sp = self.promote();
         if (sp != nullptr) {
             sp->OnTaiheCaptureCallBack(cb);
         } else {
@@ -156,7 +156,7 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureDied()
     MEDIA_LOGI("ScreenCaptureMonitorCallback::OnScreenCaptureDied E");
     OHOS::wptr<ScreenCaptureMonitorCallback> self(this);
     auto task = [self, cb]() {
-        auto sp = self.Promote();
+        auto sp = self.promote();
         if (sp != nullptr) {
             sp->OnTaiheCaptureCallBack(cb);
         } else {
