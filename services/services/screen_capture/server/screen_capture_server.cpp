@@ -279,8 +279,6 @@ std::shared_ptr<IScreenCaptureService> ScreenCaptureServer::Create(
     server->listenerManager_ = std::make_shared<ScreenCaptureListenerManager>(server, server->providers_.get());
     mgr.RegisterServer(id, server, server->appInfo_.appUid);
     if (!mgr.CanScreenCaptureInstanceBeCreate(server->appInfo_.appUid)) {
-        MEDIA_LOGE("Create failed, uid:%{public}d exceeds instance limit, release sessionId: %{public}d",
-            server->appInfo_.appUid, id);
         mgr.RemoveScreenCaptureServerMap(id);
         server->sessionId_ = SESSION_ID_INVALID;
         return nullptr;
@@ -311,7 +309,6 @@ int32_t ScreenCaptureServer::SetAndCheckSaLimit(OHOS::AudioStandard::AppInfo &ap
     if (!ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(appInfo.appUid)) {
         MEDIA_LOGE("SetAndCheckSaLimit failed, cannot create ScreenCapture Instance.");
         ScreenCaptureServerManager::GetInstance().RemoveSaAppInfoMap(saUid);
-        ScreenCaptureServerManager::GetInstance().UpdateServerAppUid(sessionId_, prevAppUid);
         ScreenCaptureServerManager::GetInstance().RemoveScreenCaptureServerMap(sessionId_);
         sessionId_ = SESSION_ID_INVALID;
         saUid_ = -1;
