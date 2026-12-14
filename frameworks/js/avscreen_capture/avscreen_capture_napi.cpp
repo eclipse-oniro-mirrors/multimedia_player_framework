@@ -744,7 +744,8 @@ void AVScreenCaptureNapi::AsyncJsTaskExecute(napi_env env, void *data)
     MEDIA_LOGI("The js thread of %{public}s finishes execution and returns", asyncCtx->opt_.c_str());
 }
 
-void AVScreenCaptureNapi::QueueAsyncWork(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env,
+void AVScreenCaptureNapi::    size_t argCount = 2;
+    napi_value args[2] = { nullptr };(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env,
     const std::string &opt, napi_async_execute_callback executeCb)
 {
     asyncCtx->opt_ = opt;
@@ -1713,10 +1714,13 @@ napi_value AVScreenCaptureNapi::JsAddWatermark(napi_env env, napi_callback_info 
     const std::string &opt = AVScreenCapturegOpt::ADD_WATERMARK;
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
 
-    size_t argCount = 2;
-    napi_value args[2] = { nullptr };
+    const int32_t maxParam = 2;
+    size_t argCount = maxParam;
+    napi_value args[maxParam] = { nullptr };
+
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
+
     auto asyncCtx = std::make_unique<AVScreenCaptureAsyncContext>(env);
     CHECK_AND_RETURN_RET_LOG(asyncCtx != nullptr, result, "failed to get AsyncContext");
     asyncCtx->napi = AVScreenCaptureNapi::GetJsInstanceAndArgs(env, info, argCount, args);
