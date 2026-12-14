@@ -1253,13 +1253,14 @@ napi_value AVPlayerNapi::JsCheckSupportPlaybackCommand(napi_env env, napi_callba
             if (promiseCtx->commandValue < static_cast<int32_t>(PlaybackCommand::PLAYBACK_COMMAND_SEEK) ||
                 promiseCtx->commandValue > static_cast<int32_t>(PlaybackCommand::PLAYBACK_COMMAND_RATE)) {
                 promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER,
-                    "invalid parameters, please check playback command");
+                    "[Async] Parameter error. Possible causes: invalid parameters, please check playback command");
                 return;
             }
- 
+            auto state = jsPlayer->GetCurrentState();
             if (!jsPlayer->IsControllable()) {
                 promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
-                    "current state is not prepared/playing/paused/completed, unsupport CheckSupportPlaybackCommand");
+                    "Operation not allowed. current state is " + state + 
+                        ". CheckSupportPlaybackCommand operation only supports prepared/playing/paused/completed.");
                 return;
             }
  
