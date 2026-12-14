@@ -23,7 +23,8 @@ namespace ANI {
 namespace Media {
 using namespace OHOS::Media;
 
-class AVScreenCaptureCallback : public ScreenCaptureCallBack, public std::enable_shared_from_this<AVScreenCaptureCallback> {
+class AVScreenCaptureCallback : public ScreenCaptureCallBack,
+    public std::enable_shared_from_this<AVScreenCaptureCallback> {
 public:
     explicit AVScreenCaptureCallback();
     virtual ~AVScreenCaptureCallback();
