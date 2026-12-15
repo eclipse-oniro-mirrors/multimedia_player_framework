@@ -142,7 +142,7 @@ private:
 
 struct tm *GetLocaltime(const time_t* clock, struct tm *result)
 {
-    struct tm *ptr = localtime(clock);
+    struct tm *ptr = localtime_r(clock, result);
     if (!ptr) {
         return nullptr;
     }

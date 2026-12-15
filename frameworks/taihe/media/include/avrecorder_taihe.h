@@ -254,6 +254,8 @@ public:
     
     int32_t ConfigAVBufferMeta(std::shared_ptr<PixelMap> &pixelMap,
         std::shared_ptr<WatermarkConfig> &watermarkConfig, std::shared_ptr<Meta> &meta);
+    int32_t ConfigAVBufferMetaRotated(std::shared_ptr<PixelMap> &pixelMap,
+        std::shared_ptr<WatermarkConfig> &watermarkConfig, std::shared_ptr<Meta> &meta);
     int32_t GetWatermarkParameter(std::unique_ptr<AVRecorderAsyncContext> &asyncCtx,
         ::ohos::multimedia::image::image::weak::PixelMap watermark,
         ::ohos::multimedia::media::WatermarkConfig const& config);

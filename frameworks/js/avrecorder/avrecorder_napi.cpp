@@ -1960,6 +1960,33 @@ int32_t AVRecorderNapi::SetWillMuteWhenInterrupted(bool muteWhenInterrupted)
     return recorder_->SetWillMuteWhenInterrupted(muteWhenInterrupted);
 }
 
+int32_t AVRecorderNapi::CopyPixelMapToSurface(std::shared_ptr<PixelMap> &pixelMap,
+    sptr<SurfaceBuffer> &surfaceBuffer)
+{
+    int32_t surfaceSize = surfaceBuffer->GetSize();
+    int32_t surfaceStride = surfaceBuffer->GetStride();
+    int32_t rowStride = pixelMap->GetRowStride();
+    uint8_t *dstVirAddr = static_cast<uint8_t *>(surfaceBuffer->GetVirAddr());
+    const uint8_t *srcPixels = pixelMap->GetPixels();
+    CHECK_AND_RETURN_RET_LOG(dstVirAddr != nullptr, MSERR_INVALID_VAL, "surfaceBuffer virAddr is nullptr");
+    CHECK_AND_RETURN_RET_LOG(srcPixels != nullptr, MSERR_INVALID_VAL, "pixelMap pixels is nullptr");
+    CHECK_AND_RETURN_RET_LOG(surfaceSize > 0 && surfaceStride > 0 && rowStride > 0,
+        MSERR_INVALID_VAL, "invalid surface size or stride");
+    // 源行宽不允许超过目标行跨度，否则末行写入越界；截断拷贝会产生错位水印，直接拒绝
+    CHECK_AND_RETURN_RET_LOG(rowStride <= surfaceStride, MSERR_INVALID_VAL,
+        "pixelMap rowStride %{public}d exceeds surface stride %{public}d", rowStride, surfaceStride);
+    MEDIA_LOGD("surface size %{public}d, surface stride %{public}d", surfaceSize, surfaceStride);
+    for (int i = 0; i < pixelMap->GetHeight(); i++) {
+        // 逐行校验写入范围：(i + 1) * surfaceStride <= surfaceSize，用除法形式比较避免乘法溢出
+        CHECK_AND_RETURN_RET_LOG(i + 1 <= surfaceSize / surfaceStride, MSERR_INVALID_VAL,
+            "row %{public}d would exceed surface size", i);
+        int32_t ret = memcpy_s(dstVirAddr + i * surfaceStride, static_cast<size_t>(surfaceSize - i * surfaceStride),
+            srcPixels + i * rowStride, static_cast<size_t>(rowStride));
+        CHECK_AND_RETURN_RET_LOG(ret == 0, MSERR_INVALID_VAL, "memcpy failed");
+    }
+    return MSERR_OK;
+}
+
 int32_t AVRecorderNapi::SetWatermark(std::shared_ptr<PixelMap> &pixelMap,
     std::shared_ptr<WatermarkConfig> &watermarkConfig)
 {
@@ -1983,15 +2010,8 @@ int32_t AVRecorderNapi::SetWatermark(std::shared_ptr<PixelMap> &pixelMap,
     };
     ret = surfaceBuffer->Alloc(bufferConfig);
     CHECK_AND_RETURN_RET_LOG(ret == 0, MSERR_NO_MEMORY, "surfaceBuffer Alloc failed");
-
-    MEDIA_LOGD("surface size %{public}d, surface stride %{public}d",
-        surfaceBuffer->GetSize(), surfaceBuffer->GetStride());
-
-    for (int i = 0; i < pixelMap->GetHeight(); i++) {
-        ret = memcpy_s(static_cast<uint8_t *>(surfaceBuffer->GetVirAddr()) + i * surfaceBuffer->GetStride(),
-            pixelMap->GetRowStride(), pixelMap->GetPixels() + i * pixelMap->GetRowStride(), pixelMap->GetRowStride());
-        CHECK_AND_RETURN_RET_LOG(ret == 0, MSERR_INVALID_VAL, "memcpy failed");
-    }
+    ret = CopyPixelMapToSurface(pixelMap, surfaceBuffer);
+    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "CopyPixelMapToSurface is failed");
     std::shared_ptr<AVBuffer> waterMarkBuffer = AVBuffer::CreateAVBuffer(surfaceBuffer);
     CHECK_AND_RETURN_RET_LOG(waterMarkBuffer != nullptr, MSERR_NO_MEMORY, "surfaceBuffer is nullptr");
     waterMarkBuffer->meta_ = avBufferConfig;
@@ -2010,6 +2030,54 @@ int32_t AVRecorderNapi::SetMetadata(const std::map<std::string, std::string> &re
     return recorder_->SetUserMeta(userMeta);
 }
 
+int32_t AVRecorderNapi::ConfigAVBufferMetaRotated(std::shared_ptr<PixelMap> &pixelMap,
+    std::shared_ptr<WatermarkConfig> &watermarkConfig, std::shared_ptr<Meta> &meta)
+{
+    // int64 拓宽前置校验，防减法溢出（先检查操作数再运算）
+    const int64_t frameWidth = videoFrameWidth_;
+    const int64_t frameHeight = videoFrameHeight_;
+    int32_t top = watermarkConfig->top;
+    int32_t left = watermarkConfig->left;
+    int32_t watermarkWidth = pixelMap->GetWidth();
+    int32_t watermarkHeight = pixelMap->GetHeight();
+    const int64_t leftWidth = static_cast<int64_t>(left) + watermarkWidth;
+    const int64_t topHeight = static_cast<int64_t>(top) + watermarkHeight;
+    switch (rotation_) {
+        case VIDEO_ROTATION_90:
+            MEDIA_LOGI("rotation %{public}d", VIDEO_ROTATION_90);
+            CHECK_AND_RETURN_RET_LOG(frameHeight >= leftWidth, MSERR_INVALID_VAL, "invalid watermark");
+            pixelMap->rotate(VIDEO_ROTATION_270);
+            meta->Set<Tag::VIDEO_COORDINATE_X>(top);
+            meta->Set<Tag::VIDEO_COORDINATE_Y>(videoFrameHeight_ - left - watermarkWidth);
+            meta->Set<Tag::VIDEO_COORDINATE_W>(watermarkHeight);
+            meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkWidth);
+            break;
+        case VIDEO_ROTATION_180:
+            MEDIA_LOGI("rotation %{public}d", VIDEO_ROTATION_180);
+            CHECK_AND_RETURN_RET_LOG(frameWidth >= leftWidth, MSERR_INVALID_VAL, "invalid watermark");
+            CHECK_AND_RETURN_RET_LOG(frameHeight >= topHeight, MSERR_INVALID_VAL, "invalid watermark");
+            pixelMap->rotate(VIDEO_ROTATION_180);
+            meta->Set<Tag::VIDEO_COORDINATE_X>(videoFrameWidth_-left-watermarkWidth);
+            meta->Set<Tag::VIDEO_COORDINATE_Y>(videoFrameHeight_-top-watermarkHeight);
+            meta->Set<Tag::VIDEO_COORDINATE_W>(watermarkWidth);
+            meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkHeight);
+            break;
+        case VIDEO_ROTATION_270:
+            MEDIA_LOGI("rotation %{public}d", VIDEO_ROTATION_270);
+            CHECK_AND_RETURN_RET_LOG(frameHeight >= leftWidth, MSERR_INVALID_VAL, "invalid watermark");
+            CHECK_AND_RETURN_RET_LOG(frameWidth >= topHeight, MSERR_INVALID_VAL, "invalid watermark");
+            pixelMap->rotate(VIDEO_ROTATION_90);
+            meta->Set<Tag::VIDEO_COORDINATE_X>(videoFrameWidth_ - top - watermarkHeight);
+            meta->Set<Tag::VIDEO_COORDINATE_Y>(left);
+            meta->Set<Tag::VIDEO_COORDINATE_W>(watermarkHeight);
+            meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkWidth);
+            break;
+        default:
+            break;
+    }
+    return MSERR_OK;
+}
+
 int32_t AVRecorderNapi::ConfigAVBufferMeta(std::shared_ptr<PixelMap> &pixelMap,
     std::shared_ptr<WatermarkConfig> &watermarkConfig, std::shared_ptr<Meta> &meta)
 {
@@ -2026,37 +2094,9 @@ int32_t AVRecorderNapi::ConfigAVBufferMeta(std::shared_ptr<PixelMap> &pixelMap,
             meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkHeight);
             break;
         case VIDEO_ROTATION_90:
-            MEDIA_LOGI("rotation %{public}d", VIDEO_ROTATION_90);
-            CHECK_AND_RETURN_RET_LOG(videoFrameHeight_ - left - watermarkWidth >= 0,
-                MSERR_INVALID_VAL, "invalid watermark");
-            pixelMap->rotate(VIDEO_ROTATION_270);
-            meta->Set<Tag::VIDEO_COORDINATE_X>(top);
-            meta->Set<Tag::VIDEO_COORDINATE_Y>(videoFrameHeight_ - left - watermarkWidth);
-            meta->Set<Tag::VIDEO_COORDINATE_W>(watermarkHeight);
-            meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkWidth);
-            break;
         case VIDEO_ROTATION_180:
-            MEDIA_LOGI("rotation %{public}d", VIDEO_ROTATION_180);
-            CHECK_AND_RETURN_RET_LOG(videoFrameWidth_-left-watermarkWidth >= 0,
-                MSERR_INVALID_VAL, "invalid watermark");
-            CHECK_AND_RETURN_RET_LOG(videoFrameHeight_-top-watermarkHeight >= 0,
-                MSERR_INVALID_VAL, "invalid watermark");
-            pixelMap->rotate(VIDEO_ROTATION_180);
-            meta->Set<Tag::VIDEO_COORDINATE_X>(videoFrameWidth_-left-watermarkWidth);
-            meta->Set<Tag::VIDEO_COORDINATE_Y>(videoFrameHeight_-top-watermarkHeight);
-            meta->Set<Tag::VIDEO_COORDINATE_W>(watermarkWidth);
-            meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkHeight);
-            break;
         case VIDEO_ROTATION_270:
-            MEDIA_LOGI("rotation %{public}d", VIDEO_ROTATION_270);
-            CHECK_AND_RETURN_RET_LOG(videoFrameHeight_ - left - watermarkWidth >= 0,
-                MSERR_INVALID_VAL, "invalid watermark");
-            pixelMap->rotate(VIDEO_ROTATION_90);
-            meta->Set<Tag::VIDEO_COORDINATE_X>(videoFrameWidth_ - top - watermarkHeight);
-            meta->Set<Tag::VIDEO_COORDINATE_Y>(left);
-            meta->Set<Tag::VIDEO_COORDINATE_W>(watermarkHeight);
-            meta->Set<Tag::VIDEO_COORDINATE_H>(watermarkWidth);
-            break;
+            return ConfigAVBufferMetaRotated(pixelMap, watermarkConfig, meta);
         default:
             break;
     }

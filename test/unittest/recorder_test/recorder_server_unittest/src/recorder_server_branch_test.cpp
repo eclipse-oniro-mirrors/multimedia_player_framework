@@ -948,5 +948,60 @@ HWTEST_F(RecorderServerUnitTest, FdLifecycle_SetFileGenerationMode_RepeatClosesP
 }
 #endif // SUPPORT_RECORDER_CREATE_FILE
 
+
+/**
+ * @tc.name: Coverage3_Start_WrongStatus_001
+ * @tc.desc: Start guard (moved before shutdown-callback registration): status_ != REC_PREPARED
+ *           returns MSERR_INVALID_OPERATION and leaves status_ unchanged.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderServerUnitTest, Coverage3_Start_WrongStatus_001, TestSize.Level2)
+{
+    RS()->status_ = RecorderServer::REC_INITIALIZED;
+    EXPECT_EQ(MSERR_INVALID_OPERATION, RS()->Start());
+    EXPECT_EQ(RecorderServer::REC_INITIALIZED, RS()->status_);
+}
+
+/**
+ * @tc.name: Coverage3_Start_EngineNull_001
+ * @tc.desc: Start guard (moved before shutdown-callback registration): null recorderEngine_
+ *           returns MSERR_NULL_POINTER_5400101.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderServerUnitTest, Coverage3_Start_EngineNull_001, TestSize.Level2)
+{
+    RS()->status_ = RecorderServer::REC_PREPARED;
+    auto savedEngine = std::move(RS()->recorderEngine_);
+    RS()->recorderEngine_ = nullptr;
+    int32_t result = RS()->Start();
+    RS()->recorderEngine_ = std::move(savedEngine);
+    EXPECT_EQ(MSERR_NULL_POINTER_5400101, result);
+    EXPECT_EQ(RecorderServer::REC_PREPARED, RS()->status_);
+}
+
+#ifdef SUPPORT_RECORDER_CREATE_FILE
+/**
+ * @tc.name: Coverage3_Start_CameraOutputStateFail_001
+ * @tc.desc: Start guard (moved before shutdown-callback registration): fileGenerationMode is
+ *           not APP_CREATE and camera video output is not started, so CheckCameraOutputState
+ *           fails and Start returns MSERR_INVALID_OPERATION.
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderServerUnitTest, Coverage3_Start_CameraOutputStateFail_001, TestSize.Level2)
+{
+    RS()->status_ = RecorderServer::REC_PREPARED;
+    ASSERT_NE(RS()->recorderEngine_, nullptr);
+    auto savedMode = RS()->config_.fileGenerationMode;
+    RS()->config_.fileGenerationMode = FileGenerationMode::AUTO_CREATE_CAMERA_SCENE;
+    int32_t result = RS()->Start();
+    RS()->config_.fileGenerationMode = savedMode;
+    EXPECT_EQ(MSERR_INVALID_OPERATION, result);
+    EXPECT_EQ(RecorderServer::REC_PREPARED, RS()->status_);
+}
+#endif // SUPPORT_RECORDER_CREATE_FILE
+
 } // namespace Media
 } // namespace OHOS

@@ -150,7 +150,6 @@ optional<string> VideoRecorderImpl::GetInputSurfaceSync()
     } else {
         SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
     }
-    asyncCtx.release();
     return res;
 }
 
@@ -191,7 +190,6 @@ void VideoRecorderImpl::PrepareSync(VideoRecorderConfig const& config)
     if (asyncCtx->taihe->recorder_->Prepare() != MSERR_OK) {
         SignError(asyncCtx.get(), MSERR_EXT_API9_OPERATE_NOT_PERMIT, "prepare", "");
     }
-    asyncCtx.release();
 }
 
 void VideoRecorderImpl::StartSync()
@@ -216,7 +214,6 @@ void VideoRecorderImpl::StartSync()
         std::lock_guard<std::mutex> lock(asyncCtx->taihe->stateMutex_);
         asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_PLAYING;
     }
-    asyncCtx.release();
 }
 
 void VideoRecorderImpl::PauseSync()
@@ -241,7 +238,6 @@ void VideoRecorderImpl::PauseSync()
         std::lock_guard<std::mutex> lock(asyncCtx->taihe->stateMutex_);
         asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_PAUSED;
     }
-    asyncCtx.release();
 }
 
 void VideoRecorderImpl::StopSync()
@@ -266,7 +262,6 @@ void VideoRecorderImpl::StopSync()
         std::lock_guard<std::mutex> lock(asyncCtx->taihe->stateMutex_);
         asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_STOPPED;
     }
-    asyncCtx.release();
 }
 
 void VideoRecorderImpl::ResetSync()
@@ -303,7 +298,6 @@ void VideoRecorderImpl::ResetSync()
         std::lock_guard<std::mutex> lock(asyncCtx->taihe->stateMutex_);
         asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_IDLE;
     }
-    asyncCtx.release();
 }
 
 void VideoRecorderImpl::ResumeSync()
@@ -328,7 +322,6 @@ void VideoRecorderImpl::ResumeSync()
         std::lock_guard<std::mutex> lock(asyncCtx->taihe->stateMutex_);
         asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_PLAYING;
     }
-    asyncCtx.release();
 }
 
 void VideoRecorderImpl::ReleaseSync()
@@ -366,7 +359,6 @@ void VideoRecorderImpl::ReleaseSync()
         asyncCtx->taihe->currentStates_ = VideoRecorderState::STATE_IDLE;
     }
     asyncCtx->taihe->CancelCallback();
-    asyncCtx.release();
 }
 
 string VideoRecorderImpl::GetState()
@@ -401,8 +393,10 @@ void VideoRecorderImpl::GetConfig(const VideoRecorderConfig &config, std::unique
         properties.orientationHint = static_cast<int32_t>(config.rotation.value());
     }
 
-    properties.location.latitude = static_cast<float>(config.location->latitude);
-    properties.location.longitude = static_cast<float>(config.location->longitude);
+    if (config.location.has_value()) {
+        properties.location.latitude = static_cast<float>(config.location->latitude);
+        properties.location.longitude = static_cast<float>(config.location->longitude);
+    }
 }
 
 int32_t VideoRecorderImpl::GetVideoRecorderProperties(VideoRecorderConfig const& config,

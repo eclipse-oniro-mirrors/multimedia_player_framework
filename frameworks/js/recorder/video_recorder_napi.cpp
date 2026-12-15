@@ -141,8 +141,14 @@ void VideoRecorderNapi::Destructor(napi_env env, void *nativeObject, void *final
     (void)finalize;
     if (nativeObject != nullptr) {
         VideoRecorderNapi *napi = reinterpret_cast<VideoRecorderNapi *>(nativeObject);
-        if (napi->surface_ != nullptr) {
-            auto id = napi->surface_->GetUniqueId();
+        sptr<Surface> surface = nullptr;
+        {
+            std::lock_guard<std::mutex> lock(napi->surfaceMutex_);
+            surface = napi->surface_;
+            napi->surface_ = nullptr;
+        }
+        if (surface != nullptr) {
+            auto id = surface->GetUniqueId();
             if (napi->IsSurfaceIdVaild(id)) {
                 (void)SurfaceUtils::GetInstance()->Remove(id);
             }
@@ -281,6 +287,32 @@ napi_value VideoRecorderNapi::Prepare(napi_env env, napi_callback_info info)
     return result;
 }
 
+void VideoRecorderNapi::GetInputSurfaceAsync(napi_env env, void* data)
+{
+    auto threadCtx = reinterpret_cast<VideoRecorderAsyncContext *>(data);
+    CHECK_AND_RETURN_LOG(threadCtx != nullptr, "threadCtx is nullptr!");
+    if (threadCtx->napi == nullptr || threadCtx->napi->recorder_ == nullptr) {
+        SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
+        return;
+    }
+
+    auto surface = threadCtx->napi->recorder_->GetSurface(threadCtx->napi->videoSourceID); // source id
+    {
+        std::lock_guard<std::mutex> lock(threadCtx->napi->surfaceMutex_);
+        threadCtx->napi->surface_ = surface;
+    }
+    if (surface != nullptr) {
+        SurfaceError error = SurfaceUtils::GetInstance()->Add(surface->GetUniqueId(), surface);
+        if (error != SURFACE_ERROR_OK) {
+            SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
+        }
+        auto surfaceId = std::to_string(surface->GetUniqueId());
+        threadCtx->JsResult = std::make_unique<MediaJsResultString>(surfaceId);
+    } else {
+        SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
+    }
+}
+
 napi_value VideoRecorderNapi::GetInputSurface(napi_env env, napi_callback_info info)
 {
     MEDIA_LOGD("GetInputSurface In");
@@ -312,27 +344,8 @@ napi_value VideoRecorderNapi::GetInputSurface(napi_env env, napi_callback_info i
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "GetInputSurface", NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void* data) {
-        auto threadCtx = reinterpret_cast<VideoRecorderAsyncContext *>(data);
-        CHECK_AND_RETURN_LOG(threadCtx != nullptr, "threadCtx is nullptr!");
-        if (threadCtx->napi == nullptr || threadCtx->napi->recorder_ == nullptr) {
-            SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
-            return;
-        }
-
-        threadCtx->napi->surface_ = threadCtx->napi->recorder_->GetSurface(threadCtx->napi->videoSourceID); // source id
-        if (threadCtx->napi->surface_ != nullptr) {
-            SurfaceError error = SurfaceUtils::GetInstance()->Add(threadCtx->napi->surface_->GetUniqueId(),
-                threadCtx->napi->surface_);
-            if (error != SURFACE_ERROR_OK) {
-                SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
-            }
-            auto surfaceId = std::to_string(threadCtx->napi->surface_->GetUniqueId());
-            threadCtx->JsResult = std::make_unique<MediaJsResultString>(surfaceId);
-        } else {
-            SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "GetInputSurface", "");
-        }
-    }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, VideoRecorderNapi::GetInputSurfaceAsync,
+        MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
     asyncCtx.release();
     return result;
@@ -546,6 +559,35 @@ napi_value VideoRecorderNapi::Stop(napi_env env, napi_callback_info info)
     return result;
 }
 
+void VideoRecorderNapi::ResetAsync(napi_env env, void* data)
+{
+    auto threadCtx = reinterpret_cast<VideoRecorderAsyncContext *>(data);
+    CHECK_AND_RETURN_LOG(threadCtx != nullptr, "threadCtx is nullptr!");
+    if (threadCtx->napi == nullptr || threadCtx->napi->recorder_ == nullptr) {
+        SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Reset", "");
+        return;
+    }
+    sptr<Surface> surface = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(threadCtx->napi->surfaceMutex_);
+        surface = threadCtx->napi->surface_;
+        threadCtx->napi->surface_ = nullptr;
+    }
+    if (surface != nullptr) {
+        auto id = surface->GetUniqueId();
+        if (threadCtx->napi->IsSurfaceIdVaild(id)) {
+            (void)SurfaceUtils::GetInstance()->Remove(id);
+        }
+    }
+    if (threadCtx->napi->recorder_->Reset() != MSERR_OK) {
+        SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Reset", "");
+    }
+    {
+        std::lock_guard<std::mutex> lock(threadCtx->napi->stateMutex_);
+        threadCtx->napi->currentStates_ = VideoRecorderState::STATE_IDLE;
+    }
+}
+
 napi_value VideoRecorderNapi::Reset(napi_env env, napi_callback_info info)
 {
     MEDIA_LOGD("Reset In");
@@ -577,31 +619,41 @@ napi_value VideoRecorderNapi::Reset(napi_env env, napi_callback_info info)
     // async work
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "Reset", NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void* data) {
-        auto threadCtx = reinterpret_cast<VideoRecorderAsyncContext *>(data);
-        CHECK_AND_RETURN_LOG(threadCtx != nullptr, "threadCtx is nullptr!");
-        if (threadCtx->napi == nullptr || threadCtx->napi->recorder_ == nullptr) {
-            SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Reset", "");
-            return;
-        }
-        if (threadCtx->napi->surface_ != nullptr) {
-            auto id = threadCtx->napi->surface_->GetUniqueId();
-            if (threadCtx->napi->IsSurfaceIdVaild(id)) {
-                (void)SurfaceUtils::GetInstance()->Remove(id);
-            }
-            threadCtx->napi->surface_ = nullptr;
-        }
-        if (threadCtx->napi->recorder_->Reset() != MSERR_OK) {
-            SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Reset", "");
-        }
-        {
-            std::lock_guard<std::mutex> lock(threadCtx->napi->stateMutex_);
-            threadCtx->napi->currentStates_ = VideoRecorderState::STATE_IDLE;
-        }
-    }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, VideoRecorderNapi::ResetAsync,
+        MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
     asyncCtx.release();
     return result;
+}
+
+void VideoRecorderNapi::ReleaseAsync(napi_env env, void *data)
+{
+    auto threadCtx = reinterpret_cast<VideoRecorderAsyncContext *>(data);
+    CHECK_AND_RETURN_LOG(threadCtx != nullptr, "threadCtx is nullptr!");
+    if (threadCtx->napi == nullptr || threadCtx->napi->recorder_ == nullptr) {
+        SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Release", "");
+        return;
+    }
+    sptr<Surface> surface = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(threadCtx->napi->surfaceMutex_);
+        surface = threadCtx->napi->surface_;
+        threadCtx->napi->surface_ = nullptr;
+    }
+    if (surface != nullptr) {
+        auto id = surface->GetUniqueId();
+        if (threadCtx->napi->IsSurfaceIdVaild(id)) {
+            (void)SurfaceUtils::GetInstance()->Remove(id);
+        }
+    }
+    if (threadCtx->napi->recorder_->Release() != MSERR_OK) {
+        SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Release", "");
+    }
+    {
+        std::lock_guard<std::mutex> lock(threadCtx->napi->stateMutex_);
+        threadCtx->napi->currentStates_ = VideoRecorderState::STATE_IDLE;
+    }
+    threadCtx->napi->CancelCallback();
 }
 
 napi_value VideoRecorderNapi::Release(napi_env env, napi_callback_info info)
@@ -635,29 +687,8 @@ napi_value VideoRecorderNapi::Release(napi_env env, napi_callback_info info)
     // async work
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "Release", NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void *data) {
-        auto threadCtx = reinterpret_cast<VideoRecorderAsyncContext *>(data);
-        CHECK_AND_RETURN_LOG(threadCtx != nullptr, "threadCtx is nullptr!");
-        if (threadCtx->napi == nullptr || threadCtx->napi->recorder_ == nullptr) {
-            SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Release", "");
-            return;
-        }
-        if (threadCtx->napi->surface_ != nullptr) {
-            auto id = threadCtx->napi->surface_->GetUniqueId();
-            if (threadCtx->napi->IsSurfaceIdVaild(id)) {
-                (void)SurfaceUtils::GetInstance()->Remove(id);
-            }
-            threadCtx->napi->surface_ = nullptr;
-        }
-        if (threadCtx->napi->recorder_->Release() != MSERR_OK) {
-            SignError(threadCtx, MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Release", "");
-        }
-        {
-            std::lock_guard<std::mutex> lock(threadCtx->napi->stateMutex_);
-            threadCtx->napi->currentStates_ = VideoRecorderState::STATE_IDLE;
-        }
-        threadCtx->napi->CancelCallback();
-    }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, VideoRecorderNapi::ReleaseAsync,
+        MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
     NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
     asyncCtx.release();
     return result;

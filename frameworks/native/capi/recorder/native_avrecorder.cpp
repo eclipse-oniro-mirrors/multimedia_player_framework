@@ -18,7 +18,9 @@
 
 #include <mutex>
 #include <shared_mutex>
+#include <optional>
 #include <unordered_map>
+#include <vector>
 
 #include "media_log.h"
 #include "media_unique_id.h"
@@ -49,9 +51,13 @@ struct RecorderObject : public OH_AVRecorder {
     {
         ReleaseConfig(config_);
         ReleaseEncoderInfo(info_, length_);
+        if (retiredEncoderInfo_.has_value()) {
+            ReleaseEncoderInfo(retiredEncoderInfo_->info, retiredEncoderInfo_->length);
+            retiredEncoderInfo_.reset();
+        }
     }
 
-    void ReleaseConfig(OH_AVRecorder_Config *config)
+    void ReleaseConfig(OH_AVRecorder_Config *&config)
     {
         if (config == nullptr) {
             return;
@@ -68,19 +74,53 @@ struct RecorderObject : public OH_AVRecorder {
         config = nullptr;
     }
 
-    void ReleaseEncoderInfo(OH_AVRecorder_EncoderInfo *info, int32_t length)
+    void ReleaseEncoderInfo(OH_AVRecorder_EncoderInfo *&info, int32_t &length)
     {
-        if (info == nullptr || length <= 0) {
+        if (info == nullptr) {
+            length = -1;
             return;
         }
-        for (int i = 0; i < length; ++i) {
-            free(info[i].sampleRate);
-            info[i].sampleRate = nullptr;
-            free(info[i].type);
-            info[i].type = nullptr;
+        if (length > 0) {
+            for (int i = 0; i < length; ++i) {
+                free(info[i].sampleRate);
+                info[i].sampleRate = nullptr;
+                free(info[i].type);
+                info[i].type = nullptr;
+            }
         }
         free(info);
         info = nullptr;
+        length = -1;
+    }
+
+    OH_AVRecorder_Config *GetOrCreateConfig()
+    {
+        if (config_ == nullptr) {
+            config_ = new (std::nothrow) OH_AVRecorder_Config();
+            return config_;
+        }
+        if (config_->url != nullptr) {
+            free(config_->url);
+            config_->url = nullptr;
+        }
+        if (config_->metadata.videoOrientation != nullptr) {
+            free(config_->metadata.videoOrientation);
+            config_->metadata.videoOrientation = nullptr;
+        }
+        return config_;
+    }
+
+    void RetireCurrentEncoderInfo()
+    {
+        if (retiredEncoderInfo_.has_value()) {
+            ReleaseEncoderInfo(retiredEncoderInfo_->info, retiredEncoderInfo_->length);
+            retiredEncoderInfo_.reset();
+        }
+        if (info_ != nullptr) {
+            retiredEncoderInfo_ = {info_, length_};
+            info_ = nullptr;
+            length_ = -1;
+        }
     }
 
     uint64_t uniqueId = AllocateUniqueId();
@@ -93,6 +133,11 @@ struct RecorderObject : public OH_AVRecorder {
     int32_t videoSourceId_ = -1;
     int32_t audioSourceId_ = -1;
     int32_t length_ = -1;
+    struct EncoderInfoBlock {
+        OH_AVRecorder_EncoderInfo *info;
+        int32_t length;
+    };
+    std::optional<EncoderInfoBlock> retiredEncoderInfo_;
     bool hasConfigured_ = false;
     bool withVideo_ = true;
     bool withAudio_ = true;
@@ -655,6 +700,7 @@ OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRec
 #endif
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_GetAVRecorderConfig in.");
 
+    CHECK_AND_RETURN_RET_LOG(config != nullptr, AV_ERR_INVALID_VAL, "output config is nullptr!");
     CHECK_AND_RETURN_RET_LOG(recorder != nullptr, AV_ERR_INVALID_VAL, "input recorder is nullptr!");
     CHECK_AND_RETURN_RET_LOG(*config == nullptr, AV_ERR_INVALID_VAL,
         "input OH_AVRecorder_Config *config should be nullptr!");
@@ -663,9 +709,7 @@ OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRec
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
-    recorderObj->ReleaseConfig(recorderObj->config_);
-
-    recorderObj->config_ = new OH_AVRecorder_Config();
+    recorderObj->config_ = recorderObj->GetOrCreateConfig();
     CHECK_AND_RETURN_RET_LOG(recorderObj->config_ != nullptr, AV_ERR_NO_MEMORY,
         "Memory allocation failed for OH_AVRecorder_Config *config!");
     ConfigMap configMap;
@@ -1006,7 +1050,7 @@ OH_AVErrCode OH_AVRecorder_GetAvailableEncoder(OH_AVRecorder *recorder,
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     
-    recorderObj->ReleaseEncoderInfo(recorderObj->info_, recorderObj->length_);
+    recorderObj->RetireCurrentEncoderInfo();
 
     std::vector<EncoderCapabilityData> encoderInfo;
     int32_t ret = recorderObj->recorder_->GetAvailableEncoder(encoderInfo);
@@ -1021,7 +1065,8 @@ OH_AVErrCode OH_AVRecorder_GetAvailableEncoder(OH_AVRecorder *recorder,
     *length = recorderObj->length_;
 
     CHECK_AND_RETURN_RET_LOG(*length > 0, AV_ERR_INVALID_VAL, "Invalid length, should be larger than zero!");
-    recorderObj->info_ = (OH_AVRecorder_EncoderInfo *)malloc(*length * sizeof(OH_AVRecorder_EncoderInfo));
+    recorderObj->info_ = (OH_AVRecorder_EncoderInfo *)calloc(static_cast<size_t>(*length),
+        sizeof(OH_AVRecorder_EncoderInfo));
     CHECK_AND_RETURN_RET_LOG(recorderObj->info_ != nullptr, AV_ERR_NO_MEMORY, "Memory allocation failed for info!");
 
     for (size_t i = 0; i < encoderInfo.size(); ++i) {
