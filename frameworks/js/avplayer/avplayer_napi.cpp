@@ -1249,11 +1249,15 @@ napi_value AVPlayerNapi::JsCheckSupportPlaybackCommand(napi_env env, napi_callba
             if (promiseCtx->commandValue < static_cast<int32_t>(PlaybackCommand::PLAYBACK_COMMAND_SEEK) ||
                 promiseCtx->commandValue > static_cast<int32_t>(PlaybackCommand::PLAYBACK_COMMAND_RATE)) {
                 promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER,
-                    "Parameter error. Possible causes: invalid parameters, please check playback command");
+                    "Parameter error. Please check playback command");
                 return;
             }
-            if (!CheckControllableState(jsPlayer, "checkSupportPlaybackCommand")) {
-                  return;
+            auto state = jsPlayer->GetCurrentState();
+            if (!jsPlayer->IsStateControllable(state)) {
+                promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+                    "Operation not allowed. Current state is " + state +
+                        ". CheckSupportPlaybackCommand operation only supports prepared/playing/paused/completed.");
+                return;
             }
             bool support = false;
             auto command = static_cast<PlaybackCommand>(promiseCtx->commandValue);
@@ -4044,6 +4048,16 @@ napi_value AVPlayerNapi::JsGetDuration(napi_env env, napi_callback_info info)
 bool AVPlayerNapi::IsControllable()
 {
     auto state = GetCurrentState();
+    if (state == AVPlayerState::STATE_PREPARED || state == AVPlayerState::STATE_PLAYING ||
+        state == AVPlayerState::STATE_PAUSED || state == AVPlayerState::STATE_COMPLETED) {
+        return true;
+    } else {
+        return false;
+    }
+}
+
+bool AVPlayerNapi::IsStateControllable(std::string state)
+{
     if (state == AVPlayerState::STATE_PREPARED || state == AVPlayerState::STATE_PLAYING ||
         state == AVPlayerState::STATE_PAUSED || state == AVPlayerState::STATE_COMPLETED) {
         return true;

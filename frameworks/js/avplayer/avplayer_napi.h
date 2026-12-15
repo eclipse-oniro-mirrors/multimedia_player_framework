@@ -425,6 +425,7 @@ private:
 
     std::string GetCurrentState();
     bool IsControllable();
+    bool IsStateControllable(std::string state);
     bool CanGetPlaybackStatisticMetrics();
     bool CanSetPlayRange();
     bool CanSetLoudnessGain();
