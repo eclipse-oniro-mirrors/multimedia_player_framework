@@ -26,13 +26,6 @@ using namespace OHOS::AudioStandard;
 
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_PLAYER, "CJAVPlayer"};
-// Align with AVPlayerNapi (avplayer_napi.cpp): lifecycle tasks must wait for the async state
-// transition (notified by NotifyState) before returning, so the CJ AsyncCallback carries the
-// final result of the operation instead of the submission ack. The napi version waits on a
-// dedicated async-work thread with TASK_TIME_LIMIT_MS as the caller-side limit; the CJ bridge
-// runs the task on the caller thread, so bound the wait here to avoid blocking the caller
-// forever when no state change is reported.
-constexpr int32_t WAIT_STATE_CHANGE_TIMEOUT_MS = 3000;
 }
 
 template <typename T, typename = std::enable_if_t<std::is_same_v<int64_t, T> || std::is_same_v<int32_t, T>>>
@@ -498,25 +491,22 @@ int32_t CJAVPlayer::GetHeight()
 bool CJAVPlayer::WaitTargetState(std::unique_lock<std::recursive_mutex> &lock, PlayerStates target,
     bool interruptible, bool breakOnError)
 {
-    auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(WAIT_STATE_CHANGE_TIMEOUT_MS);
     // Wait for the target state itself instead of "any state change": a transient notification
     // (e.g. background/device-change auto pause) must not complete the task early. stopWait_ is
     // reset under taskMutex_ before each round, so a notification racing in cannot be lost.
+    // Lifecycle tasks run on the thread spawned by the CJ AsyncCallback API, so the wait does not
+    // block the caller and needs no timeout; release/reset interrupt it instead.
     while (state_ != target) {
         if (breakOnError && state_ == PlayerStates::PLAYER_STATE_ERROR) {
             return false;
         }
-        if (std::chrono::steady_clock::now() >= deadline) {
-            return false;
-        }
         // Release interrupts every wait; reset interrupts only interruptible ones. Without this
-        // exit the sticky flags keep the predicate true and the loop spins on taskMutex_ until
-        // the deadline, stalling every API that takes the lock.
+        // exit the sticky flags keep the predicate true and the loop spins on taskMutex_.
         if (isReleased_.load() || (interruptible && isInterrupted_.load())) {
             return false;
         }
         stopWait_ = false;
-        stateChangeCond_.wait_until(lock, deadline, [this, interruptible]() {
+        stateChangeCond_.wait(lock, [this, interruptible]() {
             return stopWait_.load() || (interruptible && isInterrupted_.load()) || isReleased_.load();
         });
     }
@@ -536,13 +526,11 @@ int32_t CJAVPlayer::PrepareTask()
         }
 
         // Wait until the async prepare completes (state reaches prepared), same as
-        // AVPlayerNapi::PrepareTask; entering error status completes with 5400102.
+        // AVPlayerNapi::PrepareTask; entering error status or being interrupted by reset/release
+        // completes with 5400102.
         if (!WaitTargetState(lock, PlayerStates::PLAYER_PREPARED, true, true)) {
-            if (state_ == PlayerStates::PLAYER_STATE_ERROR) {
-                return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
-            }
-            MEDIA_LOGE("Prepare Task wait prepared state timeout");
-            return MSERR_EXT_API9_TIMEOUT;
+            MEDIA_LOGE("Prepare Task wait prepared state interrupted");
+            return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
         }
     } else if (state == AVPlayerState::STATE_PREPARED) {
         MEDIA_LOGI("current state is prepared, invalid operation");
@@ -579,13 +567,11 @@ int32_t CJAVPlayer::PlayTask()
         }
 
         // Wait until the async play completes (state reaches playing), same as
-        // AVPlayerNapi::PlayTask; entering error status completes with 5400102.
+        // AVPlayerNapi::PlayTask; entering error status or being interrupted by reset/release
+        // completes with 5400102.
         if (!WaitTargetState(lock, PlayerStates::PLAYER_STARTED, true, true)) {
-            if (state_ == PlayerStates::PLAYER_STATE_ERROR) {
-                return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
-            }
-            MEDIA_LOGE("Play Task wait playing state timeout");
-            return MSERR_EXT_API9_TIMEOUT;
+            MEDIA_LOGE("Play Task wait playing state interrupted");
+            return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
         }
     } else if (state == AVPlayerState::STATE_PLAYING) {
         MEDIA_LOGI("current state is playing, invalid operation");
@@ -624,10 +610,10 @@ int32_t CJAVPlayer::PauseTask()
         }
 
         // Wait until the async pause completes (state reaches paused), same as
-        // AVPlayerNapi::PauseTask.
+        // AVPlayerNapi::PauseTask; being interrupted by release completes with 5400102.
         if (!WaitTargetState(lock, PlayerStates::PLAYER_PAUSED, false, false)) {
-            MEDIA_LOGE("Pause Task wait paused state timeout");
-            return MSERR_EXT_API9_TIMEOUT;
+            MEDIA_LOGE("Pause Task wait paused state interrupted");
+            return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
         }
     } else if (state == AVPlayerState::STATE_PAUSED) {
         MEDIA_LOGI("current state is paused, invalid operation");
@@ -665,8 +651,8 @@ int32_t CJAVPlayer::StopTask()
         // AVPlayerNapi::StopTask. Waiting for the target state itself (not any state change) keeps
         // stop robust when a background auto pause notification arrives during the wait.
         if (!WaitTargetState(lock, PlayerStates::PLAYER_STOPPED, false, false)) {
-            MEDIA_LOGE("Stop Task wait stopped state timeout");
-            return MSERR_EXT_API9_TIMEOUT;
+            MEDIA_LOGE("Stop Task wait stopped state interrupted");
+            return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
         }
     } else if (GetCurrentState() == AVPlayerState::STATE_STOPPED) {
         MEDIA_LOGI("current state is stopped, invalid operation");
@@ -711,8 +697,8 @@ int32_t CJAVPlayer::ResetTask()
             // Wait until the async reset completes (state reaches idle), same as
             // AVPlayerNapi::ResetTask. reset from error status is legal, so no break on error.
             if (!WaitTargetState(lock, PlayerStates::PLAYER_IDLE, false, false)) {
-                MEDIA_LOGE("Reset Task wait idle state timeout");
-                return MSERR_EXT_API9_TIMEOUT;
+                MEDIA_LOGE("Reset Task wait idle state interrupted");
+                return MSERR_EXT_API9_OPERATE_NOT_PERMIT;
             }
         }
     }
