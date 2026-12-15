@@ -106,7 +106,7 @@ std::weak_ptr<ScreenCaptureServer> ScreenCaptureServerManager::GetScreenCaptureS
     return it->second.server;
 }
 
-bool ScreenCaptureServerManager::CanScreenCaptureInstanceBeCreate(int32_t appUid)
+bool ScreenCaptureServerManager::CanScreenCaptureInstanceBeCreate(int32_t appUid, int32_t maxSessionPerUid)
 {
     MEDIA_LOGI("CanScreenCaptureInstanceBeCreate curAppUid: %{public}d", appUid);
     std::shared_lock<std::shared_mutex> lock(mutex_);
@@ -118,7 +118,7 @@ bool ScreenCaptureServerManager::CanScreenCaptureInstanceBeCreate(int32_t appUid
         if (entry.second.appUid == appUid) {
             countForUid++;
         }
-        CHECK_AND_RETURN_RET_LOG(countForUid <= maxSessionPerUid_, false,
+        CHECK_AND_RETURN_RET_LOG(countForUid <= maxSessionPerUid, false,
             "uid(%{public}d) has created too many ScreenCaptureServer instances", appUid);
     }
     CHECK_AND_RETURN_RET_LOG(static_cast<int32_t>(appUidSet.size()) <= maxAppLimit_, false,

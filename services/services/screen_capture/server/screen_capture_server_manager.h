@@ -41,7 +41,7 @@ public:
     void UpdateServerDataType(int32_t sessionId, DataType dataType);
     bool CheckSCServerSpecifiedDataTypeNum(int32_t curAppUid, DataType dataType);
     std::weak_ptr<ScreenCaptureServer> GetScreenCaptureServerById(int32_t id);
-    bool CanScreenCaptureInstanceBeCreate(int32_t appUid);
+    bool CanScreenCaptureInstanceBeCreate(int32_t appUid, int32_t maxSessionPerUid = maxSessionPerUid_);
     void AddSaAppInfoMap(int32_t saUid, int32_t curAppUid);
     void RemoveSaAppInfoMap(int32_t saUid);
     bool IsSAUidValid(int32_t saUid, int32_t appUid);
