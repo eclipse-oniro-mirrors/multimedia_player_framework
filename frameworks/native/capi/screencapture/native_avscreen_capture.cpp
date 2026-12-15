@@ -655,6 +655,9 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetCallback(struct OH_AVScreenCap
 
 OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_Release(struct OH_AVScreenCapture *capture)
 {
+#ifdef EMULATOR_ENABLED
+    return AV_SCREEN_CAPTURE_ERR_EMULATOR;
+#endif
     CHECK_AND_RETURN_RET_LOG(capture != nullptr, AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "input capture is nullptr!");
     MEDIA_LOGI("OH_AVScreenCapture_Release In");
 

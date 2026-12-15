@@ -742,8 +742,7 @@ void AVScreenCaptureNapi::AsyncJsTaskExecute(napi_env env, void *data)
     MEDIA_LOGI("The js thread of %{public}s finishes execution and returns", asyncCtx->opt_.c_str());
 }
 
-void AVScreenCaptureNapi::    size_t argCount = 2;
-    napi_value args[2] = { nullptr };(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env,
+void AVScreenCaptureNapi::QueueAsyncWork(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env,
     const std::string &opt, napi_async_execute_callback executeCb)
 {
     asyncCtx->opt_ = opt;
