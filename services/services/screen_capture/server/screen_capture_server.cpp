@@ -270,13 +270,12 @@ std::shared_ptr<IScreenCaptureService> ScreenCaptureServer::Create(
     std::unique_ptr<IScreenCaptureServiceProviders> providers)
 {
     MEDIA_LOGI("ScreenCaptureServer Create start.");
-    int32_t maxSessionPerUidForCreate = 3;
-    if (!mgr.CanScreenCaptureInstanceBeCreate(server->appInfo_.appUid, maxSessionPerUidForCreate)) {
-        mgr.RemoveScreenCaptureServerMap(id);
-        server->sessionId_ = SESSION_ID_INVALID;
-        return nullptr;
-    }
     auto& mgr = ScreenCaptureServerManager::GetInstance();
+    constexpr int32_t maxSessionPerUidForCreate = 3;
+    int32_t appUid = IPCSkeleton::GetCallingAppUid();
+    CHECK_AND_RETURN_RET_LOG(
+        mgr.CanScreenCaptureInstanceBeCreate(appUid, maxSessionPerUidForCreate), nullptr,
+        "Create failed, cannot create ScreenCapture Instance.");
     int32_t id = mgr.GetNewSessionId();
     CHECK_AND_RETURN_RET_LOG(id != -1, nullptr, "GetNewSessionId failed.");
     auto server = std::make_shared<ScreenCaptureServer>(std::move(providers));
