@@ -2598,7 +2598,8 @@ napi_value AVPlayerNapi::JsSetMediaSource(napi_env env, napi_callback_info info)
         return result;
     }
     if (argCount > MAX_ARG_COUNTS) { // api allow one param
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Please check");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
+            "Parameter error. Incorrect parameter count. Expected: 1 or 2, Actual: " + std::to_string(argCount));
         return result;
     }
     std::shared_ptr<AVMediaSourceTmp> srcTmp = MediaSourceNapi::GetMediaSource(env, args[0]);
@@ -4613,7 +4614,7 @@ napi_value AVPlayerNapi::JsSetOnCallback(napi_env env, napi_callback_info info)
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstanceWithParameter");
     if (argCount < ARRAY_ARG_COUNTS_TWO || argCount > ARRAY_ARG_COUNTS_THREE) {
         jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
-            "Parameter error.Incorrect parameter count.Expected: 2 or 3,Actual:%{public}d", argCount);
+            "Parameter error.Incorrect parameter count.Expected: 2 or 3,Actual: " + std::to_string(argCount));
         return result;
     }
 
