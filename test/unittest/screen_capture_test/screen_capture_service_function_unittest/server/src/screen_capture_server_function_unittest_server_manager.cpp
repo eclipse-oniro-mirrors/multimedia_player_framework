@@ -457,11 +457,11 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetAndCheckSaLimit_001, TestSize.Level
 }
 
 /**
- * @tc.name: SetAndCheckSaLimit_002
+ * @tc.name: SetAndCheckSaLimit_003
  * @tc.desc: SetAndCheckSaLimit fails when CanScreenCaptureInstanceBeCreate returns false
  * @tc.type: FUNC
  */
-HWTEST_F(ScreenCaptureServerFunctionTest, SetAndCheckSaLimit_002, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, SetAndCheckSaLimit_003, TestSize.Level2)
 {
     ON_CALL(GetMockMediaUtils(), IsSACalling()).WillByDefault(Return(true));
     ScreenCaptureServerManager::GetInstance().serverMap_.clear();
