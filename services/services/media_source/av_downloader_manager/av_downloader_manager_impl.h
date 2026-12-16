@@ -21,6 +21,7 @@
 #include <vector>
 #include <map>
 #include <unordered_map>
+#include <unordered_set>
 #include <fstream>
 #include <list>
 #include <mutex>
@@ -72,6 +73,14 @@ struct AVDownloadTaskInfo {     // 对应DonwloaderImpl
 
 class AVDownloaderManagerImpl;
 
+struct ParseContext {       // 单次解析的共享上下文，避免解析函数参数过多
+    uint64_t downloaderId;
+    std::shared_ptr<AVDownloadTaskInfo> taskInfo;
+    std::vector<DownloadFileInfo> &filesToAdd;
+    std::unordered_set<std::string> &knownUrls;
+    std::shared_ptr<AVDownloaderManagerImpl> manager;
+};
+
 class DownloadTaskCallback : public MediaDownload::DownloadCallback {
 public:
     explicit DownloadTaskCallback(const std::weak_ptr<AVDownloaderManagerImpl> &manager)
@@ -85,17 +94,19 @@ public:
     void OnProgress(uint64_t downloaderId, const MediaDownload::DownloadProgress &progress) override;
     void OnFileCompleted(uint64_t downloaderId, const std::string &url, int64_t fileSize) override;
 
+protected:
+    size_t maxFileListEntries_ {1000000};
+
 private:
     void ProcessDownloadFinish(uint64_t downloaderId, std::shared_ptr<AVDownloaderManagerImpl> manager);
     void ParseFiles(uint64_t downloaderId, std::shared_ptr<AVDownloadTaskInfo> taskInfo,
-        std::vector<DownloadFileInfo> &filesToAdd, std::shared_ptr<AVDownloaderManagerImpl> manager);
+        std::vector<DownloadFileInfo> &filesToAdd, std::unordered_set<std::string> &knownUrls,
+        std::shared_ptr<AVDownloaderManagerImpl> manager);
     void GenerateMappingFile(std::shared_ptr<AVDownloadTaskInfo> taskInfo);
     uint32_t WriteMappingEntries(std::ofstream& f, std::shared_ptr<AVDownloadTaskInfo> taskInfo,
         std::streamoff baseOffset);
     bool ReadFileData(const std::string &filePath, std::vector<uint8_t> &buffer, size_t readSize);
-    void ParseSingleFile(uint64_t downloaderId, DownloadFileInfo &fileInfo,
-        std::shared_ptr<AVDownloadTaskInfo> taskInfo, std::vector<DownloadFileInfo> &filesToAdd,
-        std::shared_ptr<AVDownloaderManagerImpl> manager);
+    void ParseSingleFile(DownloadFileInfo &fileInfo, ParseContext &ctx);
     bool ReadFileToBuffer(const std::string &filePath, std::vector<uint8_t> &buffer);
     void SniffStreamProtocol(uint64_t downloaderId, const MediaDownload::DownloadProgress &progress,
         std::string currentFilePath, std::shared_ptr<AVDownloadTaskInfo> taskInfo);

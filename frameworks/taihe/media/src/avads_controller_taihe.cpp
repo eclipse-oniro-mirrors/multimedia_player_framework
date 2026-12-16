@@ -88,11 +88,17 @@ string AVAdsControllerImpl::AddAdsMediaSourceSync(::ohos::multimedia::media::wea
         return invalidId;
     }
 
-    std::string outId;
+    auto outIdResult = std::make_shared<std::string>();
     std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
-    context->asyncTask = AddAdsMediaSourceTask(playerInstance_, taskQueue, mediaSource, startMs, outId);
+    context->asyncTask = AddAdsMediaSourceTask(playerInstance_, taskQueue, mediaSource, startMs, outIdResult);
+    if (context->asyncTask == nullptr) {
+        // 入队失败（队列已停止等）：任务状态停留 IDLE，若继续走 CheckTaskResult 将永久阻塞，必须直接返回
+        set_business_error(ERR_ADS_PARAM_INVALID, "enqueue add ads media source task failed");
+        return invalidId;
+    }
     context->CheckTaskResult();
     if (!context->errFlag) {
+        std::string outId = *outIdResult;
         MEDIA_LOGI("AddAdsMediaSourceSync Out, id: %{public}s", outId.c_str());
         return string(outId);
     }
@@ -131,11 +137,17 @@ string AVAdsControllerImpl::AddAdsMediaSourceRetPromise(
         return invalidId;
     }
 
-    std::string outId;
+    auto outIdResult = std::make_shared<std::string>();
     std::shared_ptr<AVPlayerContext> context = std::make_shared<AVPlayerContext>();
-    context->asyncTask = AddAdsMediaSourceTask(playerInstance_, taskQueue, mediaSource, startMs, outId);
+    context->asyncTask = AddAdsMediaSourceTask(playerInstance_, taskQueue, mediaSource, startMs, outIdResult);
+    if (context->asyncTask == nullptr) {
+        // 入队失败（队列已停止等）：任务状态停留 IDLE，若继续走 CheckTaskResult 将永久阻塞，必须直接返回
+        set_business_error(ERR_ADS_PARAM_INVALID, "enqueue add ads media source task failed");
+        return invalidId;
+    }
     context->CheckTaskResult();
     if (!context->errFlag) {
+        std::string outId = *outIdResult;
         MEDIA_LOGI("AddAdsMediaSourceRetPromise Out, id: %{public}s", outId.c_str());
         return string(outId);
     }
@@ -365,21 +377,24 @@ void AVAdsControllerImpl::Release()
 
 std::shared_ptr<TaskHandler<AdsTaskRet>> AVAdsControllerImpl::AddAdsMediaSourceTask(
     const std::shared_ptr<OHOS::Media::Player> &playerInstance, OHOS::Media::TaskQueue *taskQueue,
-    const std::shared_ptr<AVMediaSource> &mediaSource, int32_t startMs, std::string &outId)
+    const std::shared_ptr<AVMediaSource> &mediaSource, int32_t startMs,
+    const std::shared_ptr<std::string> &outIdResult)
 {
     CHECK_AND_RETURN_RET_LOG(playerInstance != nullptr, nullptr, "player instance is null");
     CHECK_AND_RETURN_RET_LOG(taskQueue != nullptr, nullptr, "task queue is null");
-    auto task = std::make_shared<TaskHandler<AdsTaskRet>>([playerInstance, mediaSource, startMs, &outId]() {
-        if (playerInstance == nullptr) {
-            return AdsTaskRet(ERR_ADS_PARAM_INVALID, "playerInstance is null");
-        }
-        int32_t ret = playerInstance->AddAdsMediaSource(mediaSource, startMs, outId);
+    CHECK_AND_RETURN_RET_LOG(outIdResult != nullptr, nullptr, "out id result is null");
+    auto task = std::make_shared<TaskHandler<AdsTaskRet>>([playerInstance, mediaSource, startMs, outIdResult]() {
+        int32_t ret = playerInstance->AddAdsMediaSource(mediaSource, startMs, *outIdResult);
         if (ret != MSERR_OK) {
             return AdsTaskRet(ERR_ADS_PARAM_INVALID, "addAdsMediaSource failed");
         }
         return AdsTaskRet(MSERR_EXT_API9_OK, "Success");
     });
-    (void)taskQueue->EnqueueTask(task);
+    int32_t enqueueRet = taskQueue->EnqueueTask(task);
+    if (enqueueRet != MSERR_OK) {
+        MEDIA_LOGE("EnqueueTask failed, ret: %{public}d", enqueueRet);
+        return nullptr;
+    }
     return task;
 }
 

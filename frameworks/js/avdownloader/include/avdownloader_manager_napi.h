@@ -21,6 +21,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <functional>
 #include "napi/native_api.h"
 #include "napi/native_node_api.h"
 #include "av_downloader_manager.h"
@@ -68,6 +69,11 @@ private:
     std::string GetTaskCacheDir(const std::string &taskId);
     void TriggerStatusCallback(const std::string &taskId, AVDownloadTaskState state);
     void TriggerProgressCallback(const std::string &taskId, double progress);
+    // napi_send_event 失败时把任务转入延迟释放队列，避免捕获 AutoRef 的任务在
+    // 下载引擎线程就地析构（napi_ref 必须在创建线程删除）
+    void DeferFailedTask(std::shared_ptr<std::function<void()>> &&task);
+    // 必须在 JS 线程调用（Off*/Release/析构都在 JS 线程）：析构滞留任务及其 AutoRef 拷贝
+    void DrainFailedTasks();
 
     std::shared_ptr<AVDownloaderManager> downloaderManager_;
     std::shared_ptr<AVDownloaderManagerNapi> selfRef_;
@@ -78,6 +84,7 @@ private:
     std::shared_ptr<AutoRef> statusChangeCallback_;
     std::shared_ptr<AutoRef> progressChangeCallback_;
     std::mutex cbMutex_;
+    std::vector<std::shared_ptr<std::function<void()>>> pendingFailedTasks_;  // cbMutex_ 保护
 
     static thread_local napi_ref constructor_;
 };
