@@ -4071,7 +4071,7 @@ bool AVPlayerNapi::CheckControllableState(AVPlayerNapi *jsPlayer, const std::str
     auto state = jsPlayer->GetCurrentState();
     if (!jsPlayer->IsControllable()) {
         jsPlayer->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
-            "Operation not allowed. The current state is " + state +
+            "The current state is " + state +
                 ", " + operationName + " operation only support prepared/playing/paused/completed state.");
         return false;
     }
