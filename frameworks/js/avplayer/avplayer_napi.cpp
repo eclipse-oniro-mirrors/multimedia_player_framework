@@ -2615,7 +2615,7 @@ napi_value AVPlayerNapi::JsSetMediaSource(napi_env env, napi_callback_info info)
         jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Playing duration is invalid");
         return result;
     } else if (!jsPlayer->IsLivingMaxDelayTimeValid(strategyTmp)) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. ThresholdForAutoQuickPlay is invalid");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. hresholdForAutoQuickPlay is invalid");
         return result;
     }
     jsPlayer->GetAVPlayStrategyFromStrategyTmp(strategy, strategyTmp);

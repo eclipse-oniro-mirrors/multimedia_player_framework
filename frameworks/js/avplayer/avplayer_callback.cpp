@@ -1301,6 +1301,15 @@ AVPlayerCallback::~AVPlayerCallback()
 void AVPlayerCallback::OnError(int32_t errorCode, const std::string &errorMsg)
 {
     MediaServiceExtErrCodeAPI9 errorCodeApi9 = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(errorCode));
+    if (errorCodeApi9 == MSERR_EXT_API9_NO_PERMISSION) {
+        errorMsg = "Permission verification failed. " + errorMsg;
+    }
+    if (errorCodeApi9 == MSERR_EXT_API9_INVALID_PARAMETER && errorMsg.rfind("Parameter error.", 0) != 0) {
+        errorMsg = "Parameter error. " + errorMsg;
+    }
+    if (errorCodeApi9 == MSERR_EXT_API9_UNSUPPORT_CAPABILITY) {
+        errorMsg = "Capability not supported. " + errorMsg;
+    }
     if (errorCodeApi9 == MSERR_EXT_API9_NO_PERMISSION ||
         errorCodeApi9 == MSERR_EXT_API9_NO_MEMORY ||
         errorCodeApi9 == MSERR_EXT_API9_TIMEOUT ||
