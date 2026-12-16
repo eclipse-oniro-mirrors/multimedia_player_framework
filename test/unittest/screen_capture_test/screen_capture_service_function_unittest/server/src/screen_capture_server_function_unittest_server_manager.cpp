@@ -452,6 +452,41 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetAndCheckSaLimit_001, TestSize.Level
     ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
 
     ASSERT_EQ(server->SetAndCheckSaLimit(appInfo), MSERR_INVALID_OPERATION);
+    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.clear();
+}
+
+/**
+ * @tc.name: SetAndCheckSaLimit_002
+ * @tc.desc: SetAndCheckSaLimit fails when CanScreenCaptureInstanceBeCreate returns false
+ * @tc.type: FUNC
+ */
+HWTEST_F(ScreenCaptureServerFunctionTest, SetAndCheckSaLimit_002, TestSize.Level2)
+{
+    ON_CALL(GetMockMediaUtils(), IsSACalling()).WillByDefault(Return(true));
+    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.clear();
+
+    OHOS::AudioStandard::AppInfo appInfo;
+    appInfo.appUid = 100;
+    appInfo.appPid = 0;
+    appInfo.appTokenId = 0;
+    appInfo.appFullTokenId = 0;
+
+    int32_t sessionId = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
+    std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
+    server->sessionId_ = sessionId;
+    ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, appInfo.appUid);
+    for (int32_t i = 0; i < ScreenCaptureServerManager::GetInstance().maxSessionPerUid_; i++) {
+        int32_t sid = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
+        ScreenCaptureServerManager::GetInstance().serverMap_[sid] = {{}, appInfo.appUid, DataType::INVAILD};
+    }
+
+    ASSERT_EQ(server->SetAndCheckSaLimit(appInfo), MSERR_INVALID_OPERATION);
+    ASSERT_EQ(server->sessionId_, -1);
+    ASSERT_EQ(server->saUid_, -1);
+    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.clear();
 }
 
 /**
@@ -771,21 +806,23 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckIsSAUidValid_008, TestSize.Level2
 
 /**
  * @tc.name: CreateSCNewInstance_004
- * @tc.desc: Create returns nullptr when CanScreenCaptureInstanceBeCreate fails due to per-uid limit
+ * @tc.desc: Create succeeds at boundary (3 existing) and fails when exceeding (4 existing)
  * @tc.type: FUNC
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CreateSCNewInstance_004, TestSize.Level2)
 {
     ScreenCaptureServerManager::GetInstance().serverMap_.clear();
-    UniqueIDGenerator gIdGenerator(20);
     int32_t callingUid = IPCSkeleton::GetCallingAppUid();
-    for (int32_t i = 0; i < ScreenCaptureServerManager::GetInstance().maxSessionPerUid_; i++) {
-        int32_t sessionId = gIdGenerator.GetNewID();
+    for (int32_t i = 0; i < ScreenCaptureServerManager::GetInstance().maxSessionPerUid_ - 1; i++) {
+        int32_t sessionId = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
         ScreenCaptureServerManager::GetInstance().serverMap_[sessionId] = {{}, callingUid, DataType::INVAILD};
     }
     int32_t sizeBefore = ScreenCaptureServerManager::GetInstance().serverMap_.size();
+    ASSERT_NE(ScreenCaptureServer::Create(CreateMockProviders()), nullptr);
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().serverMap_.size(), sizeBefore + 1);
+    int32_t sizeBeforeerr = ScreenCaptureServerManager::GetInstance().serverMap_.size();
     ASSERT_EQ(ScreenCaptureServer::Create(CreateMockProviders()), nullptr);
-    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().serverMap_.size(), sizeBefore);
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().serverMap_.size(), sizeBeforeerr);
     ScreenCaptureServerManager::GetInstance().serverMap_.clear();
 }
 } // namespace Media

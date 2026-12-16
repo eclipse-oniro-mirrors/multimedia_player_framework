@@ -290,9 +290,15 @@ int32_t ScreenCaptureServer::SetAndCheckSaLimit(OHOS::AudioStandard::AppInfo &ap
 {
     MEDIA_LOGI("SetAndCheckSaLimit START.");
     const int32_t saUid = IPCSkeleton::GetCallingAppUid();
+    constexpr int32_t maxSessionPerUidForCreate = 3;
+    int32_t appUid = IPCSkeleton::GetCallingAppUid();
     std::lock_guard<std::mutex> lock(mutex_);
-    if (!ScreenCaptureServerManager::GetInstance().IsSAUidValid(saUid, appInfo.appUid)) {
-        MEDIA_LOGE("SetAndCheckSaLimit failed, saUid-appUid exists.");
+    if (!ScreenCaptureServerManager::GetInstance().IsSAUidValid(saUid, appInfo.appUid) ||
+        !ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(appUid,
+        maxSessionPerUidForCreate)) {
+        MEDIA_LOGE("SetAndCheckSaLimit failed, saUid-appUid exists, cannot create ScreenCapture Instance.");
+        ScreenCaptureServerManager::GetInstance().RemoveScreenCaptureServerMap(sessionId_);
+        sessionId_ = SESSION_ID_INVALID;
         saUid_ = -1;
         return MSERR_INVALID_OPERATION;
     }
@@ -306,14 +312,6 @@ int32_t ScreenCaptureServer::SetAndCheckSaLimit(OHOS::AudioStandard::AppInfo &ap
     dfx_->BindAppInfo(appInfo_.appUid, appInfo_.appPid, appName_);
     ScreenCaptureServerManager::GetInstance().UpdateServerAppUid(sessionId_, appInfo_.appUid);
     ScreenCaptureServerManager::GetInstance().AddSaAppInfoMap(saUid, appInfo_.appUid);
-    if (!ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(appInfo.appUid)) {
-        MEDIA_LOGE("SetAndCheckSaLimit failed, cannot create ScreenCapture Instance.");
-        ScreenCaptureServerManager::GetInstance().RemoveSaAppInfoMap(saUid);
-        ScreenCaptureServerManager::GetInstance().RemoveScreenCaptureServerMap(sessionId_);
-        sessionId_ = SESSION_ID_INVALID;
-        saUid_ = -1;
-        return MSERR_INVALID_OPERATION;
-    }
     saUid_ = saUid;
     MEDIA_LOGI("SetAndCheckSaLimit SUCCESS! appUid: %{public}d, saUid: %{public}d", appInfo.appUid, saUid_);
     return MSERR_OK;
