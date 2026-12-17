@@ -74,10 +74,7 @@ public:
     {
         return MSERR_OK;
     }
-    int32_t SetVideoIsHdr(int32_t, bool) override
-    {
-        return MSERR_OK;
-    }
+    MOCK_METHOD(int32_t, SetVideoIsHdr, (int32_t sourceId, bool isHdr), (override));
     int32_t SetVideoEnableTemporalScale(int32_t, bool) override
     {
         return MSERR_OK;

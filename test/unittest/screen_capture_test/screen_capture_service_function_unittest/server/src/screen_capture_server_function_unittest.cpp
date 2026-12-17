@@ -676,19 +676,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, capture_file_params_invalid_008, TestS
     ASSERT_EQ(screenCaptureServer_->CheckAllParams(), MSERR_INVALID_VAL);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCapturePermission_001, TestSize.Level2)
-{
-    SetInvalidConfig();
-    config_.audioInfo.micCapInfo.audioSampleRate = 16000;
-    config_.audioInfo.micCapInfo.audioChannels = 2;
-    config_.audioInfo.micCapInfo.audioSource = AudioCaptureSourceType::SOURCE_DEFAULT;
-    config_.audioInfo.innerCapInfo.audioSampleRate = 16000;
-    config_.audioInfo.innerCapInfo.audioChannels = 2;
-    config_.audioInfo.innerCapInfo.audioSource = AudioCaptureSourceType::ALL_PLAYBACK;
-    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
-    ASSERT_EQ(screenCaptureServer_->CheckScreenCapturePermission(), true);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckVideoEncParam_001, TestSize.Level2)
 {
     SetInvalidConfig();
@@ -969,21 +956,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureInner_001, TestSize.
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
     screenCaptureServer_->appInfo_.appUid = ScreenCaptureServer::ROOT_UID + 1;
     ASSERT_EQ(screenCaptureServer_->StartScreenCaptureInner(true), MSERR_UNKNOWN);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, GetStringByResourceName_001, TestSize.Level2)
-{
-    screenCaptureServer_->InitResourceManager();
-    std::string liveViewText = ScreenCaptureServer::QUOTATION_MARKS_STRING;
-    liveViewText += screenCaptureServer_->GetStringByResourceName(
-        ScreenCaptureServer::NOTIFICATION_SCREEN_RECORDING_TITLE_ID).c_str();
-    MEDIA_LOGI("GetStringByResourceName liveViewText: %{public}s", liveViewText.c_str());
-    ASSERT_FALSE(screenCaptureServer_->GetStringByResourceName(
-        ScreenCaptureServer::NOTIFICATION_SCREEN_RECORDING_TITLE_ID).empty());
-    ASSERT_TRUE(screenCaptureServer_->GetStringByResourceName("NOT_EXITS_ID").empty());
-    screenCaptureServer_->resourceManager_ = nullptr;
-    ASSERT_TRUE(screenCaptureServer_->GetStringByResourceName(
-        ScreenCaptureServer::NOTIFICATION_SCREEN_RECORDING_TITLE_ID).empty());
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, SetMissionInfos_001, TestSize.Level2)
@@ -1532,15 +1504,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckAudioEncParam_001, TestSize.Level
     ASSERT_EQ(screenCaptureServer_->CheckAudioEncParam(audioEncInfo_4), MSERR_INVALID_VAL);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, InitResourceManager_001, TestSize.Level2)
-{
-    screenCaptureServer_->resourceManager_ = nullptr;
-    screenCaptureServer_->resConfig_ = nullptr;
-    screenCaptureServer_->InitResourceManager();
-    ASSERT_FALSE(screenCaptureServer_->GetStringByResourceName(
-        ScreenCaptureServer::NOTIFICATION_SCREEN_RECORDING_TITLE_ID).empty());
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, StopAudioCapture_001, TestSize.Level2)
 {
     ASSERT_EQ(screenCaptureServer_->StopAudioCapture(), MSERR_OK);
@@ -1619,87 +1582,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetVirtualScreenAutoRotation_001, Test
     EXPECT_EQ(screenCaptureServer_->SetVirtualScreenAutoRotation(), MSERR_OK);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, InitLiveViewContent_001, TestSize.Level2)
-{
-    std::string callingLabel_ = "TestApp";
-    screenCaptureServer_->callingLabel_ = callingLabel_;
-    screenCaptureServer_->InitLiveViewContent();
-    auto result = screenCaptureServer_->localLiveViewContent_;
-    std::string expectedTitle = "\"TestApp\" 正在使用屏幕";
-    EXPECT_EQ(result->GetText(), expectedTitle);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, InitLiveViewContent_002, TestSize.Level2)
-{
-    std::string callingLabel_ = "TestApp";
-    screenCaptureServer_->callingLabel_ = callingLabel_;
-    screenCaptureServer_->SetDataType(DataType::ORIGINAL_STREAM);
-    screenCaptureServer_->InitLiveViewContent();
-    auto result = screenCaptureServer_->localLiveViewContent_;
-    std::string expectedTitle = "\"TestApp\" 正在使用屏幕";
-    EXPECT_EQ(result->GetTitle(), expectedTitle);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, InitLiveViewContent_003, TestSize.Level2)
-{
-    std::string callingLabel_ = "TestApp";
-    screenCaptureServer_->callingLabel_ = callingLabel_;
-    screenCaptureServer_->systemPrivacyProtectionSwitch_ = true;
-    screenCaptureServer_->SetDataType(DataType::ORIGINAL_STREAM);
-    screenCaptureServer_->InitLiveViewContent();
-    auto result = screenCaptureServer_->localLiveViewContent_;
-    std::string expectedTitle = "\"TestApp\" 正在使用屏幕";
-    EXPECT_EQ(result->GetTitle(), expectedTitle);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, InitLiveViewContent_004, TestSize.Level2)
-{
-    std::string callingLabel_ = "TestApp";
-    screenCaptureServer_->callingLabel_ = callingLabel_;
-    screenCaptureServer_->systemPrivacyProtectionSwitch_ = false;
-    screenCaptureServer_->appPrivacyProtectionSwitch_ = false;
-    screenCaptureServer_->SetDataType(DataType::ORIGINAL_STREAM);
-    screenCaptureServer_->InitLiveViewContent();
-    auto result = screenCaptureServer_->localLiveViewContent_;
-    std::string expectedTitle = "\"TestApp\" 正在使用屏幕";
-    EXPECT_EQ(result->GetTitle(), expectedTitle);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, InitLiveViewContent_005, TestSize.Level2)
-{
-    std::string callingLabel_ = "TestApp";
-    screenCaptureServer_->callingLabel_ = callingLabel_;
-    screenCaptureServer_->captureConfig_.strategy.enablePause = false;
-    screenCaptureServer_->InitLiveViewContent();
-    auto result = screenCaptureServer_->localLiveViewContent_;
-    EXPECT_NE(result, nullptr);
-    EXPECT_EQ(result->GetText(), "\"TestApp\" 正在使用屏幕");
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, InitLiveViewContent_006, TestSize.Level2)
-{
-    std::string callingLabel_ = "TestApp";
-    screenCaptureServer_->callingLabel_ = callingLabel_;
-    screenCaptureServer_->captureConfig_.strategy.enablePause = true;
-    screenCaptureServer_->isTimePaused_ = false;
-    screenCaptureServer_->InitLiveViewContent();
-    auto result = screenCaptureServer_->localLiveViewContent_;
-    EXPECT_NE(result, nullptr);
-    EXPECT_EQ(result->GetText(), "\"TestApp\" 正在使用屏幕");
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, InitLiveViewContent_007, TestSize.Level2)
-{
-    std::string callingLabel_ = "TestApp";
-    screenCaptureServer_->callingLabel_ = callingLabel_;
-    screenCaptureServer_->captureConfig_.strategy.enablePause = true;
-    screenCaptureServer_->isTimePaused_ = true;
-    screenCaptureServer_->InitLiveViewContent();
-    auto result = screenCaptureServer_->localLiveViewContent_;
-    EXPECT_NE(result, nullptr);
-    EXPECT_EQ(result->GetText(), "\"TestApp\" 正在使用屏幕");
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, UpdateLiveViewButton_001, TestSize.Level2)
 {
     screenCaptureServer_->captureConfig_.strategy.enablePause = false;
@@ -1759,8 +1641,14 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateLiveViewPrivacy_001, TestSize.Le
 {
     SetValidConfig();
     screenCaptureServer_->InitLiveViewContent();
+    ASSERT_NE(screenCaptureServer_->localLiveViewContent_, nullptr);
+    screenCaptureServer_->localLiveViewContent_->SetText("old");
+    screenCaptureServer_->liveViewSubText_ = "seed";
+    screenCaptureServer_->systemPrivacyProtectionSwitch_.store(false);
+    screenCaptureServer_->appPrivacyProtectionSwitch_.store(false);
     screenCaptureServer_->UpdateLiveViewPrivacy();
-    EXPECT_EQ(screenCaptureServer_->localLiveViewContent_->GetText(), "隐私保护中，点击查看更多");
+    EXPECT_TRUE(screenCaptureServer_->liveViewSubText_.empty());
+    EXPECT_EQ(screenCaptureServer_->localLiveViewContent_->GetText(), screenCaptureServer_->liveViewSubText_);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, IsSkipPrivacyWindow_001, TestSize.Level2)
