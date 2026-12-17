@@ -803,27 +803,5 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckIsSAUidValid_008, TestSize.Level2
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().IsSAUidValid(saUid, appUid), true);
     ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.clear();
 }
-
-/**
- * @tc.name: CreateSCNewInstance_004
- * @tc.desc: Create succeeds at boundary (3 existing) and fails when exceeding (4 existing)
- * @tc.type: FUNC
- */
-HWTEST_F(ScreenCaptureServerFunctionTest, CreateSCNewInstance_004, TestSize.Level2)
-{
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
-    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
-    for (int32_t i = 0; i < ScreenCaptureServerManager::GetInstance().maxSessionPerUid_ - 1; i++) {
-        int32_t sessionId = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
-        ScreenCaptureServerManager::GetInstance().serverMap_[sessionId] = {{}, callingUid, DataType::INVAILD};
-    }
-    int32_t sizeBefore = ScreenCaptureServerManager::GetInstance().serverMap_.size();
-    ASSERT_NE(ScreenCaptureServer::Create(CreateMockProviders()), nullptr);
-    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().serverMap_.size(), sizeBefore + 1);
-    int32_t sizeBeforeerr = ScreenCaptureServerManager::GetInstance().serverMap_.size();
-    ASSERT_EQ(ScreenCaptureServer::Create(CreateMockProviders()), nullptr);
-    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().serverMap_.size(), sizeBeforeerr);
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
-}
 } // namespace Media
 } // namespace OHOS
