@@ -271,6 +271,11 @@ std::shared_ptr<IScreenCaptureService> ScreenCaptureServer::Create(
 {
     MEDIA_LOGI("ScreenCaptureServer Create start.");
     auto& mgr = ScreenCaptureServerManager::GetInstance();
+    constexpr int32_t maxSessionPerUidForCreate = 3;
+    int32_t appUid = IPCSkeleton::GetCallingAppUid();
+    CHECK_AND_RETURN_RET_LOG(
+        mgr.CanScreenCaptureInstanceBeCreate(appUid, maxSessionPerUidForCreate), nullptr,
+        "Create failed, cannot create ScreenCapture Instance.");
     int32_t id = mgr.GetNewSessionId();
     CHECK_AND_RETURN_RET_LOG(id != -1, nullptr, "GetNewSessionId failed.");
     auto server = std::make_shared<ScreenCaptureServer>(std::move(providers));
@@ -285,9 +290,15 @@ int32_t ScreenCaptureServer::SetAndCheckSaLimit(OHOS::AudioStandard::AppInfo &ap
 {
     MEDIA_LOGI("SetAndCheckSaLimit START.");
     const int32_t saUid = IPCSkeleton::GetCallingAppUid();
+    constexpr int32_t maxSessionPerUidForCreate = 3;
+    int32_t appUid = IPCSkeleton::GetCallingAppUid();
     std::lock_guard<std::mutex> lock(mutex_);
-    if (!ScreenCaptureServerManager::GetInstance().IsSAUidValid(saUid, appInfo.appUid)) {
-        MEDIA_LOGE("SetAndCheckSaLimit failed, saUid-appUid exists.");
+    if (!ScreenCaptureServerManager::GetInstance().IsSAUidValid(saUid, appInfo.appUid) ||
+        !ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(appUid,
+        maxSessionPerUidForCreate)) {
+        MEDIA_LOGE("SetAndCheckSaLimit failed, saUid-appUid exists, cannot create ScreenCapture Instance.");
+        ScreenCaptureServerManager::GetInstance().RemoveScreenCaptureServerMap(sessionId_);
+        sessionId_ = SESSION_ID_INVALID;
         saUid_ = -1;
         return MSERR_INVALID_OPERATION;
     }
@@ -301,11 +312,6 @@ int32_t ScreenCaptureServer::SetAndCheckSaLimit(OHOS::AudioStandard::AppInfo &ap
     dfx_->BindAppInfo(appInfo_.appUid, appInfo_.appPid, appName_);
     ScreenCaptureServerManager::GetInstance().UpdateServerAppUid(sessionId_, appInfo_.appUid);
     ScreenCaptureServerManager::GetInstance().AddSaAppInfoMap(saUid, appInfo_.appUid);
-    if (!ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(appInfo.appUid)) {
-        MEDIA_LOGE("SetAndCheckSaLimit failed, cannot create ScreenCapture Instance.");
-        saUid_ = -1;
-        return MSERR_INVALID_OPERATION;
-    }
     saUid_ = saUid;
     MEDIA_LOGI("SetAndCheckSaLimit SUCCESS! appUid: %{public}d, saUid: %{public}d", appInfo.appUid, saUid_);
     return MSERR_OK;
