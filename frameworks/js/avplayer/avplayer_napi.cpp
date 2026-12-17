@@ -1655,7 +1655,8 @@ napi_value AVPlayerNapi::JsSetDecryptConfig(napi_env env, napi_callback_info inf
     bool svp = 0;
     napi_status status = napi_get_value_bool(env, args[1], &svp);
     if (status != napi_ok) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. SecureVideoPath type should be boolean.");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
+            "Parameter error. SecureVideoPath type should be bool.");
         return result;
     }
     napi_value sessionObj;
@@ -1664,7 +1665,8 @@ napi_value AVPlayerNapi::JsSetDecryptConfig(napi_env env, napi_callback_info inf
 
     napi_valuetype valueType;
     if (argCount < 1 || napi_typeof(env, sessionObj, &valueType) != napi_ok || valueType != napi_object) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. MediaKeySession should be drm.MediaKeySession.");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
+            "Parameter error. MediaKeySession should be drm.MediaKeySession.");
         return result;
     }
     napi_value nativePointer = nullptr;
@@ -2015,7 +2017,8 @@ napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info 
             promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER,
                                   "Parameter error. Playing duration is above buffer duration or below zero");
         } else if (!jsPlayer->IsLivingMaxDelayTimeValid(strategyTmp)) {
-            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. ThresholdForAutoQuickPlay is invalid");
+            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER,
+                "Parameter error. ThresholdForAutoQuickPlay is invalid");
         } else {
             AVPlayStrategy strategy;
             jsPlayer->GetAVPlayStrategyFromStrategyTmp(strategy, strategyTmp);
@@ -2610,7 +2613,8 @@ napi_value AVPlayerNapi::JsSetMediaSource(napi_env env, napi_callback_info info)
     struct AVPlayStrategyTmp strategyTmp;
     struct AVPlayStrategy strategy;
     if (!CommonNapi::GetPlayStrategy(env, args[1], strategyTmp)) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Strategy type should be PlaybackStrategy.");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
+            "Parameter error. Strategy type should be PlaybackStrategy.");
         return result;
     } else if (!jsPlayer->IsPalyingDurationValid(strategyTmp)) {
         jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Playing duration is invalid");
