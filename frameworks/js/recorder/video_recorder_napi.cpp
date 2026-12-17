@@ -194,10 +194,10 @@ napi_value VideoRecorderNapi::CreateVideoRecorder(napi_env env, napi_callback_in
 }
 
 static bool InitPrepareArgs(napi_env env, napi_callback_info info, VideoRecorderAsyncContext *asyncCtx,
-    napi_value *args)
+    napi_value *args, size_t argsCapacity)
 {
     napi_value jsThis = nullptr;
-    size_t argCount = 2;
+    size_t argCount = argsCapacity;
     napi_status status = napi_get_cb_info(env, info, &argCount, args, &jsThis, nullptr);
     if (status != napi_ok || jsThis == nullptr) {
         SignError(asyncCtx, MSERR_EXT_API9_INVALID_PARAMETER, "prepare", "", "get parameters failed.");
@@ -238,9 +238,10 @@ napi_value VideoRecorderNapi::Prepare(napi_env env, napi_callback_info info)
 {
     MEDIA_LOGD("VideoRecorderNapi Prepare In");
 
+    static constexpr size_t argsCapacity = 2;
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
-    napi_value args[2] = { nullptr };
+    napi_value args[argsCapacity] = { nullptr };
 
     auto asyncCtx = std::make_unique<VideoRecorderAsyncContext>(env);
 
@@ -249,7 +250,7 @@ napi_value VideoRecorderNapi::Prepare(napi_env env, napi_callback_info info)
             MSERR_EXT_API9_PERMISSION_DENIED, "CreateVideoRecorder", "system");
     }
 
-    if (!InitPrepareArgs(env, info, asyncCtx.get(), args)) {
+    if (!InitPrepareArgs(env, info, asyncCtx.get(), args, argsCapacity)) {
         // Abort before touching asyncCtx->napi or the arguments: they are not valid here
         return CommonNapi::ThrowError(env, asyncCtx->errCode, asyncCtx->errMessage);
     }

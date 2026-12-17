@@ -1963,7 +1963,7 @@ int32_t AVRecorderNapi::SetWillMuteWhenInterrupted(bool muteWhenInterrupted)
 int32_t AVRecorderNapi::CopyPixelMapToSurface(std::shared_ptr<PixelMap> &pixelMap,
     sptr<SurfaceBuffer> &surfaceBuffer)
 {
-    int32_t surfaceSize = surfaceBuffer->GetSize();
+    uint32_t surfaceSize = surfaceBuffer->GetSize();
     int32_t surfaceStride = surfaceBuffer->GetStride();
     int32_t rowStride = pixelMap->GetRowStride();
     uint8_t *dstVirAddr = static_cast<uint8_t *>(surfaceBuffer->GetVirAddr());
@@ -1975,10 +1975,10 @@ int32_t AVRecorderNapi::CopyPixelMapToSurface(std::shared_ptr<PixelMap> &pixelMa
     // 源行宽不允许超过目标行跨度，否则末行写入越界；截断拷贝会产生错位水印，直接拒绝
     CHECK_AND_RETURN_RET_LOG(rowStride <= surfaceStride, MSERR_INVALID_VAL,
         "pixelMap rowStride %{public}d exceeds surface stride %{public}d", rowStride, surfaceStride);
-    MEDIA_LOGD("surface size %{public}d, surface stride %{public}d", surfaceSize, surfaceStride);
+    MEDIA_LOGD("surface size %{public}u, surface stride %{public}d", surfaceSize, surfaceStride);
     for (int i = 0; i < pixelMap->GetHeight(); i++) {
         // 逐行校验写入范围：(i + 1) * surfaceStride <= surfaceSize，用除法形式比较避免乘法溢出
-        CHECK_AND_RETURN_RET_LOG(i + 1 <= surfaceSize / surfaceStride, MSERR_INVALID_VAL,
+        CHECK_AND_RETURN_RET_LOG(static_cast<uint32_t>(i + 1) <= surfaceSize / surfaceStride, MSERR_INVALID_VAL,
             "row %{public}d would exceed surface size", i);
         int32_t ret = memcpy_s(dstVirAddr + i * surfaceStride, static_cast<size_t>(surfaceSize - i * surfaceStride),
             srcPixels + i * rowStride, static_cast<size_t>(rowStride));
