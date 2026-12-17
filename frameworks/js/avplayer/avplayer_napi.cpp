@@ -1418,18 +1418,21 @@ napi_value AVPlayerNapi::JsAddSubtitleUrl(napi_env env, napi_callback_info info)
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsAddSubtitleUrl In");
-
     napi_value args[1] = { nullptr };
     size_t argCount = 1; // addSubtitleUrl(url: string)
     AVPlayerNapi *jsPlayer = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
     CHECK_AND_RETURN_RET_LOG(jsPlayer != nullptr, result, "failed to GetJsInstanceWithParameter");
-
     napi_valuetype valueType = napi_undefined;
-    if (argCount < 1 || napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_string) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Url is not string");
+    if (argCount < 1) {
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
+            "Parameter error. Incorrect parameter count. Expected: > 0,Actual: " + std::to_string(argCount));
         return result;
     }
-
+    if (napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_string) {
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
+            "Parameter error. Param[0] type mismatch. Expected : string,Actual: " + std::to_string(valueType));
+        return result;
+    }
     // get subUrl from js
     std::string subUrl = CommonNapi::GetStringArgument(env, args[0]);
     jsPlayer->AddSubSource(subUrl);
@@ -1664,7 +1667,11 @@ napi_value AVPlayerNapi::JsSetDecryptConfig(napi_env env, napi_callback_info inf
     CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "JsSetDecryptConfig get sessionObj failure!");
 
     napi_valuetype valueType;
-    if (argCount < 1 || napi_typeof(env, sessionObj, &valueType) != napi_ok || valueType != napi_object) {
+    if (argCount < 1) {
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
+            "Parameter error. Incorrect parameter count. Expected: > 0,Actual: " + std::to_string(argCount));
+    }
+    if (napi_typeof(env, sessionObj, &valueType) != napi_ok || valueType != napi_object) {
         jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
             "Parameter error. MediaKeySession should be drm.MediaKeySession.");
         return result;
@@ -2012,7 +2019,8 @@ napi_value AVPlayerNapi::JsSetPlaybackStrategy(napi_env env, napi_callback_info 
         (void)CommonNapi::GetPlayStrategy(env, args[0], strategyTmp);
         if ((jsPlayer->GetJsApiVersion() < API_VERSION_17) &&
             (strategyTmp.mutedMediaType != MediaType::MEDIA_TYPE_AUD)) {
-            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. Only support mute media type audio now");
+            promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER,
+                "Parameter error. Only support mute media type audio now");
         } else if (!jsPlayer->IsPalyingDurationValid(strategyTmp)) {
             promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER,
                                   "Parameter error. Playing duration is above buffer duration or below zero");
@@ -2597,7 +2605,8 @@ napi_value AVPlayerNapi::JsSetMediaSource(napi_env env, napi_callback_info info)
     jsPlayer->StartListenCurrentResource(); // Listen to the events of the current resource
     napi_valuetype valueType = napi_undefined;
     if (argCount < MIN_ARG_COUNTS || napi_typeof(env, args[0], &valueType) != napi_ok || valueType != napi_object) {
-        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error. src type should be MediaSource.");
+        jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
+            "Parameter error. Param[0] type mismatch.Expected: MediaSource. Actual: " + std::to_string(valueType));
         return result;
     }
     if (argCount > MAX_ARG_COUNTS) { // api allow one param
