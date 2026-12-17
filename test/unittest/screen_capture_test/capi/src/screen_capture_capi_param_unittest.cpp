@@ -327,6 +327,35 @@ HWTEST_F(ScreenCaptureUnitTest, capi_strategy_pause_nullptr_001, TestSize.Level2
         OH_AVScreenCapture_StrategyForPause(nullptr, true));
 }
 
+HWTEST_F(ScreenCaptureUnitTest, capi_strategy_auto_pause_scenes_nullptr_001, TestSize.Level2)
+{
+    EXPECT_EQ(AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+        OH_AVScreenCapture_StrategyForContentAutoPauseScenes(nullptr, OH_CAPTURE_AUTO_PAUSE_SCENE_NONE));
+}
+
+HWTEST_F(ScreenCaptureUnitTest, capi_strategy_auto_pause_scenes_invalid_001, TestSize.Level2)
+{
+    OH_AVScreenCapture_CaptureStrategy *strategy = OH_AVScreenCapture_CreateCaptureStrategy();
+    ASSERT_NE(strategy, nullptr);
+    EXPECT_EQ(AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+        OH_AVScreenCapture_StrategyForContentAutoPauseScenes(strategy, 1U << 1));
+    EXPECT_EQ(AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+        OH_AVScreenCapture_StrategyForContentAutoPauseScenes(strategy, 0xFFFFFFFFU));
+    EXPECT_EQ(AV_SCREEN_CAPTURE_ERR_OK, OH_AVScreenCapture_ReleaseCaptureStrategy(strategy));
+}
+
+HWTEST_F(ScreenCaptureUnitTest, capi_strategy_auto_pause_scenes_valid_001, TestSize.Level2)
+{
+    OH_AVScreenCapture_CaptureStrategy *strategy = OH_AVScreenCapture_CreateCaptureStrategy();
+    ASSERT_NE(strategy, nullptr);
+    EXPECT_EQ(AV_SCREEN_CAPTURE_ERR_OK,
+        OH_AVScreenCapture_StrategyForContentAutoPauseScenes(strategy, OH_CAPTURE_AUTO_PAUSE_SCENE_NONE));
+    EXPECT_EQ(AV_SCREEN_CAPTURE_ERR_OK,
+        OH_AVScreenCapture_StrategyForContentAutoPauseScenes(strategy,
+            OH_CAPTURE_AUTO_PAUSE_SCENE_SCREEN_FOLD_STATE_CHANGE));
+    EXPECT_EQ(AV_SCREEN_CAPTURE_ERR_OK, OH_AVScreenCapture_ReleaseCaptureStrategy(strategy));
+}
+
 HWTEST_F(ScreenCaptureUnitTest, capi_strategy_mic_aec_nullptr_001, TestSize.Level2)
 {
     EXPECT_EQ(AV_SCREEN_CAPTURE_ERR_INVALID_VAL,

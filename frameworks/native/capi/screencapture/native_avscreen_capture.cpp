@@ -1177,6 +1177,10 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_StrategyForContentAutoPauseScenes
 #ifdef EMULATOR_ENABLED
     return AV_SCREEN_CAPTURE_ERR_EMULATOR;
 #endif
+    constexpr OH_AVScreenCapture_AutoPauseSceneSet validSceneMask = static_cast<OH_AVScreenCapture_AutoPauseSceneSet>(
+        OH_CAPTURE_AUTO_PAUSE_SCENE_SCREEN_FOLD_STATE_CHANGE);
+    CHECK_AND_RETURN_RET_LOG((scenes & ~validSceneMask) == 0, AV_SCREEN_CAPTURE_ERR_INVALID_VAL,
+        "input scenes is out of range");
     return SetStrategyValue(strategy, &ScreenCaptureStrategy::contentAutoPauseScenes, scenes);
 }
 
