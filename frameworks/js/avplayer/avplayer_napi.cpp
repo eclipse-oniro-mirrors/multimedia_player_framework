@@ -1225,20 +1225,17 @@ napi_value AVPlayerNapi::JsCheckSupportPlaybackCommand(napi_env env, napi_callba
     napi_value result = nullptr;
     napi_get_undefined(env, &result);
     MEDIA_LOGI("JsCheckSupportPlaybackCommand In");
- 
     auto promiseCtx = std::make_unique<AVPlayerContext>(env);
     napi_value args[1] = { nullptr };
     size_t argCount = 1;
     promiseCtx->napi = AVPlayerNapi::GetJsInstanceWithParameter(env, info, argCount, args);
     promiseCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
     promiseCtx->deferred = CommonNapi::CreatePromise(env, promiseCtx->callbackRef, result);
- 
     int32_t commandValue = -1;
     if (args[0] != nullptr) {
         napi_get_value_int32(env, args[0], &commandValue);
     }
     promiseCtx->commandValue = commandValue;
- 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, "JsCheckSupportPlaybackCommand", NAPI_AUTO_LENGTH, &resource);
     NAPI_CALL(env, napi_create_async_work(env, nullptr, resource,
@@ -1249,20 +1246,19 @@ napi_value AVPlayerNapi::JsCheckSupportPlaybackCommand(napi_env env, napi_callba
             CHECK_AND_RETURN_LOG(jsPlayer != nullptr, "jsPlayer is nullptr!");
             auto player = jsPlayer->GetPlayerInstance();
             CHECK_AND_RETURN_LOG(player != nullptr, "player_ is nullptr!");
- 
             if (promiseCtx->commandValue < static_cast<int32_t>(PlaybackCommand::PLAYBACK_COMMAND_SEEK) ||
                 promiseCtx->commandValue > static_cast<int32_t>(PlaybackCommand::PLAYBACK_COMMAND_RATE)) {
                 promiseCtx->SignError(MSERR_EXT_API9_INVALID_PARAMETER,
-                    "invalid parameters, please check playback command");
+                    "Parameter error. Please check playback command");
                 return;
             }
- 
-            if (!jsPlayer->IsControllable()) {
+            auto state = jsPlayer->GetCurrentState();
+            if (!jsPlayer->IsStateControllable(state)) {
                 promiseCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
-                    "current state is not prepared/playing/paused/completed, unsupport CheckSupportPlaybackCommand");
+                    "Operation not allowed. Current state is " + state +
+                        ". CheckSupportPlaybackCommand operation only supports prepared/playing/paused/completed.");
                 return;
             }
- 
             bool support = false;
             auto command = static_cast<PlaybackCommand>(promiseCtx->commandValue);
             int32_t ret = player->CheckSupportPlaybackCommand(command, support);
@@ -4052,6 +4048,16 @@ napi_value AVPlayerNapi::JsGetDuration(napi_env env, napi_callback_info info)
 bool AVPlayerNapi::IsControllable()
 {
     auto state = GetCurrentState();
+    if (state == AVPlayerState::STATE_PREPARED || state == AVPlayerState::STATE_PLAYING ||
+        state == AVPlayerState::STATE_PAUSED || state == AVPlayerState::STATE_COMPLETED) {
+        return true;
+    } else {
+        return false;
+    }
+}
+
+bool AVPlayerNapi::IsStateControllable(std::string state)
+{
     if (state == AVPlayerState::STATE_PREPARED || state == AVPlayerState::STATE_PLAYING ||
         state == AVPlayerState::STATE_PAUSED || state == AVPlayerState::STATE_COMPLETED) {
         return true;
