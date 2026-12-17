@@ -22,6 +22,27 @@
 
 namespace OHOS::Media {
 
+// Test-only switches for the mock providers: steer GetInCallObserver to a
+// controllable in-call state and force CreateRecorder to return nullptr.
+struct ProviderMockFlags {
+    bool inCallActive = false;
+    bool isInCall = false;
+    bool createRecorderNull = false;
+};
+inline ProviderMockFlags g_providerMockFlags;
+
+inline void ResetProviderMockFlags()
+{
+    g_providerMockFlags = ProviderMockFlags{};
+}
+
+struct ProviderMockGuard {
+    ~ProviderMockGuard()
+    {
+        ResetProviderMockFlags();
+    }
+};
+
 class MockScreenCaptureServiceProviders : public IScreenCaptureServiceProviders {
 public:
     IInnerScreenCaptureMonitorService &GetScreenCaptureMonitor() override;

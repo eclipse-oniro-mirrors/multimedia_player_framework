@@ -30,13 +30,28 @@ IInnerScreenCaptureMonitorService &MockScreenCaptureServiceProviders::GetScreenC
 
 std::shared_ptr<IRecorderService> MockScreenCaptureServiceProviders::CreateRecorder()
 {
+    if (g_providerMockFlags.createRecorderNull) {
+        return nullptr;
+    }
     return RecorderServer::Create();
 }
 
 #ifdef SUPPORT_CALL
+class MockInCallObserver : public InCallObserver {
+public:
+    bool IsInCall(bool refreshState) override
+    {
+        if (g_providerMockFlags.inCallActive) {
+            return g_providerMockFlags.isInCall;
+        }
+        return InCallObserver::GetInstance().IsInCall(refreshState);
+    }
+};
+
 InCallObserver &MockScreenCaptureServiceProviders::GetInCallObserver()
 {
-    return InCallObserver::GetInstance();
+    static MockInCallObserver mockInCallObserver;
+    return mockInCallObserver;
 }
 #endif
 

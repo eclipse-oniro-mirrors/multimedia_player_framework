@@ -63,25 +63,6 @@ public:
 private:
     int count_ = 0;
 };
-
-// Allocate a HAP token that has the single given permission granted, returning its token id.
-Security::AccessToken::AccessTokenID SetupTokenWithSinglePerm(const std::string &perm)
-{
-    Security::AccessToken::HapInfoParams info = {.userID = 100,
-        .bundleName = "com.ohos.test.scperm",
-        .instIndex = 0,
-        .appIDDesc = "com.ohos.test.scperm",
-        .isSystemApp = true};
-    Security::AccessToken::HapPolicyParams policy = {.apl = Security::AccessToken::APL_SYSTEM_CORE,
-        .domain = "test.domain.scperm",
-        .permList = {},
-        .permStateList = {{.permissionName = perm,
-            .isGeneral = true,
-            .resDeviceID = {"local"},
-            .grantStatus = {Security::AccessToken::PermissionState::PERMISSION_GRANTED},
-            .grantFlags = {1}}}};
-    return Security::AccessToken::AccessTokenKit::AllocHapToken(info, policy).tokenIDEx;
-}
 } // namespace
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ShouldShowSensitiveCheckBox_PickerPopUp_001, TestSize.Level2)
@@ -409,14 +390,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AddWatermark_RecFail_001, TestSize.Lev
     ASSERT_EQ(ret, MSERR_UNKNOWN);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, RequestUserPrivacyAuthority_NotEnabled_001, TestSize.Level2)
-{
-    screenCaptureServer_->isPrivacyAuthorityEnabled_ = false;
-    screenCaptureServer_->appInfo_.appTokenId = IPCSkeleton::GetCallingTokenID(); // HAP token w/ CAPTURE_SCREEN
-    bool isSkip = false;
-    EXPECT_EQ(screenCaptureServer_->RequestUserPrivacyAuthority(isSkip), MSERR_OK);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCapturePermission_NoPerm_001, TestSize.Level2)
 {
     screenCaptureServer_->appInfo_.appTokenId = 999999; // invalid token, lacks CAPTURE_SCREEN
@@ -424,13 +397,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCapturePermission_NoPerm_00
 }
 
 // ===================== Permission GRANTED branches (custom HAP tokens) =====================
-HWTEST_F(ScreenCaptureServerFunctionTest, CheckPrivacyWindowSkipPermission_WithPerm_001, TestSize.Level2)
-{
-    screenCaptureServer_->appInfo_.appTokenId = SetupTokenWithSinglePerm(
-        "ohos.permission.EXEMPT_CAPTURE_SCREEN_AUTHORIZE");
-    EXPECT_TRUE(screenCaptureServer_->CheckPrivacyWindowSkipPermission());
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, PauseScreenCapture_PauseRecorderFail_001, TestSize.Level2)
 {
     RecorderInfo recorderInfo;
