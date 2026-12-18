@@ -366,9 +366,7 @@ napi_value AVScreenCaptureNapi::ThrowCustomError(napi_env env, int32_t errorCode
 bool AVScreenCaptureNapi::HandleTaskResult(AVScreenCaptureAsyncContext *asyncCtx)
 {
     CHECK_AND_RETURN_RET(asyncCtx != nullptr, false);
-    if (!asyncCtx->task_) {
-        return false;
-    }
+    CHECK_AND_RETURN_RET(asyncCtx->task_ != nullptr, false);
     auto result = asyncCtx->task_->GetResult();
     if (!result.HasResult()) {
         asyncCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "task canceled before execution");
@@ -1514,15 +1512,8 @@ napi_value AVScreenCaptureNapi::ExecuteByPromise(napi_env env, napi_callback_inf
         AVScreenCaptureAsyncContext* asyncCtx = reinterpret_cast<AVScreenCaptureAsyncContext *>(data);
         CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
 
-        if (asyncCtx->task_) {
-            auto result = asyncCtx->task_->GetResult();
-            if (!result.HasResult()) {
-                asyncCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "task canceled before execution");
-            } else if (result.Value().first != MSERR_EXT_API9_OK) {
-                asyncCtx->SignError(result.Value().first, result.Value().second);
-            } else {
-                asyncCtx->JsResult = std::make_unique<MediaJsResultString>(result.Value().second);
-            }
+        if (asyncCtx->task_ && HandleTaskResult(asyncCtx)) {
+            asyncCtx->JsResult = std::make_unique<MediaJsResultString>(asyncCtx->retInfo_.second);
         }
         MEDIA_LOGI("The js thread of %{public}s finishes execution and returns", asyncCtx->opt_.c_str());
     }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
@@ -1735,7 +1726,9 @@ napi_value AVScreenCaptureNapi::JsAddWatermark(napi_env env, napi_callback_info 
         }
         MEDIA_LOGI("The js thread of AddWatermark finishes execution and returns");
     }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
-    ON_SCOPE_EXIT(1) { napi_delete_async_work(env, asyncCtx->work); };
+    ON_SCOPE_EXIT(1) {
+        napi_delete_async_work(env, asyncCtx->work);
+    };
     NAPI_CALL(env, napi_queue_async_work_with_qos(env, asyncCtx->work, napi_qos_user_initiated));
     CANCEL_SCOPE_EXIT_GUARD(1);
     CANCEL_SCOPE_EXIT_GUARD(0);
