@@ -1669,7 +1669,8 @@ napi_value AVPlayerNapi::JsSetDecryptConfig(napi_env env, napi_callback_info inf
     napi_valuetype valueType;
     if (argCount < 1) {
         jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
-            "Parameter error. Incorrect parameter count. Expected: > 0,Actual: " + std::to_string(argCount));
+            "Parameter error. Incorrect parameter count. Expected: > 0, Actual: " + std::to_string(argCount));
+        return result;
     }
     if (napi_typeof(env, sessionObj, &valueType) != napi_ok || valueType != napi_object) {
         jsPlayer->OnErrorCb(MSERR_EXT_API9_INVALID_PARAMETER,
