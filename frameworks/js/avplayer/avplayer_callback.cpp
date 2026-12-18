@@ -1321,7 +1321,17 @@ void AVPlayerCallback::OnErrorCb(MediaServiceExtErrCodeAPI9 errorCode, const std
 void AVPlayerCallback::DispatchErrorToApp(MediaServiceExtErrCodeAPI9 errorCode, const std::string &errorMsg)
 {
     // Shared dispatch for OnErrorCb and OnWarnMsgCb. Caller must hold mutex_.
-    std::string message = MSExtAVErrorToString(errorCode) + errorMsg;
+    std::string messageTmp = errorMsg;
+    if (errorCode == MSERR_EXT_API9_NO_PERMISSION) {
+        messageTmp = "Permission verification failed. " + messageTmp;
+    }
+    if (errorCode == MSERR_EXT_API9_INVALID_PARAMETER && errorMsg.rfind("Parameter error.", 0) != 0) {
+        messageTmp = "Parameter error. " + messageTmp;
+    }
+    if (errorCode == MSERR_EXT_API9_UNSUPPORT_CAPABILITY) {
+        messageTmp = "Capability not supported. " + messageTmp;
+    }
+    std::string message = MSExtAVErrorToString(errorCode) + messageTmp;
     MEDIA_LOGE("DispatchErrorToApp:errorCode %{public}d, errorMsg %{public}s", errorCode, message.c_str());
     if (refMap_.find(AVPlayerEvent::EVENT_ERROR) == refMap_.end()) {
         MEDIA_LOGW("%{public}" PRIu64 " can not find error callback!", uniqueId_);
