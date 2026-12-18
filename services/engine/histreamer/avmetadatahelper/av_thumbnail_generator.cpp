@@ -1184,9 +1184,9 @@ int32_t AVThumbnailGenerator::CalculateTotalBytesOfAVSharedMemory(size_t baseSiz
 
     const size_t MAX_INT32_AS_SIZE = static_cast<size_t>(INT32_MAX);
         if (pixelCount > MAX_INT32_AS_SIZE / bytesPerPixel) {
-            MEDIA_LOGE("yPlaneSize * bytesPerPixel overflow: pixelCount=%{public}zu", pixelCount);
+            MEDIA_LOGE("yPlaneSize * bytesPerPixel overflow: pixelCount=%{public}d", pixelCount);
             return MSERR_INVALID_VAL;
-        }       
+        }
 
     int32_t bytesOfTotalPixel = static_cast<int32_t>(pixelCount * bytesPerPixel);
     
