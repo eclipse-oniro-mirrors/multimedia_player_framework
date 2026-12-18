@@ -52,6 +52,11 @@ int32_t CJSoundPool::Load(char *uri, int32_t &errorcode)
         MEDIA_LOGE("[CJSoundPool] soundPool_ is nullptr!");
         return ERR_INVALID_INSTANCE_CODE;
     }
+    if (uri == nullptr || uri[0] == '\0') {
+        MEDIA_LOGE("[CJSoundPool] load failed, uri is empty!");
+        errorcode = MSERR_EXT_API9_IO;
+        return -1;
+    }
     int32_t soundID = soundPool_->Load(uri);
     if (soundID < 0) {
         errorcode = MSERR_EXT_API9_OPERATE_NOT_PERMIT;
@@ -65,6 +70,11 @@ int32_t CJSoundPool::Load(int32_t fd, int64_t offset, int64_t length,
     if (soundPool_ == nullptr) {
         MEDIA_LOGE("[CJSoundPool] soundPool_ is nullptr!");
         return ERR_INVALID_INSTANCE_CODE;
+    }
+    if (fd <= 0 || offset < 0 || length <= 0) {
+        MEDIA_LOGE("[CJSoundPool] load failed, invalid fd, offset or length!");
+        errorcode = MSERR_EXT_API9_IO;
+        return -1;
     }
     int32_t soundID = soundPool_->Load(fd, offset, length);
     if (soundID < 0) {
