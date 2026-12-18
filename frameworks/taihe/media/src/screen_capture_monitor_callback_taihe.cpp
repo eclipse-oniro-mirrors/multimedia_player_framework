@@ -82,22 +82,7 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureStarted(int32_t pid)
     cb->callbackName = EVENT_SYSTEM_SCREEN_RECORD;
     cb->captureEvent = ScreenCaptureMonitorEvent::SCREENCAPTURE_STARTED;
     MEDIA_LOGI("OnScreenCaptureStarted E");
-    OHOS::wptr<ScreenCaptureMonitorCallback> self(this);
-    auto task = [self, cb]() {
-        auto sp = self.promote();
-        if (sp != nullptr) {
-            sp->OnTaiheCaptureCallBack(cb);
-        } else {
-            MEDIA_LOGW("ScreenCaptureMonitorCallback has been destroyed, drop callback");
-            delete cb;
-        }
-    };
-    bool ret = mainHandler_->PostTask(task, "OnScreenCaptureStarted", 0,
-        OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
-    if (!ret) {
-        MEDIA_LOGE("Failed to PostTask!");
-        delete cb;
-    }
+    PostCaptureCallBack(cb, "OnScreenCaptureStarted");
 }
 
 void ScreenCaptureMonitorCallback::OnScreenCaptureFinished(int32_t pid)
@@ -121,22 +106,7 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureFinished(int32_t pid)
     cb->callbackName = EVENT_SYSTEM_SCREEN_RECORD;
     cb->captureEvent = ScreenCaptureMonitorEvent::SCREENCAPTURE_STOPPED;
     MEDIA_LOGI("OnScreenCaptureFinished E");
-    OHOS::wptr<ScreenCaptureMonitorCallback> self(this);
-    auto task = [self, cb]() {
-        auto sp = self.promote();
-        if (sp != nullptr) {
-            sp->OnTaiheCaptureCallBack(cb);
-        } else {
-            MEDIA_LOGW("ScreenCaptureMonitorCallback has been destroyed, drop callback");
-            delete cb;
-        }
-    };
-    bool ret = mainHandler_->PostTask(task, "OnScreenCaptureFinished", 0,
-        OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
-    if (!ret) {
-        MEDIA_LOGE("Failed to PostTask!");
-        delete cb;
-    }
+    PostCaptureCallBack(cb, "OnScreenCaptureFinished");
 }
 
 void ScreenCaptureMonitorCallback::OnScreenCaptureDied()
@@ -154,6 +124,12 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureDied()
     cb->callbackName = EVENT_SYSTEM_SCREEN_RECORD;
     cb->captureEvent = ScreenCaptureMonitorEvent::SCREENCAPTURE_DIED;
     MEDIA_LOGI("ScreenCaptureMonitorCallback::OnScreenCaptureDied E");
+    PostCaptureCallBack(cb, "OnScreenCaptureDied");
+}
+
+void ScreenCaptureMonitorCallback::PostCaptureCallBack(ScreenCaptureMonitorAniCallback *cb,
+    const std::string &taskName)
+{
     OHOS::wptr<ScreenCaptureMonitorCallback> self(this);
     auto task = [self, cb]() {
         auto sp = self.promote();
@@ -164,7 +140,7 @@ void ScreenCaptureMonitorCallback::OnScreenCaptureDied()
             delete cb;
         }
     };
-    bool ret = mainHandler_->PostTask(task, "OnScreenCaptureDied", 0,
+    bool ret = mainHandler_->PostTask(task, taskName, 0,
         OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
     if (!ret) {
         MEDIA_LOGE("Failed to PostTask!");

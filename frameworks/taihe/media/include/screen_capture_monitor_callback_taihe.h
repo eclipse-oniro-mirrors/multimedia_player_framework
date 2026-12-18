@@ -41,6 +41,7 @@ private:
     void OnScreenCaptureFinished(int32_t pid) override;
     void OnScreenCaptureDied() override;
     void OnTaiheCaptureCallBack(ScreenCaptureMonitorAniCallback *taiheCb) const;
+    void PostCaptureCallBack(ScreenCaptureMonitorAniCallback *cb, const std::string &taskName);
 
     std::mutex mutex_;
     std::map<std::string, std::weak_ptr<AutoRef>> refMap_;
