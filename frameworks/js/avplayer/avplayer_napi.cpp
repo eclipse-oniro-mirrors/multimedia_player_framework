@@ -380,7 +380,8 @@ std::shared_ptr<TaskHandler<TaskRet>> AVPlayerNapi::PrepareTask()
             int32_t ret = player_->PrepareAsync();
             if (ret != MSERR_OK) {
                 auto errCode = MSErrorToExtErrorAPI9(static_cast<MediaServiceErrCode>(ret));
-                return TaskRet(errCode, "failed to prepare");
+                return TaskRet(errCode, "failed to prepare. PlayerEngine PrepareAsync returned error: " +
+                    std::to_string(ret) + ", please check media source and decoder.");
             }
             stopWait_ = false;
             stateChangeCond_.wait(lock, [this]() {
@@ -5199,10 +5200,10 @@ napi_value AVPlayerNapi::JsSetLoudnessGain(napi_env env, napi_callback_info info
 
     if (!jsPlayer->CanSetLoudnessGain()) {
         jsPlayer->OnErrorCb(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
-            "current state is not prepared/playing/paused/completed/stopped, unsupport audio effect mode operation");
+            "The current state is " + jsPlayer->GetCurrentState() +
+                ", setLoudnessGain operation only supports prepared/playing/paused/completed/stopped state.");
         return result;
     }
-
     auto task = std::make_shared<TaskHandler<void>>([jsPlayer, loudnessGain]() {
         MEDIA_LOGD("SetLoudnessGain Task");
         if (jsPlayer->player_ != nullptr && jsPlayer->player_->SetLoudnessGain(loudnessGain)) {
