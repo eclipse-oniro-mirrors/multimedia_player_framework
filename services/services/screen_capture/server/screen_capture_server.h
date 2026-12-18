@@ -272,12 +272,10 @@ private:
     bool ParseAppMissionIds(const Json::Value &appInformation);
     bool ParseDisplayId(const Json::Value &displayIdJson);
     bool ParseMissionId(const Json::Value &missionIdJson);
-
     bool CheckScreenCapturePermission();
     bool IsUserPrivacyAuthorityNeeded();
     bool UpdatePrivacyUsingPermissionState(VideoPermissionState state);
     bool CheckPrivacyWindowSkipPermission();
-    bool CheckPrivacyProtectPermission();
     int32_t RequestUserPrivacyAuthority(bool &isSkipPrivacyWindow);
     int32_t StartPrivacyWindow(const std::string &cmdStr);
     int32_t StartAuthWindow();

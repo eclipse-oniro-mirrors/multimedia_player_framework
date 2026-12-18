@@ -1018,15 +1018,6 @@ HWTEST_F(ScreenCaptureServerCovDmTest, NotifyWindowVisible_WMListWindowInfoOk_00
     EXPECT_EQ(recorderCb->AreaSeen(), true);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, CheckPrivacyProtectPermission_Granted_001, TestSize.Level2)
-{
-    PrivacyKitMockGuard privacyGuard;
-    g_privacyMockFlags.active = true;
-    g_privacyMockFlags.verifyGranted = true;
-    screenCaptureServer_->appInfo_.appTokenId = 4294967295;
-    EXPECT_EQ(screenCaptureServer_->CheckPrivacyProtectPermission(), true);
-}
-
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckCustScrRecPermission_Granted_001, TestSize.Level2)
 {
     PrivacyKitMockGuard privacyGuard;

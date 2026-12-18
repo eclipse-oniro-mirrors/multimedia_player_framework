@@ -54,6 +54,7 @@ namespace Media {
     bool __attribute__((visibility("default"))) IsSACalling();
     bool __attribute__((visibility("default"))) HasSystemPermission();
     sptr<IRemoteObject> __attribute__((visibility("default"))) GetMediaService();
+    bool __attribute__((visibility("default"))) IsPcMode();
 }  // namespace Media
 }  // namespace OHOS
 
