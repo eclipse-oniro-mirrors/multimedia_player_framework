@@ -258,6 +258,7 @@ struct AVScreenCaptureAsyncContext : public MediaAsyncContext {
     std::shared_ptr<PixelMap> pixelMap_ = nullptr;
     std::shared_ptr<WatermarkConfiguration> watermarkConfiguration_ = nullptr;
     int32_t addWatermarkCount_ = 0;
+    TaskResult<RetInfo> taskResult_;
 };
 
 } // namespace Media

@@ -367,13 +367,13 @@ bool AVScreenCaptureNapi::HandleTaskResult(AVScreenCaptureAsyncContext *asyncCtx
 {
     CHECK_AND_RETURN_RET(asyncCtx != nullptr, false);
     CHECK_AND_RETURN_RET(asyncCtx->task_ != nullptr, false);
-    auto result = asyncCtx->task_->GetResult();
-    if (!result.HasResult()) {
+    asyncCtx->taskResult_ = asyncCtx->task_->GetResult();
+    if (!asyncCtx->taskResult_.HasResult()) {
         asyncCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "task canceled before execution");
         return false;
     }
-    if (result.Value().first != MSERR_EXT_API9_OK) {
-        asyncCtx->SignError(result.Value().first, result.Value().second);
+    if (asyncCtx->taskResult_.Value().first != MSERR_EXT_API9_OK) {
+        asyncCtx->SignError(asyncCtx->taskResult_.Value().first, asyncCtx->taskResult_.Value().second);
         return false;
     }
     return true;
@@ -1513,7 +1513,8 @@ napi_value AVScreenCaptureNapi::ExecuteByPromise(napi_env env, napi_callback_inf
         CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
 
         if (asyncCtx->task_ && HandleTaskResult(asyncCtx)) {
-            asyncCtx->JsResult = std::make_unique<MediaJsResultString>(asyncCtx->retInfo_.second);
+            auto &result = asyncCtx->taskResult_;
+            asyncCtx->JsResult = std::make_unique<MediaJsResultString>(result.Value().second);
         }
         MEDIA_LOGI("The js thread of %{public}s finishes execution and returns", asyncCtx->opt_.c_str());
     }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));

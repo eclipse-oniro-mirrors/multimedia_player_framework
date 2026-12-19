@@ -50,7 +50,7 @@ constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SCREENCAPTUR
 } // namespace
 
 using namespace OHOS::Media;
-std::mutex g_captureSetMutex;
+std::shared_mutex g_captureSetMutex;
 
 std::unordered_map<struct OH_AVScreenCapture *, std::shared_ptr<ScreenCaptureObject>> g_captureMap;
 
@@ -149,7 +149,7 @@ int32_t SetPrivacyAuthorityEnabled(struct ScreenCaptureObject *screenCaptureObj)
 {
     std::shared_ptr<NativeScreenCaptureCallback> callback;
     {
-        std::lock_guard<std::mutex> lock(screenCaptureObj->callbackMutex);
+        std::shared_lock<std::shared_mutex> lock(screenCaptureObj->callbackMutex);
         callback = screenCaptureObj->callback_;
     }
     if (callback != nullptr && callback->IsStateChangeCallbackEnabled()) {
@@ -166,7 +166,7 @@ OH_AVSCREEN_CAPTURE_ErrCode EnsureCallbackRegistered(struct ScreenCaptureObject 
     bool needRegister = false;
     std::shared_ptr<NativeScreenCaptureCallback> cb;
     {
-        std::lock_guard<std::mutex> lock(screenCaptureObj->callbackMutex);
+        std::unique_lock<std::shared_mutex> lock(screenCaptureObj->callbackMutex);
         if (screenCaptureObj->callback_ == nullptr) {
             screenCaptureObj->callback_ = std::make_shared<NativeScreenCaptureCallback>(
                 screenCaptureObj->shared_from_this());
@@ -185,7 +185,7 @@ OH_AVSCREEN_CAPTURE_ErrCode EnsureCallbackRegistered(struct ScreenCaptureObject 
 std::shared_ptr<ScreenCaptureObject> GetValidCaptureObject(struct OH_AVScreenCapture *capture)
 {
     CHECK_AND_RETURN_RET(capture != nullptr, nullptr);
-    std::lock_guard<std::mutex> lock(g_captureSetMutex);
+    std::shared_lock<std::shared_mutex> lock(g_captureSetMutex);
     auto it = g_captureMap.find(capture);
     if (it == g_captureMap.end()) {
         return nullptr;
@@ -196,7 +196,7 @@ std::shared_ptr<ScreenCaptureObject> GetValidCaptureObject(struct OH_AVScreenCap
 std::shared_ptr<NativeScreenCaptureCallback> GetRegisteredCallback(struct ScreenCaptureObject *screenCaptureObj)
 {
     CHECK_AND_RETURN_RET(screenCaptureObj != nullptr, nullptr);
-    std::lock_guard<std::mutex> lock(screenCaptureObj->callbackMutex);
+    std::shared_lock<std::shared_mutex> lock(screenCaptureObj->callbackMutex);
     return screenCaptureObj->callback_;
 }
 
@@ -282,7 +282,7 @@ struct OH_AVScreenCapture *OH_AVScreenCapture_Create(void)
     std::shared_ptr<ScreenCaptureObject> object = std::make_shared<ScreenCaptureObject>(screenCapture);
     CHECK_AND_RETURN_RET_LOG(object != nullptr, nullptr, "failed to make_shared ScreenCaptureObject");
 
-    std::lock_guard<std::mutex> lock(g_captureSetMutex);
+    std::unique_lock<std::shared_mutex> lock(g_captureSetMutex);
     g_captureMap.insert({object.get(), object});
     return object.get();
 }
@@ -631,7 +631,7 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_SetCallback(struct OH_AVScreenCap
         AV_SCREEN_CAPTURE_ERR_INVALID_VAL, "screenCapture_ is null");
     std::shared_ptr<NativeScreenCaptureCallback> cb;
     {
-        std::lock_guard<std::mutex> lock(screenCaptureObj->callbackMutex);
+        std::unique_lock<std::shared_mutex> lock(screenCaptureObj->callbackMutex);
         if (screenCaptureObj->callback_ == nullptr) {
             screenCaptureObj->callback_ = std::make_shared<NativeScreenCaptureCallback>(
                 screenCaptureObj->shared_from_this(), callback);
@@ -652,7 +652,7 @@ OH_AVSCREEN_CAPTURE_ErrCode OH_AVScreenCapture_Release(struct OH_AVScreenCapture
 
     std::shared_ptr<ScreenCaptureObject> screenCaptureObj;
     {
-        std::lock_guard<std::mutex> lock(g_captureSetMutex);
+        std::unique_lock<std::shared_mutex> lock(g_captureSetMutex);
         auto it = g_captureMap.find(capture);
         if (it == g_captureMap.end()) {
             MEDIA_LOGW("OH_AVScreenCapture_Release: capture is not a valid or already released capture, skip release.");
