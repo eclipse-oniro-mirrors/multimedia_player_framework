@@ -189,6 +189,14 @@ private:
         napi_value args);
     static int32_t GetVideoCaptureInfo(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env,
         napi_value args);
+    static int32_t GetVideoDisplayId(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env,
+        napi_value args);
+    static int32_t GetVideoFrameInfo(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env,
+        napi_value args);
+    static int32_t GetVideoFillMode(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env,
+        napi_value args);
+    static int32_t GetVideoFrameOrientation(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env,
+        napi_value args);
     static void AsyncJsReportAVScreenCaptureUserChoice(napi_env env, void *data);
     static void AsyncJsTaskExecute(napi_env env, void *data);
     static void QueueAsyncWork(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env,

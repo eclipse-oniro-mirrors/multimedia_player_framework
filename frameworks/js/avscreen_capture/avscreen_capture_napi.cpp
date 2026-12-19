@@ -1167,15 +1167,11 @@ int32_t AVScreenCaptureNapi::GetVideoEncInfo(std::unique_ptr<AVScreenCaptureAsyn
     return MSERR_OK;
 }
 
-int32_t AVScreenCaptureNapi::GetVideoCaptureInfo(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx,
+int32_t AVScreenCaptureNapi::GetVideoDisplayId(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx,
     napi_env env, napi_value args)
 {
-    int32_t frameWidth = AVSCREENCAPTURE_DEFAULT_FRAME_WIDTH;
-    int32_t frameHeight = AVSCREENCAPTURE_DEFAULT_FRAME_HEIGHT;
     int32_t displayId = AVSCREENCAPTURE_DEFAULT_DISPLAY_ID;
-    int32_t fillMode = AVScreenCaptureFillMode::PRESERVE_ASPECT_RATIO;
     VideoCaptureInfo &videoConfig = asyncCtx->config_.videoInfo.videoCapInfo;
-    // get displayId
     int32_t ret = AVScreenCaptureNapi::GetPropertyInt32(env, args, "displayId", displayId);
     CHECK_AND_RETURN_RET(ret == MSERR_OK && displayId >= 0,
         (asyncCtx->AVScreenCaptureSignError(MSERR_INVALID_VAL, "getDisplayId", "displayId"), MSERR_INVALID_VAL));
@@ -1184,8 +1180,16 @@ int32_t AVScreenCaptureNapi::GetVideoCaptureInfo(std::unique_ptr<AVScreenCapture
         asyncCtx->config_.captureMode = CaptureMode::CAPTURE_SPECIFIED_SCREEN;
     }
     MEDIA_LOGI("input displayId %{public}" PRIu64, videoConfig.displayId);
-    // get video frame info (frameWidth and frameHeight)
-    ret = AVScreenCaptureNapi::GetPropertyInt32(env, args, "frameWidth", frameWidth);
+    return MSERR_OK;
+}
+
+int32_t AVScreenCaptureNapi::GetVideoFrameInfo(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx,
+    napi_env env, napi_value args)
+{
+    int32_t frameWidth = AVSCREENCAPTURE_DEFAULT_FRAME_WIDTH;
+    int32_t frameHeight = AVSCREENCAPTURE_DEFAULT_FRAME_HEIGHT;
+    VideoCaptureInfo &videoConfig = asyncCtx->config_.videoInfo.videoCapInfo;
+    int32_t ret = AVScreenCaptureNapi::GetPropertyInt32(env, args, "frameWidth", frameWidth);
     CHECK_AND_RETURN_RET(ret == MSERR_OK,
         (asyncCtx->AVScreenCaptureSignError(ret, "getFrameWidth", "frameWidth"), ret));
     ret = AVScreenCaptureNapi::GetPropertyInt32(env, args, "frameHeight", frameHeight);
@@ -1198,20 +1202,30 @@ int32_t AVScreenCaptureNapi::GetVideoCaptureInfo(std::unique_ptr<AVScreenCapture
         (asyncCtx->AVScreenCaptureSignError(ret, "getVideoFrame", "VideoFrame"), ret));
     MEDIA_LOGI("input formatted frameWidth %{public}d, frameHeight %{public}d",
         videoConfig.videoFrameWidth, videoConfig.videoFrameHeight);
-    // get videoSource
-    videoConfig.videoSource = VideoSourceType::VIDEO_SOURCE_SURFACE_RGBA;
-    // get fillMode
-    ret = AVScreenCaptureNapi::GetPropertyInt32(env, args, "fillMode", fillMode);
+    return MSERR_OK;
+}
+
+int32_t AVScreenCaptureNapi::GetVideoFillMode(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx,
+    napi_env env, napi_value args)
+{
+    int32_t fillMode = AVScreenCaptureFillMode::PRESERVE_ASPECT_RATIO;
+    int32_t ret = AVScreenCaptureNapi::GetPropertyInt32(env, args, "fillMode", fillMode);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, (asyncCtx->AVScreenCaptureSignError(
         ret, "getScreenCaptureFillMode", "screenCaptureFillMode"), ret));
     SetScreenCaptureFillMode(asyncCtx->config_.strategy, fillMode);
     MEDIA_LOGI("input screenCaptureFillMode %{public}d", asyncCtx->config_.strategy.fillMode);
-    // get frameOrientation
+    return MSERR_OK;
+}
+
+int32_t AVScreenCaptureNapi::GetVideoFrameOrientation(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx,
+    napi_env env, napi_value args)
+{
+    VideoCaptureInfo &videoConfig = asyncCtx->config_.videoInfo.videoCapInfo;
     napi_value orientationVal = nullptr;
     bool orientationExist = false;
-    napi_status status = napi_has_named_property(env, args, "frameOrientation", &orientationExist);
+    napi_status status = napi_has_named_prop(env, args, "frameOrientation", &orientationExist);
     CHECK_AND_RETURN_RET_LOG(status == napi_ok && orientationExist, MSERR_OK, "without frameOrientation");
-    CHECK_AND_RETURN_RET_LOG(napi_get_named_property(env, args, "frameOrientation", &orientationVal) == napi_ok,
+    CHECK_AND_RETURN_RET_LOG(napi_get_named_prop(env, args, "frameOrientation", &orientationVal) == napi_ok,
         MSERR_INVALID_VAL, "get frameOrientation property failed");
     napi_valuetype orientationType = napi_undefined;
     status = napi_typeof(env, orientationVal, &orientationType);
@@ -1228,6 +1242,22 @@ int32_t AVScreenCaptureNapi::GetVideoCaptureInfo(std::unique_ptr<AVScreenCapture
             MSERR_INVALID_OPERATION));
     videoConfig.videoFrameOrientation = frameOrientation;
     MEDIA_LOGI("input frameOrientation %{public}d", frameOrientation);
+    return MSERR_OK;
+}
+
+int32_t AVScreenCaptureNapi::GetVideoCaptureInfo(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx,
+    napi_env env, napi_value args)
+{
+    VideoCaptureInfo &videoConfig = asyncCtx->config_.videoInfo.videoCapInfo;
+    int32_t ret = GetVideoDisplayId(asyncCtx, env, args);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
+    ret = GetVideoFrameInfo(asyncCtx, env, args);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
+    videoConfig.videoSource = VideoSourceType::VIDEO_SOURCE_SURFACE_RGBA;
+    ret = GetVideoFillMode(asyncCtx, env, args);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
+    ret = GetVideoFrameOrientation(asyncCtx, env, args);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
     return MSERR_OK;
 }
 
