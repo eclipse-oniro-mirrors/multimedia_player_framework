@@ -329,9 +329,6 @@ void AudioCapturerWrapper::OnReadData(size_t length)
     }
     bool timeRet = capturer->GetTimeStampInfo(timestamp, OHOS::AudioStandard::Timestamp::Timestampbase::MONOTONIC);
     if (bufDesc.bufLength == 0 || bufDesc.buffer == nullptr || !timeRet || !IsRecording()) {
-        PartiallyPrintLog(__LINE__, "OnReadData invalid buffer, drop frame, bufLength:" +
-            std::to_string(bufDesc.bufLength) + " timeRet:" + std::to_string(timeRet) +
-            " isRecording:" + std::to_string(IsRecording()));
         capturer->Enqueue(bufDesc);
         return;
     }
