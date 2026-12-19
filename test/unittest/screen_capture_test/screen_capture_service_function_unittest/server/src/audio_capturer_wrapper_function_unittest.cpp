@@ -840,7 +840,10 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperSetInnerStreamUsag
     auto wrapper = std::make_shared<AudioCapturerWrapper>(screenCaptureServer_->captureConfig_.audioInfo.innerCapInfo,
         screenCaptureServer_->cbProxy_, screenCaptureServer_->contentFilter_, false);
     screenCaptureServer_->innerAudioCapture_ = wrapper;
-    wrapper->SetIsInVoIPCall(true);
+    wrapper->bundleName_ = "com.ohos.system.screencapture";
+    auto &sysParam = GetScreenCaptureSystemParam();
+    std::string oldVal = sysParam["const.multimedia.screencapture.screenrecorderbundlename"];
+    sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = wrapper->bundleName_;
     std::vector<OHOS::AudioStandard::StreamUsage> usages;
     wrapper->SetInnerStreamUsage(usages);
     // MUSIC, ALARM, MOVIE, GAME, AUDIOBOOK, NAVIGATION, UNKNOWN, VOICE_ASSISTANT, VOICE_MESSAGE,
@@ -850,6 +853,25 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperSetInnerStreamUsag
     EXPECT_EQ(usages[9], OHOS::AudioStandard::StreamUsage::STREAM_USAGE_NOTIFICATION);
     EXPECT_EQ(usages[10], OHOS::AudioStandard::StreamUsage::STREAM_USAGE_VOICE_COMMUNICATION);
     EXPECT_EQ(usages[11], OHOS::AudioStandard::StreamUsage::STREAM_USAGE_VIDEO_COMMUNICATION);
+    sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = oldVal;
+}
+
+// covers SetInnerStreamUsage: non-system-recorder -> call-audio usages NOT added
+HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperSetInnerStreamUsage_002, TestSize.Level2)
+{
+    SetValidConfig();
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    SetupAudioDataSource(AudioCombinePolicy::MIX_ALL);
+    auto wrapper = std::make_shared<AudioCapturerWrapper>(screenCaptureServer_->captureConfig_.audioInfo.innerCapInfo,
+        screenCaptureServer_->cbProxy_, screenCaptureServer_->contentFilter_, false);
+    screenCaptureServer_->innerAudioCapture_ = wrapper;
+    wrapper->bundleName_ = "com.ohos.other.app";
+    std::vector<OHOS::AudioStandard::StreamUsage> usages;
+    wrapper->SetInnerStreamUsage(usages);
+    // MUSIC, ALARM, MOVIE, GAME, AUDIOBOOK, NAVIGATION, UNKNOWN, VOICE_ASSISTANT, VOICE_MESSAGE,
+    // NOTIFICATION (not filtered) = 10, no VOICE/VIDEO_COMMUNICATION
+    ASSERT_EQ(usages.size(), 10u);
+    EXPECT_EQ(usages[9], OHOS::AudioStandard::StreamUsage::STREAM_USAGE_NOTIFICATION);
 }
 
 // covers UpdateAudioCapturerConfig: UpdatePlaybackCaptureConfig returns non-OK (L158)

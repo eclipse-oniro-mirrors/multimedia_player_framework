@@ -178,8 +178,8 @@ void AudioCapturerWrapper::SetInnerStreamUsage(std::vector<OHOS::AudioStandard::
         contentFilter_.filteredAudioContents.end()) {
         usages.push_back(OHOS::AudioStandard::StreamUsage::STREAM_USAGE_NOTIFICATION);
     }
-    bool isVoip = isInVoIPCall_.load();
-    if (isVoip) {
+    if (GetScreenCaptureSystemParam()["const.multimedia.screencapture.screenrecorderbundlename"] == bundleName_ &&
+        Global::I18n::LocaleConfig::GetSystemRegion() == "CN") {
         usages.push_back(AudioStandard::StreamUsage::STREAM_USAGE_VOICE_COMMUNICATION);
         usages.push_back(AudioStandard::StreamUsage::STREAM_USAGE_VIDEO_COMMUNICATION);
     }
@@ -329,6 +329,9 @@ void AudioCapturerWrapper::OnReadData(size_t length)
     }
     bool timeRet = capturer->GetTimeStampInfo(timestamp, OHOS::AudioStandard::Timestamp::Timestampbase::MONOTONIC);
     if (bufDesc.bufLength == 0 || bufDesc.buffer == nullptr || !timeRet || !IsRecording()) {
+        MEDIA_LOGW("OnReadData invalid buffer, drop frame, bufLength:%{public}zu buffer:%{public}p "
+            "timeRet:%{public}d isRecording:%{public}d",
+            bufDesc.bufLength, bufDesc.buffer, timeRet, IsRecording());
         capturer->Enqueue(bufDesc);
         return;
     }

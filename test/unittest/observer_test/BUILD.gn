@@ -182,6 +182,7 @@ ohos_unittest("thermal_observer_unit_test") {
     "$MEDIA_PLAYER_ROOT_DIR/test/unittest/common/include",
     "$MEDIA_PLAYER_ROOT_DIR/interfaces/inner_api/native",
     "$MEDIA_PLAYER_ROOT_DIR/services/services/observer",
+    "$MEDIA_PLAYER_ROOT_DIR/test/unittest/observer_test/observer_unittest",
   ]
 
   sanitize = {
@@ -201,6 +202,7 @@ ohos_unittest("thermal_observer_unit_test") {
     sources = [
       "$MEDIA_PLAYER_ROOT_DIR/services/services/observer/thermal_level_listener.cpp",
       "$MEDIA_PLAYER_ROOT_DIR/services/services/observer/thermal_observer.cpp",
+      "./observer_unittest/mock_thermal_mgr_client.cpp",
       "./observer_unittest/thermal_observer_func_unittest.cpp",
     ]
   }
