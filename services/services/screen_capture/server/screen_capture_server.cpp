@@ -692,6 +692,7 @@ MirrorContext ScreenCaptureServer::BuildMirrorContext()
     if (ctx.displayIds.empty()) {
         ctx.displayIds.push_back(GetDisplayIdOfWindows());
     }
+    ctx.frameOrientation = captureConfig_.videoInfo.videoCapInfo.videoFrameOrientation;
     return ctx;
 }
 
@@ -1721,6 +1722,10 @@ void ScreenCaptureServer::ConvertTaskIdsToMissionIds()
 int32_t ScreenCaptureServer::InitVideoCap(VideoCaptureInfo videoInfo)
 {
     MediaTrace trace("ScreenCaptureServer::InitVideoCap");
+    CHECK_AND_RETURN_RET_LOG(videoInfo.videoFrameOrientation == FRAME_ORIENTATION_UNSET ||
+        IsValidFrameOrientation(videoInfo.videoFrameOrientation), MSERR_INVALID_VAL, "frameOrientation invalid");
+    CHECK_AND_RETURN_RET_LOG(videoInfo.videoFrameOrientation == -1 || HasSystemPermission(),
+        MSERR_INVALID_OPERATION, "InitVideoCap is not system app, frameOrientation not permit");
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(IsState(CAP_CONFIG), MSERR_INVALID_OPERATION_CREATE,
         "InitVideoCap failed, capture is not CREATED, state:%{public}d", captureState_.load());

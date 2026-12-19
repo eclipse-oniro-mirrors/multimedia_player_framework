@@ -1206,6 +1206,28 @@ int32_t AVScreenCaptureNapi::GetVideoCaptureInfo(std::unique_ptr<AVScreenCapture
         ret, "getScreenCaptureFillMode", "screenCaptureFillMode"), ret));
     SetScreenCaptureFillMode(asyncCtx->config_.strategy, fillMode);
     MEDIA_LOGI("input screenCaptureFillMode %{public}d", asyncCtx->config_.strategy.fillMode);
+    // get frameOrientation
+    napi_value orientationVal = nullptr;
+    bool orientationExist = false;
+    napi_status status = napi_has_named_property(env, args, "frameOrientation", &orientationExist);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok && orientationExist, MSERR_OK, "without frameOrientation");
+    CHECK_AND_RETURN_RET_LOG(napi_get_named_property(env, args, "frameOrientation", &orientationVal) == napi_ok,
+        MSERR_INVALID_VAL, "get frameOrientation property failed");
+    napi_valuetype orientationType = napi_undefined;
+    status = napi_typeof(env, orientationVal, &orientationType);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok, MSERR_INVALID_VAL, "get frameOrientation valueType failed");
+    CHECK_AND_RETURN_RET_LOG(orientationType != napi_undefined, MSERR_OK, "frameOrientation undefined");
+    int32_t frameOrientation = 0;
+    CHECK_AND_RETURN_RET_LOG(napi_get_value_int32(env, orientationVal, &frameOrientation) == napi_ok,
+        MSERR_INVALID_VAL, "frameOrientation should be number");
+    CHECK_AND_RETURN_RET(IsValidFrameOrientation(frameOrientation),
+        (asyncCtx->AVScreenCaptureSignError(MSERR_INVALID_VAL, "getFrameOrientation", "frameOrientation"),
+            MSERR_INVALID_VAL));
+    CHECK_AND_RETURN_RET(SystemPermission(),
+        (asyncCtx->AVScreenCaptureSignError(MSERR_INVALID_OPERATION, "getFrameOrientation", "frameOrientation"),
+            MSERR_INVALID_OPERATION));
+    videoConfig.videoFrameOrientation = frameOrientation;
+    MEDIA_LOGI("input frameOrientation %{public}d", frameOrientation);
     return MSERR_OK;
 }
 

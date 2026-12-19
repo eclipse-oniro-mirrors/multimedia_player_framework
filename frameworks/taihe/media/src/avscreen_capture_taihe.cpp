@@ -360,6 +360,17 @@ int32_t AVScreenCaptureRecorderImpl::GetVideoFrameInfo(std::unique_ptr<AVScreenC
     }
     asyncCtx->config_.strategy.fillMode = GetScreenCaptureFillMode(fillMode);
     MEDIA_LOGI("input screenCaptureFillMode %{public}d", asyncCtx->config_.strategy.fillMode);
+    if (config.frameOrientation.has_value()) {
+        int32_t frameOrientation = config.frameOrientation.value();
+        CHECK_AND_RETURN_RET(IsValidFrameOrientation(frameOrientation),
+            (asyncCtx->AVScreenCaptureSignError(MSERR_INVALID_VAL, "getFrameOrientation", "frameOrientation"),
+                MSERR_INVALID_VAL));
+        CHECK_AND_RETURN_RET(MediaTaiheUtils::SystemPermission(),
+            (asyncCtx->AVScreenCaptureSignError(MSERR_INVALID_OPERATION, "getFrameOrientation", "frameOrientation"),
+                MSERR_INVALID_OPERATION));
+        videoConfig.videoFrameOrientation = frameOrientation;
+    }
+    MEDIA_LOGI("input frameOrientation %{public}d", videoConfig.videoFrameOrientation);
     return MSERR_OK;
 }
 
