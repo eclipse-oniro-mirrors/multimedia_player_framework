@@ -1894,13 +1894,13 @@ std::shared_ptr<TaskHandler<RetInfo>> AVRecorderImpl::SetWatermarkTask(
 static int32_t CopyPixelMapToSurfaceBuffer(std::shared_ptr<PixelMap> &pixelMap,
     Image::sptr<Image::SurfaceBuffer> &surfaceBuffer)
 {
-    MEDIA_LOGD("surface size %{public}d, surface stride %{public}d",
+    MEDIA_LOGD("surface size %{public}u, surface stride %{public}d",
         surfaceBuffer->GetSize(), surfaceBuffer->GetStride());
     int32_t surfaceStride = surfaceBuffer->GetStride();
-    int32_t surfaceSize = surfaceBuffer->GetSize();
+    uint32_t surfaceSize = surfaceBuffer->GetSize();
     int32_t rowStride = pixelMap->GetRowStride();
     CHECK_AND_RETURN_RET_LOG(surfaceStride > 0 && surfaceSize > 0, MSERR_INVALID_VAL,
-        "invalid surface stride %{public}d or size %{public}d", surfaceStride, surfaceSize);
+        "invalid surface stride %{public}d or size %{public}u", surfaceStride, surfaceSize);
     CHECK_AND_RETURN_RET_LOG(rowStride > 0 && rowStride <= surfaceStride, MSERR_INVALID_VAL,
         "pixelMap rowStride %{public}d is invalid or greater than surface stride %{public}d", rowStride, surfaceStride);
     CHECK_AND_RETURN_RET_LOG(surfaceBuffer->GetVirAddr() != nullptr, MSERR_INVALID_VAL, "surface virAddr is nullptr");
