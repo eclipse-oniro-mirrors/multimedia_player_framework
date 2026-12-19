@@ -969,7 +969,32 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureInner_SkipPrivacy_00
     ASSERT_EQ(screenCaptureServer_->StartScreenCaptureInner(true), MSERR_OK);
 }
 
-// ===================== UpdateMissionData (L689-727) =====================
+HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureInner_CheckBoxSelected_PcMode_001, TestSize.Level2)
+{
+    SetValidConfig();
+    config_.dataType = DataType::ORIGINAL_STREAM;
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    screenCaptureServer_->appInfo_.appUid = ScreenCaptureServer::ROOT_UID;
+    screenCaptureServer_->isPrivacyAuthorityEnabled_ = true;
+    screenCaptureServer_->isSystemRecorder_.store(true);
+    screenCaptureServer_->isScreenCaptureAuthority_ = true;
+    bool isPcMode = IsPcMode();
+    ASSERT_EQ(screenCaptureServer_->StartScreenCaptureInner(true), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->checkBoxSelected_, !isPcMode);
+}
+ 
+HWTEST_F(ScreenCaptureServerFunctionTest, StartScreenCaptureInner_CheckBoxSelected_PcMode_002, TestSize.Level2)
+{
+    SetValidConfig();
+    config_.dataType = DataType::ENCODED_STREAM;
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    screenCaptureServer_->appInfo_.appUid = ScreenCaptureServer::ROOT_UID;
+    screenCaptureServer_->isPrivacyAuthorityEnabled_ = true;
+    screenCaptureServer_->isSystemRecorder_.store(true);
+    screenCaptureServer_->isScreenCaptureAuthority_ = true;
+    ASSERT_EQ(screenCaptureServer_->StartScreenCaptureInner(true), MSERR_OK);
+    ASSERT_FALSE(screenCaptureServer_->checkBoxSelected_);
+}
 
 HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMissionData_BackgroundForeground_B2, TestSize.Level2)
 {

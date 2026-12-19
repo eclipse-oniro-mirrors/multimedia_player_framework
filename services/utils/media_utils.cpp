@@ -482,5 +482,21 @@ sptr<IRemoteObject> __attribute__((visibility("default"))) GetMediaService()
     constexpr int32_t mediaServiceSAId = 3002;
     return samgr->GetSystemAbility(mediaServiceSAId);
 }
+
+bool __attribute__((visibility("default"))) IsPcMode()
+{
+    MEDIA_LOG_I("IsPcMode() START.");
+#ifdef PC_STANDARD
+    bool isSupportPcMode = system::GetParameter("const.window.support_window_pcmode_switch", "false") == "true";
+    CHECK_AND_RETURN_RET_LOG(isSupportPcMode, true,
+        "IsPcMode: current device does not support pc mode switch, return true");
+    bool isPcMode = system::GetParameter("persist.sceneboard.ispcmode", "false") == "true";
+    MEDIA_LOG_I("IsPcMode: device supports pc mode, isPcMode: %{public}d", isPcMode);
+    return isPcMode;
+#else
+    MEDIA_LOG_I("IsPcMode: current device is not pc device");
+    return false;
+#endif
+}
 }  // namespace Media
 }  // namespace OHOS
