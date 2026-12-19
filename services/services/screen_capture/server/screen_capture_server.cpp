@@ -841,7 +841,7 @@ int32_t ScreenCaptureServer::SetCaptureMode(CaptureMode captureMode)
     int32_t ret = CheckCaptureMode(captureMode);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
     captureConfig_.captureMode = captureMode;
-    if (!regionConfigured_) {
+    if (captureScene_.load() != CaptureScene::REGION) {
         captureScene_.store(SceneFromMode());
     }
     MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetCaptureMode OK, scene:%{public}d.", uniqueId_,
@@ -2798,7 +2798,6 @@ int32_t ScreenCaptureServer::SetCaptureArea(uint64_t displayId, OHOS::Rect area)
         "Check region area failed, invalid input area.");
 
     captureScene_.store(CaptureScene::REGION);
-    regionConfigured_ = true;
     regionDisplayId_ = displayId;
     regionArea_ = area;
     if (!IsState(CAP_RUNNING)) {
@@ -3368,10 +3367,7 @@ int32_t ScreenCaptureServer::StopScreenCaptureInner(AVScreenCaptureStateCode sta
     MediaTrace trace("ScreenCaptureServer::StopScreenCaptureInner");
     MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " StopScreenCaptureInner start, stateCode:%{public}d.",
         uniqueId_, stateCode);
-    ON_SCOPE_EXIT(0) {
-        captureState_ = AVScreenCaptureState::STOPPED;
-        regionConfigured_ = false;
-    };
+    ON_SCOPE_EXIT(0) { captureState_ = AVScreenCaptureState::STOPPED; };
     cbProxy_->SetBufferActive(false);
     if (IsState(CAP_ALIVE) && !IsState(CAP_ACTIVE)) {
         StopNotStartedScreenCapture(stateCode);

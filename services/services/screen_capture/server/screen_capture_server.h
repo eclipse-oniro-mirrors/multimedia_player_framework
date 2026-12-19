@@ -400,7 +400,6 @@ private:
     std::atomic<bool> appMissionArrived_{false};
     uint64_t regionDisplayId_ = 0;
     OHOS::Rect regionArea_ = {0, 0, 0, 0};
-    std::atomic<bool> regionConfigured_{false};
 
     /* used for CAPTURE STREAM */
     sptr<OHOS::Surface> surface_ = nullptr;

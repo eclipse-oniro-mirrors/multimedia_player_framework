@@ -419,9 +419,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureMode_ContentOnly_SetWindowMi
 
 HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureMode_ContentOnly_OverrideRegion_001, TestSize.Level2)
 {
-    // Simulate a prior SetCaptureArea call: REGION scene + regionConfigured_ flag.
     screenCaptureServer_->captureScene_.store(CaptureScene::REGION);
-    screenCaptureServer_->regionConfigured_ = true;
     ASSERT_EQ(screenCaptureServer_->SetCaptureMode(CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY), MSERR_OK);
     ASSERT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::REGION);
 }
