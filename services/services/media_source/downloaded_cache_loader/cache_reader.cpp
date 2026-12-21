@@ -64,14 +64,14 @@ int64_t CacheReader::Open(std::shared_ptr<LoadingRequest>& request)
 
         auto urlStr = cacheManager_->GetMediaCache(url_);
         if (urlStr.empty()) {
-            MEDIA_LOG_E("Cache not found for url: %{public}s", url_.c_str());
+            MEDIA_LOG_E("Cache not found for url: %{private}s", url_.c_str());
             reqToFinish = request_;
             finishErrorCode = LOADING_ERROR_NOT_READY;
         } else {
             urlDir_ = urlStr;
 
             if (!cacheManager_->GetCacheMetaData(url_, metadata_)) {
-                MEDIA_LOG_E("Failed to get cache metadata for url: %{public}s", url_.c_str());
+                MEDIA_LOG_E("Failed to get cache metadata for url: %{private}s", url_.c_str());
                 reqToFinish = request_;
                 finishErrorCode = LOADING_ERROR_NOT_READY;
             }
@@ -108,7 +108,7 @@ void CacheReader::RespondHeader(int64_t uuid)
     }
     auto headers = cacheManager_->BuildHttpHeaders(url_, fileSize);
     if (headers.empty()) {
-        MEDIA_LOG_E("Failed to build HTTP headers for url: %{public}s", url_.c_str());
+        MEDIA_LOG_E("Failed to build HTTP headers for url: %{private}s", url_.c_str());
         headerFailed_.store(true);
         return;
     }
@@ -136,12 +136,13 @@ bool CacheReader::ReadCacheFile(int64_t requestedOffset, int64_t requestedLength
 {
     int64_t fileSize = fileCacheManager_ ? fileCacheManager_->GetSize(urlDir_) : -1;
     if (fileSize < 0) {
-        MEDIA_LOG_E("Failed to get cache file size: %{public}s", urlDir_.c_str());
+        MEDIA_LOG_E("Failed to get cache file size: %{private}s", urlDir_.c_str());
         return false;
     }
     int64_t actualRequestedLength = (requestedLength <= 0) ? fileSize : requestedLength;
-    if (requestedOffset >= fileSize) {
-        MEDIA_LOG_E("Requested offset exceeds file size");
+    if (requestedOffset < 0 || requestedOffset >= fileSize) {
+        MEDIA_LOG_E("Requested offset invalid, offset=%{public}" PRId64 ", fileSize=%{public}" PRId64,
+            requestedOffset, fileSize);
         return false;
     }
     result.actualReadLength = std::min(actualRequestedLength, fileSize - requestedOffset);
@@ -160,7 +161,7 @@ bool CacheReader::ReadCacheFile(int64_t requestedOffset, int64_t requestedLength
         return false;
     }
     if (fileCacheManager_->Read(urlDir_, buffer->GetBase(), requestedOffset, result.actualReadLength) != 0) {
-        MEDIA_LOG_E("Failed to read cache file: %{public}s", urlDir_.c_str());
+        MEDIA_LOG_E("Failed to read cache file: %{private}s", urlDir_.c_str());
         return false;
     }
     return true;

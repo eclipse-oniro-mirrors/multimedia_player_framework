@@ -216,12 +216,12 @@ void DownloadTaskCallback::ParseSingleFile(DownloadFileInfo &fileInfo, ParseCont
     auto validateRet = MediaSourceUtils::PathUtils::ValidateAndNormalizePath(
         fileInfo.filePath, normalizedPath);
     if (validateRet != MediaSourceUtils::PATH_VALIDATE_OK) {
-        MEDIA_LOGE("ParseFiles: path validation failed for %{public}s, ret=%{public}d",
+        MEDIA_LOGE("ParseFiles: path validation failed for %{private}s, ret=%{public}d",
             fileInfo.filePath.c_str(), static_cast<int32_t>(validateRet));
         return;
     }
 
-    MEDIA_LOGI("TaskId: %{public}" PRIu64 ", parsing file: %{public}s",
+    MEDIA_LOGI("TaskId: %{public}" PRIu64 ", parsing file: %{private}s",
         ctx.downloaderId, normalizedPath.c_str());
 
     std::vector<uint8_t> buffer;
@@ -236,7 +236,7 @@ void DownloadTaskCallback::ParseSingleFile(DownloadFileInfo &fileInfo, ParseCont
     FALSE_RETURN_MSG(parser != nullptr, "GetStreamResourceParser failed");
 
     auto resources = parser->GetAll();
-    MEDIA_LOGI("TaskId: %{public}" PRIu64 ", parsed %{public}zu sub-resources from %{public}s",
+    MEDIA_LOGI("TaskId: %{public}" PRIu64 ", parsed %{public}zu sub-resources from %{private}s",
         ctx.downloaderId, resources.size(), fileInfo.filePath.c_str());
 
     for (const auto& resource : resources) {
@@ -299,7 +299,7 @@ uint32_t DownloadTaskCallback::WriteMappingEntries(std::ofstream& f,
         taskInfo->urlToFileSizeOffset_[v.url] = currentOffset + ENTRY_HEADER_PREFIX;
         currentOffset += sizeof(DownloadedCache::CacheMappingEntryHeader) + relPath.length();
         writtenCount++;
-        MEDIA_LOGD("Serialize: %{private}s, hash: %{public}s, tmp path: %{public}s, value path: %{public}s",
+        MEDIA_LOGD("Serialize: %{private}s, hash: %{public}s, tmp path: %{private}s, value path: %{private}s",
             v.url.c_str(), DownloadedCache::SHA256Hasher::HashToString(urlHash).c_str(),
             relPath.c_str(), v.filePath.c_str());
     }
@@ -353,7 +353,7 @@ void DownloadTaskCallback::GenerateMappingFile(std::shared_ptr<AVDownloadTaskInf
     }
 
     if (!f.good()) {
-        MEDIA_LOGE("GenerateMappingFile: write failed for %{public}s", normalizedCacheDir.c_str());
+        MEDIA_LOGE("GenerateMappingFile: write failed for %{private}s", normalizedCacheDir.c_str());
         f.close();
         return;
     }
@@ -491,7 +491,7 @@ void DownloadTaskCallback::OnProgress(uint64_t downloaderId, const MediaDownload
     if (currentFilePath.empty()) {
         return;
     }
-    MEDIA_LOGI("currentFilePath: %{public}s,", currentFilePath.c_str());
+    MEDIA_LOGI("currentFilePath: %{private}s,", currentFilePath.c_str());
 
     SniffStreamProtocol(downloaderId, progress, currentFilePath, taskInfo);
 }
@@ -506,7 +506,7 @@ bool DownloadTaskCallback::ReadFileData(const std::string &filePath, std::vector
     }
 
     int fd = open(normalizedPath.c_str(), O_RDONLY | O_NOFOLLOW);
-    FALSE_RETURN_V_MSG_E(fd >= 0, false, "ReadFileData: failed to open file %{public}s", filePath.c_str());
+    FALSE_RETURN_V_MSG_E(fd >= 0, false, "ReadFileData: failed to open file %{private}s", filePath.c_str());
     FILE* fp = fdopen(fd, "rb");
     if (fp == nullptr) {
         close(fd);
@@ -516,7 +516,7 @@ bool DownloadTaskCallback::ReadFileData(const std::string &filePath, std::vector
     struct stat st;
     if (fstat(fd, &st) != 0 || st.st_size <= 0) {
         (void)fclose(fp);
-        MEDIA_LOGE("ReadFileData: fstat failed or empty file, path=%{public}s", filePath.c_str());
+        MEDIA_LOGE("ReadFileData: fstat failed or empty file, path=%{private}s", filePath.c_str());
         return false;
     }
     size_t intendedReadSize = std::min(static_cast<size_t>(st.st_size), readSize);
@@ -546,15 +546,15 @@ void DownloadTaskCallback::SniffProtocolFromFile(std::shared_ptr<AVDownloadTaskI
             protocol == Plugins::HttpPlugin::StreamProtocolType::DASH) {
             if (!taskInfo->fileList.empty()) {
                 taskInfo->fileList.front().needParse = true;
-                MEDIA_LOGI("SniffProtocolFromFile: protocol is HLS/DASH, needParse, file=%{public}s",
+                MEDIA_LOGI("SniffProtocolFromFile: protocol is HLS/DASH, needParse, file=%{private}s",
                     filePath.c_str());
             }
         }
-        MEDIA_LOGI("SniffProtocolFromFile: protocol=%{public}d, file=%{public}s",
+        MEDIA_LOGI("SniffProtocolFromFile: protocol=%{public}d, file=%{private}s",
             static_cast<int>(protocol), filePath.c_str());
         sniffed = true;
     } else {
-        MEDIA_LOGE("SniffProtocolFromFile: ReadFileData failed, file=%{public}s", filePath.c_str());
+        MEDIA_LOGE("SniffProtocolFromFile: ReadFileData failed, file=%{private}s", filePath.c_str());
     }
     SourceParseAgent::Destroy();
     if (sniffed && taskInfo->protocolSniffed && !taskInfo->mappingFileCreated &&
@@ -596,7 +596,7 @@ bool CreateDirRecursive(const std::string& path)
         }
         subPath[i] = '\0';
         if (mkdir(subPath.c_str(), S_IRWXU | S_IRGRP | S_IXGRP) != 0 && errno != EEXIST) {
-            MEDIA_LOGE("Create dir failed: %{public}s", subPath.c_str());
+            MEDIA_LOGE("Create dir failed: %{private}s", subPath.c_str());
             subPath[i] = '/';
             return false;
         }
@@ -604,7 +604,7 @@ bool CreateDirRecursive(const std::string& path)
     }
 
     if (mkdir(path.c_str(), S_IRWXU | S_IRGRP | S_IXGRP) != 0 && errno != EEXIST) {
-        MEDIA_LOGE("Create dir again failed: %{public}s", path.c_str());
+        MEDIA_LOGE("Create dir again failed: %{private}s", path.c_str());
         return false;
     }
     return true;
@@ -635,7 +635,7 @@ std::string AVDownloaderManagerImpl::GetDefaultCacheDir(const std::string& url, 
     std::string hashStr = DownloadedCache::SHA256Hasher::HashToString(hash);
     baseDir += hashStr;
     if (!CreateDirRecursive(baseDir)) {
-        MEDIA_LOGE("Create base cache dir failed: %{public}s", baseDir.c_str());
+        MEDIA_LOGE("Create base cache dir failed: %{private}s", baseDir.c_str());
     }
     return baseDir;
 }
@@ -666,7 +666,7 @@ std::string AVDownloaderManagerImpl::GetFilePath(const std::string& rootDir, con
     std::string filePath = rootDir + "/1/" + fileName;
     std::string dirPath = rootDir + "/1";
     if (!CreateDirRecursive(dirPath)) {
-        MEDIA_LOGE("Create file dir failed: %{public}s", dirPath.c_str());
+        MEDIA_LOGE("Create file dir failed: %{private}s", dirPath.c_str());
     }
     return filePath;
 }
@@ -781,7 +781,7 @@ AVDownloaderManagerImpl::CreateNewDownloaderAndTask(std::shared_ptr<Plugins::Med
         taskInfo->strategy = *strategy;
     }
     taskInfo->filter = source->GetTrackSelectFilter();
-    MEDIA_LOGI("GetDefaultCacheDir: %{public}s, file path: %{public}s", cacheDir.c_str(), filePath.c_str());
+    MEDIA_LOGI("GetDefaultCacheDir: %{private}s, file path: %{private}s", cacheDir.c_str(), filePath.c_str());
     MEDIA_LOGI("CreateNewDownloaderAndTask: filter set: maxVideoBitrate=%{public}d, "
         "maxRes={%{public}d,%{public}d}, preferredAudioLanguages=%{public}zu, "
         "preferredSubtitleLanguages=%{public}zu, retrieveKey=%{public}s",

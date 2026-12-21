@@ -434,8 +434,10 @@ int32_t NetworkClient::DoDownload(int64_t startPos)
 
     auto status = clientImpl->RequestData(startPos, -1, sourceInfo, handleResponseCb);
     SetClientImpl(nullptr);
-    clientImpl->Close(false);
-    clientImpl->Deinit();
+    if (TryAcquireCleanupOwnership()) {
+        clientImpl->Close(false);
+        clientImpl->Deinit();
+    }
     CloseOutputFd();
     connected_.store(false);
 
@@ -631,7 +633,7 @@ void NetworkClient::ForceClose()
 {
     MEDIA_LOGI("ForceClose called");
     auto impl = GetClientImpl();
-    if (impl) {
+    if (impl != nullptr && TryAcquireCleanupOwnership()) {
         impl->Close(true);
         impl->Deinit();
     }

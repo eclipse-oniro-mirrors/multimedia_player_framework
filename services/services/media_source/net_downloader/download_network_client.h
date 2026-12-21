@@ -89,6 +89,9 @@ public:
     void SetClientImpl(std::shared_ptr<Plugins::HttpPlugin::NetworkClient> impl)
     {
         std::lock_guard<std::mutex> lock(clientMutex_);
+        if (impl != nullptr) {
+            cleanupClaimed_ = false;
+        }
         clientImpl_ = impl;
     }
 
@@ -96,6 +99,16 @@ public:
     {
         std::lock_guard<std::mutex> lock(clientMutex_);
         return clientImpl_;
+    }
+
+    bool TryAcquireCleanupOwnership()
+    {
+        std::lock_guard<std::mutex> lock(clientMutex_);
+        if (cleanupClaimed_) {
+            return false;
+        }
+        cleanupClaimed_ = true;
+        return true;
     }
 
     void ForceClose();
@@ -139,6 +152,7 @@ private:
     std::shared_ptr<DownloadContext> ctx_;
     std::shared_ptr<Plugins::HttpPlugin::NetworkClient> clientImpl_;
     std::mutex clientMutex_;
+    bool cleanupClaimed_ = false;   // 本次下载的清理资格是否已被认领，受 clientMutex_ 保护
     int64_t startPos_{0};
     std::optional<uint32_t> connectTimeoutMs_ {std::nullopt};
 };
