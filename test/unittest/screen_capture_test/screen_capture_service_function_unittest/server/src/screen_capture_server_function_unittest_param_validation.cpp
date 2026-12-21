@@ -421,7 +421,22 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureMode_ContentOnly_OverrideReg
 {
     screenCaptureServer_->captureScene_.store(CaptureScene::REGION);
     ASSERT_EQ(screenCaptureServer_->SetCaptureMode(CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY), MSERR_OK);
-    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::WINDOW_CONTENT_ONLY);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::REGION);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureArea_BeforeInit_RegionPreserved_001, TestSize.Level2)
+{
+    // Simulate the pre-init order: SetCaptureArea (CREATED state) then Init -> SetCaptureMode.
+    screenCaptureServer_->captureState_ = AVScreenCaptureState::CREATED;
+    OHOS::Rect area;
+    area.x = 0;
+    area.y = 0;
+    area.w = 5;
+    area.h = 5;
+    ASSERT_EQ(screenCaptureServer_->SetCaptureArea(0, area), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::REGION);
+    ASSERT_EQ(screenCaptureServer_->SetCaptureMode(CaptureMode::CAPTURE_HOME_SCREEN), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->captureScene_.load(), CaptureScene::REGION);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureMode_SpecifiedWindow_NotSetWindowMirrorFlag_001, TestSize.Level2)

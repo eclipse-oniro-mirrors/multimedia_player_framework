@@ -840,7 +840,13 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperSetInnerStreamUsag
     auto wrapper = std::make_shared<AudioCapturerWrapper>(screenCaptureServer_->captureConfig_.audioInfo.innerCapInfo,
         screenCaptureServer_->cbProxy_, screenCaptureServer_->contentFilter_, false);
     screenCaptureServer_->innerAudioCapture_ = wrapper;
-    wrapper->SetIsInVoIPCall(true);
+    wrapper->bundleName_ = "com.ohos.system.screencapture";
+    auto &sysParam = GetScreenCaptureSystemParam();
+    std::string oldVal = sysParam["const.multimedia.screencapture.screenrecorderbundlename"];
+    ON_SCOPE_EXIT(0) {
+        sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = oldVal;
+    };
+    sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = wrapper->bundleName_;
     std::vector<OHOS::AudioStandard::StreamUsage> usages;
     wrapper->SetInnerStreamUsage(usages);
     // MUSIC, ALARM, MOVIE, GAME, AUDIOBOOK, NAVIGATION, UNKNOWN, VOICE_ASSISTANT, VOICE_MESSAGE,
@@ -850,6 +856,24 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperSetInnerStreamUsag
     EXPECT_EQ(usages[9], OHOS::AudioStandard::StreamUsage::STREAM_USAGE_NOTIFICATION);
     EXPECT_EQ(usages[10], OHOS::AudioStandard::StreamUsage::STREAM_USAGE_VOICE_COMMUNICATION);
     EXPECT_EQ(usages[11], OHOS::AudioStandard::StreamUsage::STREAM_USAGE_VIDEO_COMMUNICATION);
+}
+
+// covers SetInnerStreamUsage: non-system-recorder -> call-audio usages NOT added
+HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperSetInnerStreamUsage_002, TestSize.Level2)
+{
+    SetValidConfig();
+    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    SetupAudioDataSource(AudioCombinePolicy::MIX_ALL);
+    auto wrapper = std::make_shared<AudioCapturerWrapper>(screenCaptureServer_->captureConfig_.audioInfo.innerCapInfo,
+        screenCaptureServer_->cbProxy_, screenCaptureServer_->contentFilter_, false);
+    screenCaptureServer_->innerAudioCapture_ = wrapper;
+    wrapper->bundleName_ = "com.ohos.other.app";
+    std::vector<OHOS::AudioStandard::StreamUsage> usages;
+    wrapper->SetInnerStreamUsage(usages);
+    // MUSIC, ALARM, MOVIE, GAME, AUDIOBOOK, NAVIGATION, UNKNOWN, VOICE_ASSISTANT, VOICE_MESSAGE,
+    // NOTIFICATION (not filtered) = 10, no VOICE/VIDEO_COMMUNICATION
+    ASSERT_EQ(usages.size(), 10u);
+    EXPECT_EQ(usages[9], OHOS::AudioStandard::StreamUsage::STREAM_USAGE_NOTIFICATION);
 }
 
 // covers UpdateAudioCapturerConfig: UpdatePlaybackCaptureConfig returns non-OK (L158)
@@ -883,6 +907,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperStart_VoIPConcurre
     std::string bn = wrapper->bundleName_;
     auto &sysParam = GetScreenCaptureSystemParam();
     std::string oldVal = sysParam["const.multimedia.screencapture.screenrecorderbundlename"];
+    ON_SCOPE_EXIT(0) {
+        sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = oldVal;
+    };
     sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = bn;
     wrapper->SetIsInVoIPCall(true); // covers L65-67 push_back VOICE_COMMUNICATION
     int32_t ret = wrapper->Start(screenCaptureServer_->appInfo_, screenCaptureServer_->captureConfig_.dataType,
@@ -891,7 +918,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperStart_VoIPConcurre
     ASSERT_EQ(wrapper->GetAudioCapturerState(), AudioCapturerWrapperState::CAPTURER_RECORDING);
     ASSERT_TRUE(wrapper->IsRecording());
     ASSERT_EQ(wrapper->Stop(), MSERR_OK);
-    sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = oldVal;
 }
 
 // covers CreateCacheBuffer: isMute=false + bufDesc.buffer==nullptr -> memcpy_s fails -> return nullptr (L280-281)
@@ -1077,6 +1103,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperStart_AudioSourceC
     std::string bn = wrapper->bundleName_;
     auto &sysParam = GetScreenCaptureSystemParam();
     std::string oldVal = sysParam["const.multimedia.screencapture.screenrecorderbundlename"];
+    ON_SCOPE_EXIT(0) {
+        sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = oldVal;
+    };
     sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = bn;
     wrapper->SetIsInVoIPCall(true);
     g_acwCreateMockFlags.setAudioSourceConcurrencyFail = true;
@@ -1085,7 +1114,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperStart_AudioSourceC
         MSERR_OK);
     ASSERT_TRUE(wrapper->IsRecording());
     ASSERT_EQ(wrapper->Stop(), MSERR_OK);
-    sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = oldVal;
 }
 
 // covers Start system-param block: VoIP=false branch of the audioFlags_ guard (L65 branch 1)
@@ -1102,6 +1130,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperStart_SysParamNoVo
     std::string bn = wrapper->bundleName_;
     auto &sysParam = GetScreenCaptureSystemParam();
     std::string oldVal = sysParam["const.multimedia.screencapture.screenrecorderbundlename"];
+    ON_SCOPE_EXIT(0) {
+        sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = oldVal;
+    };
     sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = bn;
     wrapper->SetIsInVoIPCall(false); // L65 false branch: skip VOICE_COMMUNICATION push_back
     ASSERT_EQ(wrapper->Start(screenCaptureServer_->appInfo_, screenCaptureServer_->captureConfig_.dataType,
@@ -1109,7 +1140,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioCapturerWrapperStart_SysParamNoVo
         MSERR_OK);
     ASSERT_TRUE(wrapper->IsRecording());
     ASSERT_EQ(wrapper->Stop(), MSERR_OK);
-    sysParam["const.multimedia.screencapture.screenrecorderbundlename"] = oldVal;
 }
 
 // covers BuildCapturerOptions: audioSource == SOURCE_INVALID -> neither DEFAULT/MIC nor

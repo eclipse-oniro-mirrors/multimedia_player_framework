@@ -841,8 +841,11 @@ int32_t ScreenCaptureServer::SetCaptureMode(CaptureMode captureMode)
     int32_t ret = CheckCaptureMode(captureMode);
     CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
     captureConfig_.captureMode = captureMode;
-    captureScene_.store(SceneFromMode());
-    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetCaptureMode OK.", uniqueId_);
+    if (captureScene_.load() != CaptureScene::REGION) {
+        captureScene_.store(SceneFromMode());
+    }
+    MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetCaptureMode OK, scene:%{public}d.", uniqueId_,
+        static_cast<int32_t>(captureScene_.load()));
     return MSERR_OK;
 }
 

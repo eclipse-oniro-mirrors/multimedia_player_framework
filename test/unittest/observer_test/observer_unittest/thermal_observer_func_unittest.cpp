@@ -14,6 +14,7 @@
  */
 
 #include "thermal_observer.h"
+#include "mock_thermal_mgr_client.h"
 #include <gtest/gtest.h>
 
 using namespace std;
@@ -38,49 +39,130 @@ public:
     int32_t callCount_ = 0;
 };
 
-class ThermalObserverInnerUnitTest : public testing::Test {};
+class ThermalObserverInnerUnitTest : public testing::Test {
+public:
+    void SetUp() override
+    {
+        ResetThermalClientMock();
+    }
+    void TearDown() override
+    {
+        // Unregister everything so the singleton releases its thermal listener.
+        for (auto &cb : registeredCbs_) {
+            ThermalObserver::GetInstance().UnregisterThermalObserverCallBack(cb);
+        }
+        registeredCbs_.clear();
+        ResetThermalClientMock();
+    }
+
+    std::shared_ptr<ThermalObserverTestCallBack> RegisterCb()
+    {
+        auto cb = std::make_shared<ThermalObserverTestCallBack>();
+        registeredCbs_.push_back(cb);
+        return cb;
+    }
+
+private:
+    std::vector<std::shared_ptr<ThermalObserverTestCallBack>> registeredCbs_;
+};
 
 HWTEST_F(ThermalObserverInnerUnitTest, RegisterThermalObserverCallBack_001, TestSize.Level1)
 {
-    auto cb = std::make_shared<ThermalObserverTestCallBack>();
+    auto cb = RegisterCb();
     ASSERT_TRUE(ThermalObserver::GetInstance().RegisterThermalObserverCallBack(cb));
+    // first registration must subscribe the thermal service listener
+    ASSERT_EQ(GetThermalSubscribeCount(), 1);
+    ASSERT_NE(GetMockThermalListener(), nullptr);
     ThermalObserver::GetInstance().UnregisterThermalObserverCallBack(cb);
+    ASSERT_EQ(GetThermalUnsubscribeCount(), 1);
 }
 
 HWTEST_F(ThermalObserverInnerUnitTest, RegisterThermalObserverCallBack_002, TestSize.Level1)
 {
     std::weak_ptr<ThermalObserverCallBack> cb;
     ASSERT_FALSE(ThermalObserver::GetInstance().RegisterThermalObserverCallBack(cb));
+    ASSERT_EQ(GetThermalSubscribeCount(), 0);
+}
+
+HWTEST_F(ThermalObserverInnerUnitTest, RegisterThermalObserverCallBack_SubscribeFail, TestSize.Level1)
+{
+    g_thermalClientMockFlags.subscribeFail = true;
+    auto cb = RegisterCb();
+    // callback is still registered even though the service subscribe failed
+    ASSERT_TRUE(ThermalObserver::GetInstance().RegisterThermalObserverCallBack(cb));
+    ASSERT_EQ(GetThermalSubscribeCount(), 1);
+    ASSERT_EQ(GetMockThermalListener(), nullptr);
+    // no listener was kept, so unregister must not call the service
+    ThermalObserver::GetInstance().UnregisterThermalObserverCallBack(cb);
+    ASSERT_EQ(GetThermalUnsubscribeCount(), 0);
+}
+
+HWTEST_F(ThermalObserverInnerUnitTest, RegisterThermalObserverCallBack_OnlyOnce, TestSize.Level1)
+{
+    auto cb1 = RegisterCb();
+    auto cb2 = RegisterCb();
+    ASSERT_TRUE(ThermalObserver::GetInstance().RegisterThermalObserverCallBack(cb1));
+    ASSERT_TRUE(ThermalObserver::GetInstance().RegisterThermalObserverCallBack(cb2));
+    // the second registration reuses the existing listener
+    ASSERT_EQ(GetThermalSubscribeCount(), 1);
+    // after all callbacks are gone the listener is released, and the next
+    // registration subscribes again
+    ThermalObserver::GetInstance().UnregisterThermalObserverCallBack(cb1);
+    ThermalObserver::GetInstance().UnregisterThermalObserverCallBack(cb2);
+    ASSERT_EQ(GetThermalUnsubscribeCount(), 1);
+    auto cb3 = RegisterCb();
+    ASSERT_TRUE(ThermalObserver::GetInstance().RegisterThermalObserverCallBack(cb3));
+    ASSERT_EQ(GetThermalSubscribeCount(), 2);
 }
 
 HWTEST_F(ThermalObserverInnerUnitTest, OnThermalLevelChanged_001, TestSize.Level1)
 {
-    auto cb = std::make_shared<ThermalObserverTestCallBack>();
+    auto cb = RegisterCb();
     ASSERT_TRUE(ThermalObserver::GetInstance().RegisterThermalObserverCallBack(cb));
-    ASSERT_TRUE(ThermalObserver::GetInstance().OnThermalLevelChanged(OHOS::PowerMgr::ThermalLevel::HOT));
+    // drive the level change through the real ThermalLevelListener captured
+    // by the mocked thermal service client
+    auto listener = GetMockThermalListener();
+    ASSERT_NE(listener, nullptr);
+    ASSERT_TRUE(listener->OnThermalLevelChanged(OHOS::PowerMgr::ThermalLevel::HOT));
     ASSERT_EQ(cb->callCount_, 1);
     ASSERT_EQ(cb->lastLevel_, OHOS::PowerMgr::ThermalLevel::HOT);
-    ThermalObserver::GetInstance().UnregisterThermalObserverCallBack(cb);
 }
 
 HWTEST_F(ThermalObserverInnerUnitTest, OnThermalLevelChanged_002, TestSize.Level1)
 {
-    auto cb1 = std::make_shared<ThermalObserverTestCallBack>();
-    auto cb2 = std::make_shared<ThermalObserverTestCallBack>();
+    auto cb1 = RegisterCb();
+    auto cb2 = RegisterCb();
     ASSERT_TRUE(ThermalObserver::GetInstance().RegisterThermalObserverCallBack(cb1));
     ASSERT_TRUE(ThermalObserver::GetInstance().RegisterThermalObserverCallBack(cb2));
-    ASSERT_TRUE(ThermalObserver::GetInstance().OnThermalLevelChanged(OHOS::PowerMgr::ThermalLevel::WARM));
+    auto listener = GetMockThermalListener();
+    ASSERT_NE(listener, nullptr);
+    ASSERT_TRUE(listener->OnAsyncThermalLevelChanged(OHOS::PowerMgr::ThermalLevel::WARM));
     ASSERT_EQ(cb1->callCount_, 1);
     ASSERT_EQ(cb2->callCount_, 1);
     ASSERT_EQ(cb1->lastLevel_, OHOS::PowerMgr::ThermalLevel::WARM);
-    ThermalObserver::GetInstance().UnregisterThermalObserverCallBack(cb1);
-    ThermalObserver::GetInstance().UnregisterThermalObserverCallBack(cb2);
+}
+
+HWTEST_F(ThermalObserverInnerUnitTest, OnThermalLevelChanged_NoCallback, TestSize.Level1)
+{
+    ASSERT_TRUE(ThermalObserver::GetInstance().OnThermalLevelChanged(OHOS::PowerMgr::ThermalLevel::HOT));
 }
 
 HWTEST_F(ThermalObserverInnerUnitTest, UnregisterThermalObserverCallBack_001, TestSize.Level1)
 {
-    auto cb = std::make_shared<ThermalObserverTestCallBack>();
+    auto cb = RegisterCb();
     ASSERT_TRUE(ThermalObserver::GetInstance().RegisterThermalObserverCallBack(cb));
+    ThermalObserver::GetInstance().UnregisterThermalObserverCallBack(cb);
+    ASSERT_TRUE(ThermalObserver::GetInstance().OnThermalLevelChanged(OHOS::PowerMgr::ThermalLevel::HOT));
+    ASSERT_EQ(cb->callCount_, 0);
+}
+
+HWTEST_F(ThermalObserverInnerUnitTest, UnregisterThermalObserverCallBack_002, TestSize.Level1)
+{
+    auto cb = RegisterCb();
+    ASSERT_TRUE(ThermalObserver::GetInstance().RegisterThermalObserverCallBack(cb));
+    auto cbExpired = std::make_shared<ThermalObserverTestCallBack>();
+    ASSERT_TRUE(ThermalObserver::GetInstance().RegisterThermalObserverCallBack(cbExpired));
+    cbExpired.reset();
     ThermalObserver::GetInstance().UnregisterThermalObserverCallBack(cb);
     ASSERT_TRUE(ThermalObserver::GetInstance().OnThermalLevelChanged(OHOS::PowerMgr::ThermalLevel::HOT));
     ASSERT_EQ(cb->callCount_, 0);
