@@ -4586,7 +4586,6 @@ void AVPlayerNapi::DeviceChangeCallbackOff(AVPlayerNapi *jsPlayer, std::string c
 
 void AVPlayerNapi::HandleListenerStateChange(std::string callbackName, bool state)
 {
-    std::lock_guard<std::mutex> lock(syncMutex_);
     CHECK_AND_RETURN_LOG(player_ != nullptr, "player is nullptr");
     
     if (callbackName == "amplitudeUpdate") {
