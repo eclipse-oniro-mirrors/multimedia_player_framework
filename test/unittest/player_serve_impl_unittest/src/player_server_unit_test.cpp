@@ -284,15 +284,17 @@ const std::map<MediaServiceErrCode, MediaServiceExtErrCodeAPI9> MSERRCODE_TO_EXT
 
 const std::map<MediaServiceExtErrCodeAPI9, std::string> MSEXTERRCODE_API9_INFOS = {
     {MSERR_EXT_API9_OK, "Success: "},
-    {MSERR_EXT_API9_NO_PERMISSION, "No Permission: "},
-    {MSERR_EXT_API9_PERMISSION_DENIED, "Permission Denied"},
-    {MSERR_EXT_API9_INVALID_PARAMETER, "Invalid Parameter: "},
-    {MSERR_EXT_API9_UNSUPPORT_CAPABILITY, "Unsupport Capability: "},
-    {MSERR_EXT_API9_NO_MEMORY, "No Memory: "},
-    {MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Operate Not Permit: "},
-    {MSERR_EXT_API9_IO, "IO Error: "},
-    {MSERR_EXT_API9_TIMEOUT, "Network Timeout: "},
-    {MSERR_EXT_API9_SERVICE_DIED, "Service Died: "},
+    {MSERR_EXT_API9_NO_PERMISSION, "Permission verification failed: "},
+    {MSERR_EXT_API9_PERMISSION_DENIED,
+        "Permission verification failed. A non-system application calls a system API: "},
+    {MSERR_EXT_API9_INVALID_PARAMETER, "Parameter error: "},
+    {MSERR_EXT_API9_UNSUPPORT_CAPABILITY, "Capability not supported: "},
+    {MSERR_EXT_API9_EMULATOR_UNSUPPORT, "Emulator Unsupported: "},
+    {MSERR_EXT_API9_NO_MEMORY, "No memory: "},
+    {MSERR_EXT_API9_OPERATE_NOT_PERMIT, "Operation not allowed: "},
+    {MSERR_EXT_API9_IO, "IO error: "},
+    {MSERR_EXT_API9_TIMEOUT, "Operation timeout: "},
+    {MSERR_EXT_API9_SERVICE_DIED, "Service died: "},
     {MSERR_EXT_API9_UNSUPPORT_FORMAT, "Unsupported Format: "},
     {MSERR_EXT_API9_AUDIO_INTERRUPTED, "Audio Interruped: "},
     {MSERR_EXT_API14_IO_CANNOT_FIND_HOST, "IO Cannot Find Host: "},
@@ -306,7 +308,9 @@ const std::map<MediaServiceExtErrCodeAPI9, std::string> MSEXTERRCODE_API9_INFOS 
     {MSERR_EXT_API14_IO_SSL_CONNECT_FAIL, "IO SSL Connect Fail: "},
     {MSERR_EXT_API14_IO_SSL_SERVER_CERT_UNTRUSTED, "IO SSL Server Cert Untrusted: "},
     {MSERR_EXT_API14_IO_UNSUPPORTTED_REQUEST, "IO Unsupported Request: "},
-    {MSERR_EXT_API20_HARDWARE_FAILED, "Hardware failed: "}
+    {MSERR_EXT_API16_SEEK_CONTINUOUS_UNSUPPORTED, "Seek continuous unsupported: "},
+    {MSERR_EXT_API20_HARDWARE_FAILED, "Hardware failed: "},
+    {MSERR_EXT_API20_PARAM_ERROR_OUT_OF_RANGE, "The parameter check failed, parameter value out of range. "},
 };
 
 std::string ErrorMessageOk(const std::string& param1, const std::string& param2)
