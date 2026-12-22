@@ -207,8 +207,9 @@ OHOS::AudioStandard::AudioCapturerOptions AudioCapturerWrapper::BuildCapturerOpt
         audioInfo_.audioSource == AudioCaptureSourceType::APP_PLAYBACK) {
         capturerOptions.capturerInfo.sourceType = SourceType::SOURCE_TYPE_PLAYBACK_CAPTURE;
         SetInnerStreamUsage(capturerOptions.playbackCaptureConfig.filterOptions.usages);
-        bool isVoip = isInVoIPCall_.load();
-        if (isVoip) {
+        std::string region = Global::I18n::LocaleConfig::GetSystemRegion();
+        if (GetScreenCaptureSystemParam()["const.multimedia.screencapture.screenrecorderbundlename"]
+            .compare(bundleName_) == 0 && region == "CN") {
             appInfo.appTokenId = IPCSkeleton::GetSelfTokenID();
             appInfo.appFullTokenId = IPCSkeleton::GetSelfTokenID();
         }
