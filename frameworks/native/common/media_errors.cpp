@@ -174,7 +174,7 @@ const std::map<MediaServiceErrCode, std::string> MSERRCODE_INFOS = {
     {MSERR_INVALID_OPERATION_UNSUPPORT,         "Device not support."},
     {MSERR_INVALID_OPERATION_PRESENT,           "PresentPicker not support picker."},
     {MSERR_INVALID_OPERATION_STARTED,           "Capture state is not in STARTED."},
-    {MSERR_INVALID_OPERATION_ERRSTOPED,         "Capture state is STOPPED."},
+    {MSERR_INVALID_OPERATION_STOPPED,           "Capture state is STOPPED."},
     {MSERR_UNKNOWN_UNSUPPORT,                   "Device not support."},
     {MSERR_UNKNOWN_CREATE_AUDIO_RENDER,
         "possible caused by audio format not support, too many audio streams, or audio server system error"
@@ -466,7 +466,7 @@ const std::map<MediaServiceErrCode, MediaServiceExtErrCodeAPI9> MSERRCODE_TO_EXT
     {MSERR_INVALID_OPERATION_UNSUPPORT,         MSERR_EXT_API9_OPERATE_NOT_PERMIT},
     {MSERR_INVALID_OPERATION_PRESENT,           MSERR_EXT_API9_OPERATE_NOT_PERMIT},
     {MSERR_INVALID_OPERATION_STARTED,           MSERR_EXT_API9_OPERATE_NOT_PERMIT},
-    {MSERR_INVALID_OPERATION_ERRSTOPED,         MSERR_EXT_API9_OPERATE_NOT_PERMIT},
+    {MSERR_INVALID_OPERATION_STOPPED,           MSERR_EXT_API9_OPERATE_NOT_PERMIT},
     {MSERR_UNKNOWN_UNSUPPORT,                   MSERR_EXT_API9_IO},
     {MSERR_UNKNOWN_CREATE_AUDIO_RENDER,         MSERR_EXT_API9_UNSUPPORT_FORMAT},
     {MSERR_NULL_POINTER_5400101,                MSERR_EXT_API9_NO_MEMORY},

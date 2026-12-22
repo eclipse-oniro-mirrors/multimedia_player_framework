@@ -799,7 +799,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetCaptureArea_NotAlive_001, TestSize.
 {
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STOPPED;
     EXPECT_EQ(screenCaptureServer_->SetCaptureArea(COV_SCREEN_ID, {0, 0, 10, 10}),
-        MSERR_INVALID_OPERATION_ERRSTOPED);
+        MSERR_INVALID_OPERATION_STOPPED);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, SetMicrophoneEnabled_MicStartFail_001, TestSize.Level2)
