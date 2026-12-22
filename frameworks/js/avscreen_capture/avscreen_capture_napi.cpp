@@ -1223,9 +1223,9 @@ int32_t AVScreenCaptureNapi::GetVideoFrameOrientation(std::unique_ptr<AVScreenCa
     VideoCaptureInfo &videoConfig = asyncCtx->config_.videoInfo.videoCapInfo;
     napi_value orientationVal = nullptr;
     bool orientationExist = false;
-    napi_status status = napi_has_named_prop(env, args, "frameOrientation", &orientationExist);
+    napi_status status = napi_has_named_property(env, args, "frameOrientation", &orientationExist);
     CHECK_AND_RETURN_RET_LOG(status == napi_ok && orientationExist, MSERR_OK, "without frameOrientation");
-    CHECK_AND_RETURN_RET_LOG(napi_get_named_prop(env, args, "frameOrientation", &orientationVal) == napi_ok,
+    CHECK_AND_RETURN_RET_LOG(napi_get_named_property(env, args, "frameOrientation", &orientationVal) == napi_ok,
         MSERR_INVALID_VAL, "get frameOrientation property failed");
     napi_valuetype orientationType = napi_undefined;
     status = napi_typeof(env, orientationVal, &orientationType);
