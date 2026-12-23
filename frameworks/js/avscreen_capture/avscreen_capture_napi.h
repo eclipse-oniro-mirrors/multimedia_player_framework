@@ -191,6 +191,7 @@ private:
         napi_value args);
     static void AsyncJsReportAVScreenCaptureUserChoice(napi_env env, void *data);
     static void AsyncJsTaskExecute(napi_env env, void *data);
+    static bool HandleTaskResult(AVScreenCaptureAsyncContext *asyncCtx);
     static void QueueAsyncWork(std::unique_ptr<AVScreenCaptureAsyncContext> &asyncCtx, napi_env env,
         const std::string &opt, napi_async_execute_callback executeCb);
     static int32_t CheckAudioSampleRate(const int32_t &audioSampleRate);
@@ -257,6 +258,7 @@ struct AVScreenCaptureAsyncContext : public MediaAsyncContext {
     std::shared_ptr<PixelMap> pixelMap_ = nullptr;
     std::shared_ptr<WatermarkConfiguration> watermarkConfiguration_ = nullptr;
     int32_t addWatermarkCount_ = 0;
+    TaskResult<RetInfo> taskResult_;
 };
 
 } // namespace Media

@@ -60,8 +60,9 @@ void AVScreenCaptureCallback::SendErrorCallback(int32_t errCode, const std::stri
     cb->callbackName = AVScreenCaptureEvent::EVENT_ERROR;
     cb->errorCode = errCode;
     cb->errorMsg = msg;
-    auto task = [this, cb]() {
-        this->OnTaiheErrorCallBack(cb);
+    auto self = shared_from_this();
+    auto task = [self, cb]() {
+        self->OnTaiheErrorCallBack(cb);
     };
     bool ret = mainHandler_->PostTask(task, "OnError", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
     if (!ret) {
@@ -83,8 +84,9 @@ void AVScreenCaptureCallback::SendStateCallback(OHOS::Media::AVScreenCaptureStat
     cb->autoRef = refMap_.at(AVScreenCaptureEvent::EVENT_STATE_CHANGE);
     cb->callbackName = AVScreenCaptureEvent::EVENT_STATE_CHANGE;
     cb->stateCode = stateCode;
-    auto task = [this, cb]() {
-        this->OnTaiheStateChangeCallBack(cb);
+    auto self = shared_from_this();
+    auto task = [self, cb]() {
+        self->OnTaiheStateChangeCallBack(cb);
     };
     bool ret = mainHandler_->PostTask(task, "OnStateChange", 0, OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
     if (!ret) {

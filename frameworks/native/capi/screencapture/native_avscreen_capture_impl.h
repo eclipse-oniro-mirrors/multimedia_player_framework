@@ -19,6 +19,7 @@
 #include <atomic>
 #include <memory>
 #include <mutex>
+#include <shared_mutex>
 #include <queue>
 #include <refbase.h>
 #include <surface/window.h>
@@ -109,7 +110,7 @@ struct ScreenCaptureObject : public OH_AVScreenCapture, public std::enable_share
 
     uint64_t uniqueId_ = OHOS::AllocateUniqueId();
     const std::shared_ptr<ScreenCapture> screenCapture_ = nullptr;
-    std::mutex callbackMutex;
+    std::shared_mutex callbackMutex;
     std::shared_ptr<NativeScreenCaptureCallback> callback_ = nullptr;
     std::atomic<bool> isStart{false};
 
