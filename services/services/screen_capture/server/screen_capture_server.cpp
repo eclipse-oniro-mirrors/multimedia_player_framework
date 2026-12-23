@@ -276,6 +276,7 @@ std::shared_ptr<IScreenCaptureService> ScreenCaptureServer::Create(
     auto& mgr = ScreenCaptureServerManager::GetInstance();
     CHECK_AND_RETURN_RET_LOG(mgr.RegisterServer(server, server->appInfo_.appUid, server->sessionId_) == MSERR_OK,
         nullptr, "Create failed, cannot create ScreenCapture Instance.");
+    return std::static_pointer_cast<IScreenCaptureService>(server);
 }
 
 int32_t ScreenCaptureServer::SetAndCheckSaLimit(OHOS::AudioStandard::AppInfo &appInfo)
