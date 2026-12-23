@@ -40,9 +40,9 @@ public:
     {
         server_ = MakeScreenCaptureServerShared();
         ASSERT_NE(server_, nullptr);
-        sessionId_ = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
+        ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server_, server_->appInfo_.appUid,
+            sessionId_), MSERR_OK);
         server_->sessionId_ = sessionId_;
-        ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId_, server_, server_->appInfo_.appUid);
     }
     void TearDown() override
     {

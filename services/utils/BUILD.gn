@@ -62,6 +62,9 @@ ohos_shared_library("media_service_utils") {
   if (is_arkui_x) {
     defines += [ "CROSS_PLATFORM" ]
   }
+  if (player_framework_feature_pc_select_window) {
+    defines += [ "PC_STANDARD" ]
+  }
 
   cflags = [
     "-std=c++17",

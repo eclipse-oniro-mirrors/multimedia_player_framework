@@ -42,13 +42,21 @@ int32_t ScreenCaptureServerManager::GetNewSessionId()
     return idGenerator_.GetNewID();
 }
 
-void ScreenCaptureServerManager::RegisterServer(int32_t sessionId, std::weak_ptr<ScreenCaptureServer> server,
-    int32_t appUid)
+int32_t ScreenCaptureServerManager::RegisterServer(const std::shared_ptr<ScreenCaptureServer> &server,
+    int32_t appUid, int32_t &sessionId)
 {
+    sessionId = -1;
     std::unique_lock<std::shared_mutex> lock(mutex_);
-    serverMap_[sessionId] = {server, appUid, DataType::INVAILD};
-    MEDIA_LOGI("RegisterServer sessionId: %{public}d, serverMap size: %{public}d", sessionId,
+    CHECK_AND_RETURN_RET_LOG(server != nullptr, MSERR_UNKNOWN, "RegisterServer failed, server is nullptr.");
+    CHECK_AND_RETURN_RET_LOG(CanScreenCaptureInstanceBeCreateInner(appUid), MSERR_UNKNOWN,
+        "RegisterServer failed, cannot create ScreenCapture Instance.");
+    int32_t newSessionId = GetNewSessionId();
+    CHECK_AND_RETURN_RET_LOG(newSessionId != -1, MSERR_UNKNOWN, "GetNewSessionId failed.");
+    serverMap_[newSessionId] = {server, appUid, DataType::INVAILD};
+    sessionId = newSessionId;
+    MEDIA_LOGI("RegisterServer sessionId: %{public}d, serverMap size: %{public}d", newSessionId,
         static_cast<uint32_t>(serverMap_.size()));
+    return MSERR_OK;
 }
 
 void ScreenCaptureServerManager::RemoveScreenCaptureServerMap(int32_t sessionId)
@@ -63,13 +71,18 @@ void ScreenCaptureServerManager::RemoveScreenCaptureServerMap(int32_t sessionId)
         static_cast<uint32_t>(serverMap_.size()));
 }
 
-void ScreenCaptureServerManager::UpdateServerAppUid(int32_t sessionId, int32_t appUid)
+bool ScreenCaptureServerManager::CheckAndUpdateServerAppUid(int32_t saUid, int32_t sessionId, int32_t appUid)
 {
+    CHECK_AND_RETURN_RET_LOG(IsSACalling(), false, "fake SAServiceCalling!");
     std::unique_lock<std::shared_mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(IsSAUidValidInner(saUid, appUid) && CanScreenCaptureInstanceBeCreateInner(appUid), false,
+        "CheckAndUpdateServerAppUid failed, saUid-appUid exists, cannot create ScreenCapture Instance.");
     auto it = serverMap_.find(sessionId);
-    if (it != serverMap_.end()) {
-        it->second.appUid = appUid;
-    }
+    CHECK_AND_RETURN_RET_LOG(it != serverMap_.end(), false,
+        "CheckAndUpdateServerAppUid: sessionId: %{public}d not found", sessionId);
+    it->second.appUid = appUid;
+    AddSaAppInfoMapInner(saUid, appUid);
+    return true;
 }
 
 void ScreenCaptureServerManager::UpdateServerDataType(int32_t sessionId, DataType dataType)
@@ -106,10 +119,15 @@ std::weak_ptr<ScreenCaptureServer> ScreenCaptureServerManager::GetScreenCaptureS
     return it->second.server;
 }
 
-bool ScreenCaptureServerManager::CanScreenCaptureInstanceBeCreate(int32_t appUid, int32_t maxSessionPerUid)
+bool ScreenCaptureServerManager::CanScreenCaptureInstanceBeCreate(int32_t appUid)
 {
-    MEDIA_LOGI("CanScreenCaptureInstanceBeCreate curAppUid: %{public}d", appUid);
     std::shared_lock<std::shared_mutex> lock(mutex_);
+    return CanScreenCaptureInstanceBeCreateInner(appUid);
+}
+
+bool ScreenCaptureServerManager::CanScreenCaptureInstanceBeCreateInner(int32_t appUid)
+{
+    MEDIA_LOGI("CanScreenCaptureInstanceBeCreateInner curAppUid: %{public}d", appUid);
     CHECK_AND_RETURN_RET_LOG(serverMap_.size() <= maxSessionId_, false, "exceed ScreenCaptureServer instances limit.");
     std::set<int32_t> appUidSet;
     int32_t countForUid = 0;
@@ -118,7 +136,7 @@ bool ScreenCaptureServerManager::CanScreenCaptureInstanceBeCreate(int32_t appUid
         if (entry.second.appUid == appUid) {
             countForUid++;
         }
-        CHECK_AND_RETURN_RET_LOG(countForUid <= maxSessionPerUid, false,
+        CHECK_AND_RETURN_RET_LOG(countForUid < maxSessionPerUid_, false,
             "uid(%{public}d) has created too many ScreenCaptureServer instances", appUid);
     }
     CHECK_AND_RETURN_RET_LOG(static_cast<int32_t>(appUidSet.size()) <= maxAppLimit_, false,
@@ -129,6 +147,11 @@ bool ScreenCaptureServerManager::CanScreenCaptureInstanceBeCreate(int32_t appUid
 void ScreenCaptureServerManager::AddSaAppInfoMap(int32_t saUid, int32_t curAppUid)
 {
     std::unique_lock<std::shared_mutex> lock(mutex_);
+    AddSaAppInfoMapInner(saUid, curAppUid);
+}
+
+void ScreenCaptureServerManager::AddSaAppInfoMapInner(int32_t saUid, int32_t curAppUid)
+{
     if (saUidAppUidMap_.find(saUid) == saUidAppUidMap_.end()) {
         saUidAppUidMap_.insert({saUid, std::make_pair(curAppUid, 1)});
         MEDIA_LOGI("AddSaAppInfoMap insert SUCCESS! mapSize: %{public}d",
@@ -155,9 +178,14 @@ void ScreenCaptureServerManager::RemoveSaAppInfoMap(int32_t saUid)
 
 bool ScreenCaptureServerManager::IsSAUidValid(int32_t saUid, int32_t appUid)
 {
-    CHECK_AND_RETURN_RET_LOG(saUid >= 0 && appUid >= 0, false, "saUid or appUid is invalid.");
     CHECK_AND_RETURN_RET_LOG(IsSACalling(), false, "fake SAServiceCalling!");
-    std::unique_lock<std::shared_mutex> lock(mutex_);
+    std::shared_lock<std::shared_mutex> lock(mutex_);
+    return IsSAUidValidInner(saUid, appUid);
+}
+
+bool ScreenCaptureServerManager::IsSAUidValidInner(int32_t saUid, int32_t appUid)
+{
+    CHECK_AND_RETURN_RET_LOG(saUid >= 0 && appUid >= 0, false, "saUid or appUid is invalid.");
     auto it = saUidAppUidMap_.find(saUid);
     if (it != saUidAppUidMap_.end() && (it->second.first != appUid || it->second.second >= maxSessionPerUid_)) {
         MEDIA_LOGI("saUid Invalid! saUid: %{public}d linked with appUid: %{public}d, curAppUid: %{public}d", saUid,
@@ -166,6 +194,5 @@ bool ScreenCaptureServerManager::IsSAUidValid(int32_t saUid, int32_t appUid)
     }
     return true;
 }
-
 } // namespace Media
 } // namespace OHOS

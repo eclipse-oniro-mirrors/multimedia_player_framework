@@ -24,6 +24,7 @@
 #include "screen_capture_listener_callback.h"
 #include "screen_capture_listener_proxy.h"
 #include "screen_capture_server.h"
+#include "screen_capture_server_manager.h"
 #include "token_setproc.h"
 #include "gtest/gtest.h"
 #include <algorithm>
@@ -57,6 +58,23 @@ inline ScreenCaptureServerPtr MakeScreenCaptureServer()
 inline std::shared_ptr<OHOS::Media::ScreenCaptureServer> MakeScreenCaptureServerShared()
 {
     return std::make_shared<OHOS::Media::ScreenCaptureServer>(OHOS::Media::CreateMockProviders());
+}
+
+// Clear the manager's server map while recycling each sessionId back into the
+// singleton idGenerator_ pool. A plain serverMap_.clear() would leak IDs: the new
+// RegisterServer() allocates sessionIds from the shared 16-slot pool, and only
+// RemoveScreenCaptureServerMap() returns them, so unreclaimed IDs eventually
+// exhaust the pool and make later RegisterServer() calls fail with MSERR_UNKNOWN.
+inline void ClearScreenCaptureServerMapForTest()
+{
+    auto &mgr = OHOS::Media::ScreenCaptureServerManager::GetInstance();
+    std::vector<int32_t> sessionIds;
+    for (const auto &entry : mgr.serverMap_) {
+        sessionIds.push_back(entry.first);
+    }
+    for (int32_t id : sessionIds) {
+        mgr.RemoveScreenCaptureServerMap(id);
+    }
 }
 
 inline std::shared_ptr<OHOS::Media::ScreenCaptureServer> MakeScreenCaptureServerViaCreate()

@@ -369,7 +369,9 @@ bool AVScreenCaptureNapi::HandleTaskResult(AVScreenCaptureAsyncContext *asyncCtx
     CHECK_AND_RETURN_RET(asyncCtx->task_ != nullptr, false);
     asyncCtx->taskResult_ = asyncCtx->task_->GetResult();
     if (!asyncCtx->taskResult_.HasResult()) {
-        asyncCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT, "task canceled before execution");
+        asyncCtx->SignError(MSERR_EXT_API9_OPERATE_NOT_PERMIT,
+            MSExtAVErrorToString(MSERR_EXT_API9_OPERATE_NOT_PERMIT) +
+            "task canceled before execution");
         return false;
     }
     if (asyncCtx->taskResult_.Value().first != MSERR_EXT_API9_OK) {

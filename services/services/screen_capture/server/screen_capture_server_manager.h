@@ -34,19 +34,22 @@ class ScreenCaptureServerManager : public NoCopyable {
 public:
     static ScreenCaptureServerManager &GetInstance();
 
-    int32_t GetNewSessionId();
-    void RegisterServer(int32_t sessionId, std::weak_ptr<ScreenCaptureServer> server, int32_t appUid);
+    int32_t RegisterServer(const std::shared_ptr<ScreenCaptureServer> &server, int32_t appUid, int32_t &sessionId);
     void RemoveScreenCaptureServerMap(int32_t sessionId);
-    void UpdateServerAppUid(int32_t sessionId, int32_t appUid);
+    bool CheckAndUpdateServerAppUid(int32_t saUid, int32_t sessionId, int32_t appUid);
     void UpdateServerDataType(int32_t sessionId, DataType dataType);
     bool CheckSCServerSpecifiedDataTypeNum(int32_t curAppUid, DataType dataType);
     std::weak_ptr<ScreenCaptureServer> GetScreenCaptureServerById(int32_t id);
-    bool CanScreenCaptureInstanceBeCreate(int32_t appUid, int32_t maxSessionPerUid = maxSessionPerUid_);
+    bool CanScreenCaptureInstanceBeCreate(int32_t appUid);
     void AddSaAppInfoMap(int32_t saUid, int32_t curAppUid);
     void RemoveSaAppInfoMap(int32_t saUid);
     bool IsSAUidValid(int32_t saUid, int32_t appUid);
 
 private:
+    int32_t GetNewSessionId();
+    bool CanScreenCaptureInstanceBeCreateInner(int32_t appUid);
+    bool IsSAUidValidInner(int32_t saUid, int32_t appUid);
+    void AddSaAppInfoMapInner(int32_t saUid, int32_t curAppUid);
     ScreenCaptureServerManager();
     ~ScreenCaptureServerManager() = default;
 
