@@ -358,11 +358,22 @@ void HiRecorderImpl::UpdateTimedMetaTrack()
 sptr<Surface> HiRecorderImpl::GetSurface(int32_t sourceId)
 {
     MEDIA_LOG_I("HiRecorderImpl GetSurface Enter.");
-    if (hasWatermark_ && !isHardWatermarkSupported_) {
+    bool hasWatermark = false;
+    bool isHardWatermarkSupported = false;
+    std::shared_ptr<Pipeline::SurfaceEncoderFilter> videoEncoderFilter;
+    std::shared_ptr<Pipeline::VideoCaptureFilter> videoCaptureFilter;
+    {
+        std::lock_guard<std::mutex> lock(configurationMutex_);
+        hasWatermark = hasWatermark_;
+        isHardWatermarkSupported = isHardWatermarkSupported_;
+        videoEncoderFilter = videoEncoderFilter_;
+        videoCaptureFilter = videoCaptureFilter_;
+    }
+    if (hasWatermark && !isHardWatermarkSupported) {
         return GetSurfaceFromWaterMarkFilter();
-    } else if (videoEncoderFilter_) {
+    } else if (videoEncoderFilter) {
         return GetSurfaceFromVideoEncoder();
-    } else if (videoCaptureFilter_) {
+    } else if (videoCaptureFilter) {
         return GetSurfaceFromVideoCapture();
     }
 
@@ -380,16 +391,26 @@ sptr<Surface> HiRecorderImpl::GetSurfaceFromWaterMarkFilter()
 sptr<Surface> HiRecorderImpl::GetSurfaceFromVideoEncoder()
 {
     MEDIA_LOG_I("HiRecorderImpl Get Surface From VideoEncoder.");
-    FALSE_RETURN_V_MSG_E(videoEncoderFilter_ != nullptr, nullptr, "videoEncoderFilter_ is nullptr");
-    producerSurface_ = videoEncoderFilter_->GetInputSurface();
+    std::shared_ptr<Pipeline::SurfaceEncoderFilter> videoEncoderFilter;
+    {
+        std::lock_guard<std::mutex> lock(configurationMutex_);
+        videoEncoderFilter = videoEncoderFilter_;
+    }
+    FALSE_RETURN_V_MSG_E(videoEncoderFilter != nullptr, nullptr, "videoEncoderFilter_ is nullptr");
+    producerSurface_ = videoEncoderFilter->GetInputSurface();
     return producerSurface_;
 }
 
 sptr<Surface> HiRecorderImpl::GetSurfaceFromVideoCapture()
 {
     MEDIA_LOG_I("HiRecorderImpl Get Surface From VideoCapture.");
-    FALSE_RETURN_V_MSG_E(videoCaptureFilter_ != nullptr, nullptr, "videoCaptureFilter_ is nullptr");
-    producerSurface_ = videoCaptureFilter_->GetInputSurface();
+    std::shared_ptr<Pipeline::VideoCaptureFilter> videoCaptureFilter;
+    {
+        std::lock_guard<std::mutex> lock(configurationMutex_);
+        videoCaptureFilter = videoCaptureFilter_;
+    }
+    FALSE_RETURN_V_MSG_E(videoCaptureFilter != nullptr, nullptr, "videoCaptureFilter_ is nullptr");
+    producerSurface_ = videoCaptureFilter->GetInputSurface();
     return producerSurface_;
 }
 

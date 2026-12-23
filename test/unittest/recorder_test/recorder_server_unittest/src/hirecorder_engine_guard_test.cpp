@@ -714,6 +714,181 @@ HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_GetSurfaceFromWaterMarkFilter
 }
 
 /**
+ * @tc.name: hirecorder_GetSurface_SoftWatermarkBranch_001
+ * @tc.desc: hasWatermark_=true & isHardWatermarkSupported_=false selects the watermark branch
+ *           even when videoEncoderFilter_ is set
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_GetSurface_SoftWatermarkBranch_001, TestSize.Level2)
+{
+    impl_->hasWatermark_ = true;
+    impl_->isHardWatermarkSupported_ = false;
+    auto encoderFilter = Pipeline::FilterFactory::Instance().CreateFilter<Pipeline::SurfaceEncoderFilter>(
+        "videoEncoderFilter", Pipeline::FilterType::FILTERTYPE_VENC);
+    ASSERT_NE(encoderFilter, nullptr);
+    impl_->videoEncoderFilter_ = encoderFilter;
+    auto waterMarkFilter = Pipeline::FilterFactory::Instance().CreateFilter<Pipeline::WaterMarkFilter>(
+        "Watermark", Pipeline::FilterType::WATERMARK);
+    ASSERT_NE(waterMarkFilter, nullptr);
+    impl_->waterMarkFilter_ = waterMarkFilter;
+
+    auto surface = impl_->GetSurface(0);
+
+    // 水印分支优先：返回水印 filter 的输入 surface 而非编码器 surface
+    EXPECT_EQ(surface.GetRefPtr(), waterMarkFilter->GetInputSurface().GetRefPtr());
+    EXPECT_EQ(impl_->producerSurface_.GetRefPtr(), surface.GetRefPtr());
+}
+
+/**
+ * @tc.name: hirecorder_GetSurface_SoftWatermarkNoFilter_001
+ * @tc.desc: hasWatermark_=true & isHardWatermarkSupported_=false with null watermark filter returns null
+ *           and does not touch producerSurface_ or fall back to videoEncoderFilter_
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_GetSurface_SoftWatermarkNoFilter_001, TestSize.Level2)
+{
+    impl_->hasWatermark_ = true;
+    impl_->isHardWatermarkSupported_ = false;
+    impl_->waterMarkFilter_ = nullptr;
+    auto encoderFilter = Pipeline::FilterFactory::Instance().CreateFilter<Pipeline::SurfaceEncoderFilter>(
+        "videoEncoderFilter", Pipeline::FilterType::FILTERTYPE_VENC);
+    ASSERT_NE(encoderFilter, nullptr);
+    impl_->videoEncoderFilter_ = encoderFilter;
+    sptr<Surface> sentinelSurface = Surface::CreateSurfaceAsConsumer();
+    ASSERT_NE(sentinelSurface, nullptr);
+    impl_->producerSurface_ = sentinelSurface;
+
+    auto surface = impl_->GetSurface(0);
+
+    EXPECT_EQ(nullptr, surface.GetRefPtr());
+    // 未回落到编码器分支，producerSurface_ 保持不变
+    EXPECT_EQ(impl_->producerSurface_.GetRefPtr(), sentinelSurface.GetRefPtr());
+}
+
+/**
+ * @tc.name: hirecorder_GetSurface_HardWatermarkEncoderBranch_001
+ * @tc.desc: hasWatermark_=true & isHardWatermarkSupported_=true selects the video encoder branch
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_GetSurface_HardWatermarkEncoderBranch_001, TestSize.Level2)
+{
+    impl_->hasWatermark_ = true;
+    impl_->isHardWatermarkSupported_ = true;
+    auto encoderFilter = Pipeline::FilterFactory::Instance().CreateFilter<Pipeline::SurfaceEncoderFilter>(
+        "videoEncoderFilter", Pipeline::FilterType::FILTERTYPE_VENC);
+    ASSERT_NE(encoderFilter, nullptr);
+    impl_->videoEncoderFilter_ = encoderFilter;
+    sptr<Surface> sentinelSurface = Surface::CreateSurfaceAsConsumer();
+    ASSERT_NE(sentinelSurface, nullptr);
+    impl_->producerSurface_ = sentinelSurface;
+
+    auto surface = impl_->GetSurface(0);
+
+    // 编码器未 Init 时 GetInputSurface 返回 null，但分支必须已进入编码器路径：
+    // producerSurface_ 被编码器 surface(null) 覆盖，不再是 sentinel
+    EXPECT_EQ(nullptr, surface.GetRefPtr());
+    EXPECT_NE(impl_->producerSurface_.GetRefPtr(), sentinelSurface.GetRefPtr());
+}
+
+/**
+ * @tc.name: hirecorder_GetSurface_HardWatermarkCaptureFallback_001
+ * @tc.desc: hasWatermark_=true & isHardWatermarkSupported_=true with null videoEncoderFilter_
+ *           falls back to the video capture branch
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_GetSurface_HardWatermarkCaptureFallback_001, TestSize.Level2)
+{
+    impl_->hasWatermark_ = true;
+    impl_->isHardWatermarkSupported_ = true;
+    impl_->videoEncoderFilter_ = nullptr;
+    auto captureFilter = Pipeline::FilterFactory::Instance().CreateFilter<Pipeline::VideoCaptureFilter>(
+        "videoCaptureFilter", Pipeline::FilterType::VIDEO_CAPTURE);
+    ASSERT_NE(captureFilter, nullptr);
+    impl_->videoCaptureFilter_ = captureFilter;
+    impl_->producerSurface_ = nullptr;
+
+    auto surface = impl_->GetSurface(0);
+
+    // 采集分支返回 capture filter 的输入 surface 并缓存
+    EXPECT_NE(nullptr, surface.GetRefPtr());
+    EXPECT_EQ(impl_->producerSurface_.GetRefPtr(), surface.GetRefPtr());
+}
+
+/**
+ * @tc.name: hirecorder_GetSurface_NoWatermarkEncoderBranch_001
+ * @tc.desc: hasWatermark_=false with videoEncoderFilter_ set selects the video encoder branch
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_GetSurface_NoWatermarkEncoderBranch_001, TestSize.Level2)
+{
+    impl_->hasWatermark_ = false;
+    impl_->isHardWatermarkSupported_ = false;
+    auto encoderFilter = Pipeline::FilterFactory::Instance().CreateFilter<Pipeline::SurfaceEncoderFilter>(
+        "videoEncoderFilter", Pipeline::FilterType::FILTERTYPE_VENC);
+    ASSERT_NE(encoderFilter, nullptr);
+    impl_->videoEncoderFilter_ = encoderFilter;
+    sptr<Surface> sentinelSurface = Surface::CreateSurfaceAsConsumer();
+    ASSERT_NE(sentinelSurface, nullptr);
+    impl_->producerSurface_ = sentinelSurface;
+
+    auto surface = impl_->GetSurface(0);
+
+    // 编码器分支已执行：producerSurface_ 被覆盖
+    EXPECT_EQ(nullptr, surface.GetRefPtr());
+    EXPECT_NE(impl_->producerSurface_.GetRefPtr(), sentinelSurface.GetRefPtr());
+}
+
+/**
+ * @tc.name: hirecorder_GetSurface_NoWatermarkCaptureOnly_001
+ * @tc.desc: hasWatermark_=false with null videoEncoderFilter_ falls back to the video capture branch
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_GetSurface_NoWatermarkCaptureOnly_001, TestSize.Level2)
+{
+    impl_->hasWatermark_ = false;
+    impl_->isHardWatermarkSupported_ = false;
+    impl_->videoEncoderFilter_ = nullptr;
+    auto captureFilter = Pipeline::FilterFactory::Instance().CreateFilter<Pipeline::VideoCaptureFilter>(
+        "videoCaptureFilter", Pipeline::FilterType::VIDEO_CAPTURE);
+    ASSERT_NE(captureFilter, nullptr);
+    impl_->videoCaptureFilter_ = captureFilter;
+    impl_->producerSurface_ = nullptr;
+
+    auto surface = impl_->GetSurface(0);
+
+    EXPECT_NE(nullptr, surface.GetRefPtr());
+    EXPECT_EQ(impl_->producerSurface_.GetRefPtr(), surface.GetRefPtr());
+}
+
+/**
+ * @tc.name: hirecorder_GetSurface_AllEmpty_001
+ * @tc.desc: no watermark, no encoder and no capture filter returns the cached producerSurface_
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(HiRecorderImplEngineGuardTest, hirecorder_GetSurface_AllEmpty_001, TestSize.Level2)
+{
+    impl_->hasWatermark_ = false;
+    impl_->isHardWatermarkSupported_ = false;
+    impl_->videoEncoderFilter_ = nullptr;
+    impl_->videoCaptureFilter_ = nullptr;
+    sptr<Surface> sentinelSurface = Surface::CreateSurfaceAsConsumer();
+    ASSERT_NE(sentinelSurface, nullptr);
+    impl_->producerSurface_ = sentinelSurface;
+
+    auto surface = impl_->GetSurface(0);
+
+    EXPECT_EQ(surface.GetRefPtr(), sentinelSurface.GetRefPtr());
+    EXPECT_EQ(impl_->producerSurface_.GetRefPtr(), sentinelSurface.GetRefPtr());
+}
+
+/**
  * @tc.name: hirecorder_UpdateVideoFirstFramePts_WithFilter_001
  * @tc.desc: The first video frame timestamp is applied to the audio capture filter taken under the lock
  * @tc.type: FUNC

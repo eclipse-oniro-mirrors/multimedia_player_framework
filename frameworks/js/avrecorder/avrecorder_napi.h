@@ -445,6 +445,8 @@ private:
         napi_value sourceIdArgs, napi_value qualityArgs, const std::string &opt);
     RetInfo SetProfile(const std::string &operation, std::shared_ptr<AVRecorderConfig> config);
     RetInfo Configure(const std::string &operation, std::shared_ptr<AVRecorderConfig> config);
+    RetInfo ConfigureSources(const std::string &operation, std::shared_ptr<AVRecorderConfig> config,
+        const std::string &recorderState);
     RetInfo ConfigureUrl(const std::string &operation, std::shared_ptr<AVRecorderConfig> config);
     int32_t ConfigAVBufferMeta(std::shared_ptr<PixelMap> &pixelMap, std::shared_ptr<WatermarkConfig> &watermarkConfig,
         std::shared_ptr<Meta> &meta);
