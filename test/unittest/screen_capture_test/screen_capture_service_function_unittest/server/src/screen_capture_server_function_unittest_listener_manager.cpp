@@ -209,7 +209,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_RegisterNone_001, Test
     EXPECT_EQ(manager->screenConnectListener_, nullptr);
     EXPECT_EQ(manager->languageSwitchSubscriber_, nullptr);
     EXPECT_TRUE(manager->registerParams_.windowIdList.empty());
- 8
+
     manager->UnregisterListeners();
     MEDIA_LOGI("ListenerManager_RegisterNone_001 end");
 }
