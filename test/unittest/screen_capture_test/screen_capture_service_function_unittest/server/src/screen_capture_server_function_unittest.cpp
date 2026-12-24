@@ -2009,16 +2009,15 @@ HWTEST_F(ScreenCaptureServerFunctionTest, Server_IsState_VariousStates_001, Test
 
 HWTEST_F(ScreenCaptureServerFunctionTest, Server_SetAndCheckSaLimit_FailLimit_001, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     std::vector<std::shared_ptr<ScreenCaptureServer>> serverList;
-    UniqueIDGenerator gIdGenerator(20);
-    for (int32_t i = 0; i <= ScreenCaptureServerManager::GetInstance().maxSessionPerUid_; i++) {
+    for (int32_t i = 0; i < ScreenCaptureServerManager::GetInstance().maxSessionPerUid_; i++) {
         auto server = MakeScreenCaptureServerShared();
         serverList.push_back(server);
-        int32_t sessionId = gIdGenerator.GetNewID();
-        server->sessionId_ = sessionId;
         server->appInfo_.appUid = 0;
-        ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, 0);
+        int32_t sessionId = -1;
+        ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, 0, sessionId), MSERR_OK);
+        server->sessionId_ = sessionId;
     }
     OHOS::AudioStandard::AppInfo appInfo;
     appInfo.appUid = 0;
@@ -2026,12 +2025,12 @@ HWTEST_F(ScreenCaptureServerFunctionTest, Server_SetAndCheckSaLimit_FailLimit_00
     appInfo.appTokenId = 0;
     appInfo.appFullTokenId = 0;
     EXPECT_EQ(screenCaptureServer_->SetAndCheckSaLimit(appInfo), MSERR_INVALID_OPERATION);
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, Server_SetAndCheckSaLimit_IsSAUidInvalid_001, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.clear();
     int32_t appUid = 100;
     int32_t saUid = -1;

@@ -269,19 +269,13 @@ std::shared_ptr<IScreenCaptureService> ScreenCaptureServer::Create(
     std::unique_ptr<IScreenCaptureServiceProviders> providers)
 {
     MEDIA_LOGI("ScreenCaptureServer Create start.");
-    auto& mgr = ScreenCaptureServerManager::GetInstance();
-    constexpr int32_t maxSessionPerUidForCreate = 3;
-    int32_t appUid = IPCSkeleton::GetCallingAppUid();
-    CHECK_AND_RETURN_RET_LOG(
-        mgr.CanScreenCaptureInstanceBeCreate(appUid, maxSessionPerUidForCreate), nullptr,
-        "Create failed, cannot create ScreenCapture Instance.");
-    int32_t id = mgr.GetNewSessionId();
-    CHECK_AND_RETURN_RET_LOG(id != -1, nullptr, "GetNewSessionId failed.");
+    CHECK_AND_RETURN_RET_LOG(providers != nullptr, nullptr, "Create failed, providers is nullptr.");
     auto server = std::make_shared<ScreenCaptureServer>(std::move(providers));
-    server->sessionId_ = id;
     server->GetAndSetAppVersion();
     server->listenerManager_ = std::make_shared<ScreenCaptureListenerManager>(server, server->providers_.get());
-    mgr.RegisterServer(id, server, server->appInfo_.appUid);
+    auto& mgr = ScreenCaptureServerManager::GetInstance();
+    CHECK_AND_RETURN_RET_LOG(mgr.RegisterServer(server, server->appInfo_.appUid, server->sessionId_) == MSERR_OK,
+        nullptr, "Create failed, cannot create ScreenCapture Instance.");
     return std::static_pointer_cast<IScreenCaptureService>(server);
 }
 
@@ -289,16 +283,10 @@ int32_t ScreenCaptureServer::SetAndCheckSaLimit(OHOS::AudioStandard::AppInfo &ap
 {
     MEDIA_LOGI("SetAndCheckSaLimit START.");
     const int32_t saUid = IPCSkeleton::GetCallingAppUid();
-    constexpr int32_t maxSessionPerUidForCreate = 3;
-    int32_t appUid = IPCSkeleton::GetCallingAppUid();
     std::lock_guard<std::mutex> lock(mutex_);
-    if (!ScreenCaptureServerManager::GetInstance().IsSAUidValid(saUid, appInfo.appUid) ||
-        !ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(appUid,
-        maxSessionPerUidForCreate)) {
-        MEDIA_LOGE("SetAndCheckSaLimit failed, saUid-appUid exists, cannot create ScreenCapture Instance.");
-        ScreenCaptureServerManager::GetInstance().RemoveScreenCaptureServerMap(sessionId_);
-        sessionId_ = SESSION_ID_INVALID;
-        saUid_ = -1;
+    if (!ScreenCaptureServerManager::GetInstance().CheckAndUpdateServerAppUid(saUid, sessionId_, appInfo.appUid)) {
+        MEDIA_LOGE("SetAndCheckSaLimit failed, cannot create ScreenCapture Instance.");
+ 
         return MSERR_INVALID_OPERATION;
     }
     appInfo_.appUid = appInfo.appUid;
@@ -309,8 +297,6 @@ int32_t ScreenCaptureServer::SetAndCheckSaLimit(OHOS::AudioStandard::AppInfo &ap
     InitAppUserId();
     isSystemRecorder_.store(GetScreenCaptureSystemParam()[SYS_SCR_RECR_KEY] == appName_);
     dfx_->BindAppInfo(appInfo_.appUid, appInfo_.appPid, appName_);
-    ScreenCaptureServerManager::GetInstance().UpdateServerAppUid(sessionId_, appInfo_.appUid);
-    ScreenCaptureServerManager::GetInstance().AddSaAppInfoMap(saUid, appInfo_.appUid);
     saUid_ = saUid;
     MEDIA_LOGI("SetAndCheckSaLimit SUCCESS! appUid: %{public}d, saUid: %{public}d", appInfo.appUid, saUid_);
     return MSERR_OK;
@@ -319,10 +305,6 @@ int32_t ScreenCaptureServer::SetAndCheckSaLimit(OHOS::AudioStandard::AppInfo &ap
 int32_t ScreenCaptureServer::SetAndCheckLimit()
 {
     MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " SetAndCheckLimit START.", uniqueId_);
-    CHECK_AND_RETURN_RET_LOG(
-        ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(IPCSkeleton::GetCallingAppUid()),
-        MSERR_INVALID_OPERATION, "SetAndCheckLimit failed, cannot create ScreenCapture Instance.");
-    InitAppUserId();
     return MSERR_OK;
 }
 
@@ -1256,6 +1238,7 @@ void ScreenCaptureServer::InitAppInfo()
     appInfo_.appUid = IPCSkeleton::GetCallingAppUid();
     appInfo_.appPid = IPCSkeleton::GetCallingPid();
     appName_ = GetClientBundleName(appInfo_.appUid);
+    InitAppUserId();
     isSystemRecorder_.store(GetScreenCaptureSystemParam()[SYS_SCR_RECR_KEY] == appName_);
     MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " InitAppInfo end.", uniqueId_);
 }
@@ -1944,6 +1927,7 @@ int32_t ScreenCaptureServer::PrepareStartCapture()
     ret = OHOS::system::GetStringParameter("persist.systemui.live2", systemUI2, "false");
     isSystemUI2_ = (ret == 0 && systemUI2 == "true");
     appName_ = GetClientBundleName(appInfo_.appUid);
+
     isSystemRecorder_.store(GetScreenCaptureSystemParam()[SYS_SCR_RECR_KEY] == appName_);
     callingLabel_ = GetBundleResourceLabel(appName_);
     MEDIA_LOGD("PrepareStartCapture ret: %{public}d, isSystemUI2: %{public}d, appName: %{public}s, label: %{public}s",

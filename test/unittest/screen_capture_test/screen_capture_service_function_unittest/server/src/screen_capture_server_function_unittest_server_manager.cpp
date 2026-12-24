@@ -77,15 +77,15 @@ HWTEST_F(ScreenCaptureServerFunctionTest, LimitIdGenerator_003, TestSize.Level2)
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, ProcessScreenCaptureServerMap_001, TestSize.Level2)
 {
-    int32_t sessionId = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
-    server->sessionId_ = sessionId;
     int32_t sizeBefore = ScreenCaptureServerManager::GetInstance().serverMap_.size();
-    ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
+    int32_t sessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+        sessionId), MSERR_OK);
+    server->sessionId_ = sessionId;
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().serverMap_.size(), sizeBefore + 1);
     ScreenCaptureServerManager::GetInstance().RemoveScreenCaptureServerMap(sessionId);
 }
-
 /**
  * @tc.name: ProcessScreenCaptureServerMap_002
  * @tc.desc: RemoveScreenCaptureServerMap
@@ -93,11 +93,12 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ProcessScreenCaptureServerMap_001, Tes
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, ProcessScreenCaptureServerMap_002, TestSize.Level2)
 {
-    int32_t sessionId = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
-    server->sessionId_ = sessionId;
     int32_t sizeBefore = ScreenCaptureServerManager::GetInstance().serverMap_.size();
-    ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
+    int32_t sessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+        sessionId), MSERR_OK);
+    server->sessionId_ = sessionId;
     int32_t sizeAfter = ScreenCaptureServerManager::GetInstance().serverMap_.size();
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().serverMap_.size(), sizeBefore + 1);
     ScreenCaptureServerManager::GetInstance().RemoveScreenCaptureServerMap(sessionId);
@@ -111,10 +112,11 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ProcessScreenCaptureServerMap_002, Tes
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckGetScreenCaptureServerById_001, TestSize.Level2)
 {
-    int32_t sessionId = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
+    int32_t sessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+        sessionId), MSERR_OK);
     server->sessionId_ = sessionId;
-    ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
     auto serverPtr = ScreenCaptureServerManager::GetInstance().GetScreenCaptureServerById(sessionId).lock();
     ASSERT_NE(serverPtr, nullptr);
     ASSERT_EQ(serverPtr->sessionId_, sessionId);
@@ -128,7 +130,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckGetScreenCaptureServerById_001, T
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckGetScreenCaptureServerById_002, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     UniqueIDGenerator gIdGenerator(20);
     int32_t sessionId = gIdGenerator.GetNewID();
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().GetScreenCaptureServerById(sessionId).lock(), nullptr);
@@ -143,7 +145,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckGetScreenCaptureServerById_002, T
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCaptureSessionIdLimit_001, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
     server->appInfo_.appUid = 1;
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(server->appInfo_.appUid),
@@ -157,25 +159,21 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCaptureSessionIdLimit_001, 
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCaptureSessionIdLimit_002, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     std::vector<std::shared_ptr<ScreenCaptureServer>> serverList;
-    for (int32_t i = 0; i <= ScreenCaptureServerManager::GetInstance().maxSessionPerUid_; i++) {
+    for (int32_t i = 0; i < ScreenCaptureServerManager::GetInstance().maxSessionPerUid_; i++) {
         std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
         serverList.push_back(server);
-        int32_t sessionId = i + 1;
-        server->sessionId_ = sessionId;
         server->appInfo_.appUid = 0;
-        ASSERT_EQ(ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(server->appInfo_.appUid),
-            true);
-        ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
+        int32_t sessionId = -1;
+        ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, 0, sessionId), MSERR_OK);
+        server->sessionId_ = sessionId;
     }
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
-    int32_t sessionId = ScreenCaptureServerManager::GetInstance().maxSessionPerUid_ + 1;
-    server->sessionId_ = sessionId;
     server->appInfo_.appUid = 0;
-    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(server->appInfo_.appUid),
-        false);
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    int32_t sessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, 0, sessionId), MSERR_UNKNOWN);
+    ClearScreenCaptureServerMapForTest();
 }
 
 /**
@@ -214,12 +212,13 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCaptureSessionIdLimit_004, 
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCaptureAppLimit_001, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
-    int32_t sessionId = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
-    server->sessionId_ = sessionId;
     server->appInfo_.appUid = ROOT_UID + 1;
-    ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
+    int32_t sessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+        sessionId), MSERR_OK);
+    server->sessionId_ = sessionId;
     // A different appUid is still allowed while appNum is below maxAppLimit_.
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(ROOT_UID + 2), true);
     ScreenCaptureServerManager::GetInstance().RemoveScreenCaptureServerMap(sessionId);
@@ -232,12 +231,13 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCaptureAppLimit_001, TestSi
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCaptureAppLimit_002, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
-    int32_t sessionId = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
-    server->sessionId_ = sessionId;
     server->appInfo_.appUid = ROOT_UID + 1;
-    ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
+    int32_t sessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+        sessionId), MSERR_OK);
+    server->sessionId_ = sessionId;
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(ROOT_UID + 1), true);
     ScreenCaptureServerManager::GetInstance().RemoveScreenCaptureServerMap(sessionId);
 }
@@ -249,21 +249,26 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCaptureAppLimit_002, TestSi
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCaptureAppLimit_003, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     std::vector<std::shared_ptr<ScreenCaptureServer>> serverList;
-    UniqueIDGenerator gIdGenerator(20);
     for (int32_t i = 0; i <= ScreenCaptureServerManager::GetInstance().maxAppLimit_; i++) {
         std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
         serverList.push_back(server);
-        int32_t sessionId = gIdGenerator.GetNewID();
-        server->sessionId_ = sessionId;
         server->appInfo_.appUid = ROOT_UID + i;
-        ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
+        int32_t sessionId = -1;
+        ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+            sessionId), MSERR_OK);
+        server->sessionId_ = sessionId;
     }
+    std::shared_ptr<ScreenCaptureServer> extraServer = MakeScreenCaptureServerShared();
+    extraServer->appInfo_.appUid = ROOT_UID + ScreenCaptureServerManager::GetInstance().maxAppLimit_ + 1;
+    int32_t extraSessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(extraServer, extraServer->appInfo_.appUid,
+        extraSessionId), MSERR_UNKNOWN);
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(
                   ROOT_UID + ScreenCaptureServerManager::GetInstance().maxAppLimit_ + 1),
         false);
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
 }
 
 /**
@@ -273,32 +278,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckScreenCaptureAppLimit_003, TestSi
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckCanSCInstanceBeCreate_001, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(ROOT_UID), true);
-}
-
-/**
- * @tc.name: CheckCanSCInstanceBeCreate_002
- * @tc.desc: CanScreenCaptureInstanceBeCreate: false, exceed ScreenCaptureServer maxSessionPerUid limit.
- * @tc.type: FUNC
- */
-HWTEST_F(ScreenCaptureServerFunctionTest, CheckCanSCInstanceBeCreate_002, TestSize.Level2)
-{
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
-    std::vector<std::shared_ptr<ScreenCaptureServer>> serverList;
-    UniqueIDGenerator gIdGenerator(20);
-    for (int32_t i = 0; i <= ScreenCaptureServerManager::GetInstance().maxSessionPerUid_; i++) {
-        std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
-        serverList.push_back(server);
-        int32_t sessionId = gIdGenerator.GetNewID();
-        server->sessionId_ = sessionId;
-        server->appInfo_.appUid = 0;
-        ASSERT_EQ(ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(server->appInfo_.appUid),
-            true);
-        ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
-    }
-    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(0), false);
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
 }
 
 /**
@@ -343,7 +324,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CreateSCNewInstance_002, TestSize.Leve
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CreateSCNewInstance_003, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     auto server = MakeScreenCaptureServerViaCreate();
     ASSERT_NE(server, nullptr);
     ASSERT_TRUE(server->sessionId_ > 0);
@@ -445,14 +426,14 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetAndCheckSaLimit_001, TestSize.Level
     appInfo.appPid = 0;
     appInfo.appTokenId = 0;
     appInfo.appFullTokenId = 0;
-
-    int32_t sessionId = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
+    ClearScreenCaptureServerMapForTest();
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
+    int32_t sessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+        sessionId), MSERR_OK);
     server->sessionId_ = sessionId;
-    ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
-
     ASSERT_EQ(server->SetAndCheckSaLimit(appInfo), MSERR_INVALID_OPERATION);
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.clear();
 }
 
@@ -464,28 +445,27 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetAndCheckSaLimit_001, TestSize.Level
 HWTEST_F(ScreenCaptureServerFunctionTest, SetAndCheckSaLimit_003, TestSize.Level2)
 {
     ON_CALL(GetMockMediaUtils(), IsSACalling()).WillByDefault(Return(true));
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.clear();
-
+ 
     OHOS::AudioStandard::AppInfo appInfo;
     appInfo.appUid = 100;
     appInfo.appPid = 0;
     appInfo.appTokenId = 0;
     appInfo.appFullTokenId = 0;
-
-    int32_t sessionId = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
+ 
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
+    int32_t sessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+        sessionId), MSERR_OK);
     server->sessionId_ = sessionId;
-    ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, appInfo.appUid);
     for (int32_t i = 0; i < ScreenCaptureServerManager::GetInstance().maxSessionPerUid_; i++) {
-        int32_t sid = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
-        ScreenCaptureServerManager::GetInstance().serverMap_[sid] = {{}, appInfo.appUid, DataType::INVAILD};
+        ScreenCaptureServerManager::GetInstance().serverMap_[100 + i] = {{}, appInfo.appUid, DataType::INVAILD};
     }
-
+ 
     ASSERT_EQ(server->SetAndCheckSaLimit(appInfo), MSERR_INVALID_OPERATION);
-    ASSERT_EQ(server->sessionId_, -1);
     ASSERT_EQ(server->saUid_, -1);
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.clear();
 }
 
@@ -496,32 +476,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetAndCheckSaLimit_003, TestSize.Level
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, SetAndCheckLimit_001, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     ASSERT_EQ(screenCaptureServer_->SetAndCheckLimit(), MSERR_OK);
-}
-
-/**
- * @tc.name: SetAndCheckLimit_002
- * @tc.desc: SetAndCheckLimit_002
- * @tc.type: FUNC
- */
-HWTEST_F(ScreenCaptureServerFunctionTest, SetAndCheckLimit_002, TestSize.Level2)
-{
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
-    std::vector<std::shared_ptr<ScreenCaptureServer>> serverList;
-    UniqueIDGenerator gIdGenerator(20);
-    for (int32_t i = 0; i <= ScreenCaptureServerManager::GetInstance().maxSessionPerUid_; i++) {
-        std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
-        serverList.push_back(server);
-        int32_t sessionId = gIdGenerator.GetNewID();
-        server->sessionId_ = sessionId;
-        server->appInfo_.appUid = IPCSkeleton::GetCallingAppUid();
-        ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
-    }
-    std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
-    int32_t sessionId = gIdGenerator.GetNewID();
-    server->sessionId_ = sessionId;
-    ASSERT_EQ(server->SetAndCheckLimit(), MSERR_INVALID_OPERATION);
 }
 
 /**
@@ -531,15 +487,14 @@ HWTEST_F(ScreenCaptureServerFunctionTest, SetAndCheckLimit_002, TestSize.Level2)
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckReleaseInner_001, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.clear();
-    UniqueIDGenerator gIdGenerator(20);
-    int32_t sessionId = gIdGenerator.GetNewID();
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
-    server->sessionId_ = sessionId;
     server->captureState_ = AVScreenCaptureState::STOPPED;
-    ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
-
+    int32_t sessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+        sessionId), MSERR_OK);
+    server->sessionId_ = sessionId;
     int32_t appUid = ROOT_UID + 1;
     int32_t saUid = 1;
     server->saUid_ = saUid;
@@ -547,7 +502,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckReleaseInner_001, TestSize.Level2
     int32_t appInfoMapSizeBefore = ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.size();
     int32_t serverMapSizeBefore = ScreenCaptureServerManager::GetInstance().serverMap_.size();
     server->ReleaseInner();
-
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.size(), appInfoMapSizeBefore - 1);
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().serverMap_.size(), serverMapSizeBefore - 1);
 }
@@ -573,7 +527,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckIsIDExist_001, TestSize.Level2)
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckSpecifiedDataTypeNum_001, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     UniqueIDGenerator gIdGenerator(20);
     int32_t sessionId = gIdGenerator.GetNewID();
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
@@ -592,28 +546,29 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckSpecifiedDataTypeNum_001, TestSiz
  */
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckSpecifiedDataTypeNum_002, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
-    UniqueIDGenerator gIdGenerator(20);
+    ClearScreenCaptureServerMapForTest();
     std::vector<std::shared_ptr<ScreenCaptureServer>> serverList;
     for (int32_t i = 0; i < ScreenCaptureServerManager::GetInstance().maxSCServerDataTypePerUid_; i++) {
         std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
         serverList.push_back(server);
-        int32_t sessionId = gIdGenerator.GetNewID();
-        server->sessionId_ = sessionId;
         server->appInfo_.appUid = IPCSkeleton::GetCallingAppUid();
         server->captureConfig_.dataType = DataType::ORIGINAL_STREAM;
-        ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
+        int32_t sessionId = -1;
+        ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+            sessionId), MSERR_OK);
+        server->sessionId_ = sessionId;
         ScreenCaptureServerManager::GetInstance().UpdateServerDataType(sessionId, server->captureConfig_.dataType);
         ASSERT_EQ(ScreenCaptureServerManager::GetInstance().CheckSCServerSpecifiedDataTypeNum(server->appInfo_.appUid,
                       server->captureConfig_.dataType),
             true);
     }
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
-    int32_t sessionId = gIdGenerator.GetNewID();
-    server->sessionId_ = sessionId;
     server->appInfo_.appUid = IPCSkeleton::GetCallingAppUid();
     server->captureConfig_.dataType = DataType::ORIGINAL_STREAM;
-    ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
+    int32_t sessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+        sessionId), MSERR_OK);
+    server->sessionId_ = sessionId;
     ScreenCaptureServerManager::GetInstance().UpdateServerDataType(sessionId, server->captureConfig_.dataType);
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().CheckSCServerSpecifiedDataTypeNum(server->appInfo_.appUid,
                   server->captureConfig_.dataType),
@@ -648,7 +603,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, RemoveSaAppInfoMap_001, TestSize.Level
 
 HWTEST_F(ScreenCaptureServerFunctionTest, RemoveScreenCaptureServerMap_002, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     int32_t invalidSessionId = 999;
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
     server->sessionId_ = invalidSessionId;
@@ -658,47 +613,46 @@ HWTEST_F(ScreenCaptureServerFunctionTest, RemoveScreenCaptureServerMap_002, Test
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().serverMap_.size(), sizeBefore - 1);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, UpdateServerAppUid_001, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, CheckAndUpdateServerAppUid_001, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
-    int32_t sessionId = ScreenCaptureServerManager::GetInstance().GetNewSessionId();
-    std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
-    server->sessionId_ = sessionId;
+    ON_CALL(GetMockMediaUtils(), IsSACalling()).WillByDefault(Return(true));
+    ClearScreenCaptureServerMapForTest();
+    ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.clear();
     int32_t originalUid = 100;
-    ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, originalUid);
+    std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
+    server->appInfo_.appUid = originalUid;
+    int32_t sessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+        sessionId), MSERR_OK);
+    server->sessionId_ = sessionId;
     int32_t newUid = 200;
-    ScreenCaptureServerManager::GetInstance().UpdateServerAppUid(sessionId, newUid);
+    int32_t saUid = IPCSkeleton::GetCallingAppUid();
+    ASSERT_TRUE(ScreenCaptureServerManager::GetInstance().CheckAndUpdateServerAppUid(saUid, sessionId, newUid));
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().serverMap_[sessionId].appUid, newUid);
     ScreenCaptureServerManager::GetInstance().RemoveScreenCaptureServerMap(sessionId);
+    ScreenCaptureServerManager::GetInstance().saUidAppUidMap_.clear();
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, UpdateServerAppUid_002, TestSize.Level2)
+HWTEST_F(ScreenCaptureServerFunctionTest, CheckAndUpdateServerAppUid_002, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ON_CALL(GetMockMediaUtils(), IsSACalling()).WillByDefault(Return(true));
+    ClearScreenCaptureServerMapForTest();
     int32_t nonExistentSessionId = 888;
     int32_t sizeBefore = ScreenCaptureServerManager::GetInstance().serverMap_.size();
-    ScreenCaptureServerManager::GetInstance().UpdateServerAppUid(nonExistentSessionId, 300);
-    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().serverMap_.size(), sizeBefore);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, UpdateServerDataType_001, TestSize.Level2)
-{
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
-    int32_t nonExistentSessionId = 777;
-    int32_t sizeBefore = ScreenCaptureServerManager::GetInstance().serverMap_.size();
-    ScreenCaptureServerManager::GetInstance().UpdateServerDataType(nonExistentSessionId, DataType::ORIGINAL_STREAM);
+    ASSERT_FALSE(ScreenCaptureServerManager::GetInstance().CheckAndUpdateServerAppUid(IPCSkeleton::GetCallingAppUid(),
+        nonExistentSessionId, 300));
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().serverMap_.size(), sizeBefore);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, CanScreenCaptureInstanceBeCreate_003, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
     int32_t maxId = ScreenCaptureServerManager::GetInstance().maxSessionId_;
     for (int32_t i = 1; i <= maxId + 1; i++) {
         ScreenCaptureServerManager::GetInstance().serverMap_[i] = {{}, i, DataType::INVAILD};
     }
     ASSERT_EQ(ScreenCaptureServerManager::GetInstance().CanScreenCaptureInstanceBeCreate(0), false);
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, RemoveSaAppInfoMap_002, TestSize.Level2)
@@ -737,19 +691,19 @@ HWTEST_F(ScreenCaptureServerFunctionTest, RemoveSaAppInfoMap_004, TestSize.Level
 
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckSCServerSpecifiedDataTypeNum_003, TestSize.Level2)
 {
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
-    UniqueIDGenerator gIdGenerator(20);
-    int32_t sessionId = gIdGenerator.GetNewID();
+    ClearScreenCaptureServerMapForTest();
     std::shared_ptr<ScreenCaptureServer> server = MakeScreenCaptureServerShared();
-    server->sessionId_ = sessionId;
     server->appInfo_.appUid = 100;
     server->captureConfig_.dataType = DataType::ORIGINAL_STREAM;
-    ScreenCaptureServerManager::GetInstance().RegisterServer(sessionId, server, server->appInfo_.appUid);
+    int32_t sessionId = -1;
+    ASSERT_EQ(ScreenCaptureServerManager::GetInstance().RegisterServer(server, server->appInfo_.appUid,
+        sessionId), MSERR_OK);
+    server->sessionId_ = sessionId;
     ScreenCaptureServerManager::GetInstance().UpdateServerDataType(sessionId, server->captureConfig_.dataType);
     ASSERT_EQ(
         ScreenCaptureServerManager::GetInstance().CheckSCServerSpecifiedDataTypeNum(999, DataType::ORIGINAL_STREAM),
         true);
-    ScreenCaptureServerManager::GetInstance().serverMap_.clear();
+    ClearScreenCaptureServerMapForTest();
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckIsSAUidValid_002, TestSize.Level2)

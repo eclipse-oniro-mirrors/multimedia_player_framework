@@ -42,9 +42,6 @@ int32_t ScreenCaptureImpl::Init()
     HiTraceChain::SetId(traceId_);
     screenCaptureService_ = MediaServiceFactory::GetInstance().CreateScreenCaptureService();
     CHECK_AND_RETURN_RET_LOG(screenCaptureService_ != nullptr, MSERR_UNKNOWN, "failed to create ScreenCapture service");
-    MEDIA_LOGI("ScreenCaptureImpl::Init SetAndCheckLimit START.");
-    int32_t ret = screenCaptureService_->SetAndCheckLimit();
-    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "Init: SetAndCheckLimit failed.");
     return MSERR_OK;
 }
 

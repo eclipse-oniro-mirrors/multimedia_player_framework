@@ -174,7 +174,8 @@ const std::map<MediaServiceErrCode, std::string> MSERRCODE_INFOS = {
     {MSERR_INVALID_OPERATION_UNSUPPORT,         "Device not support."},
     {MSERR_INVALID_OPERATION_PRESENT,           "PresentPicker not support picker."},
     {MSERR_INVALID_OPERATION_STARTED,           "Capture state is not in STARTED."},
-    {MSERR_INVALID_OPERATION_STOPPED,           "Capture state is STOPPED."},
+    {MSERR_INVALID_OPERATION_STOPPED,
+        "Capture state is STOPPED. Call this API before the capture is stopped."},
     {MSERR_UNKNOWN_UNSUPPORT,                   "Device not support."},
     {MSERR_UNKNOWN_CREATE_AUDIO_RENDER,
         "possible caused by audio format not support, too many audio streams, or audio server system error"
