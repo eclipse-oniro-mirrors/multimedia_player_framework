@@ -27,13 +27,17 @@
 #if defined(SCREEN_CAPTURE_CAPI_UNITTEST)
 #include "native_avscreen_capture_errors.h"
 // C API 层会把所有 Init 失败统一折叠为 AV_SCREEN_CAPTURE_ERR_OPERATE_NOT_PERMIT
-#define EXPECT_INIT_ERR(expectedMsErr, actual) \
-    EXPECT_EQ(AV_SCREEN_CAPTURE_ERR_OPERATE_NOT_PERMIT, (actual))
-#elif defined(SCREEN_CAPTURE_NATIVE_UNITTEST)
-// Native 层返回具体的 MSERR_* 错误码
-#define EXPECT_INIT_ERR(expectedMsErr, actual) EXPECT_EQ(expectedMsErr, (actual))
+static inline int32_t InitExpectedErr(int32_t expectedMsErr)
+{
+    (void)expectedMsErr;
+    return AV_SCREEN_CAPTURE_ERR_OPERATE_NOT_PERMIT;
+}
 #else
-#define EXPECT_INIT_ERR(expectedMsErr, actual) EXPECT_EQ(expectedMsErr, (actual))
+// Native 层返回具体的 MSERR_* 错误码
+static inline int32_t InitExpectedErr(int32_t expectedMsErr)
+{
+    return expectedMsErr;
+}
 #endif
 
 using namespace OHOS;
@@ -975,35 +979,35 @@ HWTEST_F(ScreenCaptureUnitTest, screen_capture_check_param_01, TestSize.Level2)
         .audioSource = AudioCaptureSourceType::MIC
     };
     config_.audioInfo.micCapInfo = micCapInfoRateSmall;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_01.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.audioInfo.micCapInfo.audioSampleRate = 8000000;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_01.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.audioInfo.micCapInfo.audioSampleRate = 16000;
     config_.audioInfo.micCapInfo.audioChannels = 0;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_01.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.audioInfo.micCapInfo.audioChannels = 200;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_01.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.audioInfo.micCapInfo.audioChannels = 2;
     config_.audioInfo.micCapInfo.audioSource = static_cast<AudioCaptureSourceType>(100);
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_01.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.audioInfo.micCapInfo.audioSource = AudioCaptureSourceType::SOURCE_INVALID;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
+ 
     MEDIA_LOGI("ScreenCaptureUnitTest screen_capture_check_param_01 after");
 }
 
@@ -1030,19 +1034,19 @@ HWTEST_F(ScreenCaptureUnitTest, screen_capture_check_param_02, TestSize.Level2)
         .audioCodecformat = AudioCodecFormat::AAC_LC
     };
     config_.audioInfo.audioEncInfo = audioEncInfoBitSmall;
-    EXPECT_INIT_ERR(MSERR_INVALID_AUD_BITRATE, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_AUD_BITRATE), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_02.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.audioInfo.audioEncInfo.audioBitrate = 4800000;
-    EXPECT_INIT_ERR(MSERR_INVALID_AUD_BITRATE, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_AUD_BITRATE), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_02.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.audioInfo.audioEncInfo.audioBitrate = 48000;
     config_.audioInfo.audioEncInfo.audioCodecformat = AudioCodecFormat::AUDIO_CODEC_FORMAT_BUTT;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
+ 
     MEDIA_LOGI("ScreenCaptureUnitTest screen_capture_check_param_02 after");
 }
 
@@ -1076,19 +1080,19 @@ HWTEST_F(ScreenCaptureUnitTest, screen_capture_check_param_03, TestSize.Level2)
         .videoSource = VideoSourceType::VIDEO_SOURCE_SURFACE_RGBA
     };
     config_.videoInfo.videoCapInfo = videoCapInfoWidthSmall;
-    EXPECT_INIT_ERR(MSERR_INVALID_VID_FRAME_WIDTH, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VID_FRAME_WIDTH), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_03.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.videoInfo.videoCapInfo.videoFrameWidth = 720;
     config_.videoInfo.videoCapInfo.videoFrameHeight = 0;
-    EXPECT_INIT_ERR(MSERR_INVALID_VID_FRAME_HEIGHT, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VID_FRAME_HEIGHT), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_03.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.videoInfo.videoCapInfo.videoFrameHeight = 1080;
     config_.videoInfo.videoCapInfo.videoSource = VideoSourceType::VIDEO_SOURCE_BUTT;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
 
     MEDIA_LOGI("ScreenCaptureUnitTest screen_capture_check_param_03 after");
 }
@@ -1123,23 +1127,23 @@ HWTEST_F(ScreenCaptureUnitTest, screen_capture_check_param_04, TestSize.Level2)
         .videoFrameRate = 30
     };
     config_.videoInfo.videoEncInfo = videoEncInfoBitSmall;
-    EXPECT_INIT_ERR(MSERR_INVALID_VID_BITRATE, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VID_BITRATE), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_04.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.videoInfo.videoEncInfo.videoBitrate = 30000001;
-    EXPECT_INIT_ERR(MSERR_INVALID_VID_BITRATE, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VID_BITRATE), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_04.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.videoInfo.videoEncInfo.videoBitrate = 2000000;
     config_.videoInfo.videoEncInfo.videoFrameRate = 0;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_04.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.videoInfo.videoEncInfo.videoFrameRate = 300;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
 
     SetRecorderInfo("screen_capture_check_param_04.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
@@ -1147,7 +1151,7 @@ HWTEST_F(ScreenCaptureUnitTest, screen_capture_check_param_04, TestSize.Level2)
     config_.videoInfo.videoEncInfo.videoCodec = VideoCodecFormat::VIDEO_CODEC_FORMAT_BUTT;
 #ifndef SCREEN_CAPTURE_CAPI_UNITTEST
     // C API mock 会把非法 codec 归一化为默认 H264，无法构造非法 codec 失败路径
-    EXPECT_INIT_ERR(MSERR_INVALID_VID_CODEC_FORMAT, screenCapture_->Init(config_));
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VID_CODEC_FORMAT), screenCapture_->Init(config_));
 #endif
 
     MEDIA_LOGI("ScreenCaptureUnitTest screen_capture_check_param_04 after");
@@ -1172,18 +1176,18 @@ HWTEST_F(ScreenCaptureUnitTest, screen_capture_check_param_05, TestSize.Level2)
     };
     config_.audioInfo.innerCapInfo = innerCapInfo;
     config_.dataType = DataType::ENCODED_STREAM;
-    EXPECT_INIT_ERR(MSERR_UNSUPPORT, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_UNSUPPORT), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_05.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.dataType = DataType::INVAILD;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_05.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.dataType = DataType::CAPTURE_FILE;
     config_.captureMode = CaptureMode::CAPTURE_INVAILD;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
 
     MEDIA_LOGI("ScreenCaptureUnitTest screen_capture_check_param_05 after");
 }
@@ -1237,19 +1241,19 @@ HWTEST_F(ScreenCaptureUnitTest, screen_capture_check_param_07, TestSize.Level2)
     };
     config_.audioInfo.innerCapInfo = innerCapInfo;
     config_.audioInfo.micCapInfo = micCapInfo;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_07.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.audioInfo.micCapInfo.audioSampleRate = 16000;
     config_.audioInfo.micCapInfo.audioChannels = 1;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
-
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
+ 
     SetRecorderInfo("screen_capture_check_param_07.mp4", recorderInfo);
     config_.recorderInfo = recorderInfo;
     config_.audioInfo.micCapInfo.audioSampleRate = 48000;
     config_.audioInfo.micCapInfo.audioChannels = 1;
-    EXPECT_INIT_ERR(MSERR_INVALID_VAL, screenCapture_->Init(config_));
+    EXPECT_EQ(InitExpectedErr(MSERR_INVALID_VAL), screenCapture_->Init(config_));
 
     MEDIA_LOGI("ScreenCaptureUnitTest screen_capture_check_param_07 after");
 }

@@ -36,14 +36,26 @@ namespace OHOS {
 namespace Media {
 HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_001, TestSize.Level2)
 {
-    screenCaptureServer_->virtualScreen_.reset();
+    // Given: 预置非空 virtualScreen_、consumer_ 为空，验证虚拟屏清理副作用
+    screenCaptureServer_->consumer_ = nullptr;
+    screenCaptureServer_->virtualScreen_ = MakeTestVirtualScreen(Rosen::SCREEN_ID_INVALID);
+    ASSERT_NE(screenCaptureServer_->virtualScreen_, nullptr);
     ASSERT_EQ(screenCaptureServer_->StopVideoCapture(), MSERR_OK);
+    // 断言函数副作用：virtualScreen_ 与 consumer_ 被清理
+    ASSERT_EQ(screenCaptureServer_->virtualScreen_, nullptr);
+    ASSERT_EQ(screenCaptureServer_->consumer_, nullptr);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_002, TestSize.Level2)
 {
+    // Given: 预置非空 consumer_，验证非空 consumer 分支被清理
+    screenCaptureServer_->virtualScreen_ = MakeTestVirtualScreen(Rosen::SCREEN_ID_INVALID);
     screenCaptureServer_->consumer_ = OHOS::Surface::CreateSurfaceAsConsumer();
+    ASSERT_NE(screenCaptureServer_->consumer_, nullptr);
     ASSERT_EQ(screenCaptureServer_->StopVideoCapture(), MSERR_OK);
+    // 断言副作用：非空 consumer_ 分支被执行后 consumer_ 被置空
+    ASSERT_EQ(screenCaptureServer_->virtualScreen_, nullptr);
+    ASSERT_EQ(screenCaptureServer_->consumer_, nullptr);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_003, TestSize.Level2)
@@ -51,21 +63,10 @@ HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_003, TestSize.Level2)
     screenCaptureServer_->virtualScreen_.reset();
     screenCaptureServer_->consumer_ = OHOS::Surface::CreateSurfaceAsConsumer();
     ASSERT_EQ(screenCaptureServer_->StopVideoCapture(), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->virtualScreen_, nullptr);
+    ASSERT_EQ(screenCaptureServer_->consumer_, nullptr);
 }
 
-HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_004, TestSize.Level2)
-{
-    screenCaptureServer_->consumer_ = nullptr;
-    screenCaptureServer_->captureConfig_.dataType = DataType::CAPTURE_FILE;
-    ASSERT_EQ(screenCaptureServer_->StopVideoCapture(), MSERR_OK);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, StopVideoCapture_005, TestSize.Level2)
-{
-    screenCaptureServer_->consumer_ = nullptr;
-    screenCaptureServer_->captureConfig_.dataType = DataType::ORIGINAL_STREAM;
-    ASSERT_EQ(screenCaptureServer_->StopVideoCapture(), MSERR_OK);
-}
 
 /**
  * @tc.name: AcquireAudioBuffer_NotActive_001

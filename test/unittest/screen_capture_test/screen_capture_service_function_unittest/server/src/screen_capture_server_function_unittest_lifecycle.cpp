@@ -24,6 +24,33 @@ using namespace OHOS::Rosen;
 namespace OHOS {
 namespace Media {
 
+namespace {
+// Records OnCaptureContentChanged callbacks dispatched through cbProxy_, so tests can
+// assert whether the server really notified the client listener (both positive and
+// negative "no event dispatched" guards are failable assertions).
+class CaptureContentChangedRecorder : public ScreenCaptureCallBack {
+public:
+    void OnError(ScreenCaptureErrorType errorType, int32_t errorCode) override {}
+    void OnAudioBufferAvailable(bool isReady, AudioCaptureSourceType type) override {}
+    void OnVideoBufferAvailable(bool isReady) override {}
+    void OnStateChange(AVScreenCaptureStateCode stateCode) override {}
+    void OnDisplaySelected(uint64_t displayId) override {}
+    void OnCaptureContentChanged(AVScreenCaptureContentChangedEvent event, ScreenCaptureRect *area) override
+    {
+        count_++;
+        lastEvent_ = event;
+        hasArea_ = (area != nullptr);
+    }
+    void OnUserSelected(ScreenCaptureUserSelectionInfo selectionInfo) override {}
+    void OnPrivacyProtect(AVScreenCapturePrivacyProtect privacyProtect) override {}
+ 
+    int32_t count_ = 0;
+    AVScreenCaptureContentChangedEvent lastEvent_ =
+        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
+    bool hasArea_ = false;
+};
+} // namespace
+ 
 HWTEST_F(ScreenCaptureServerFunctionTest, IsCaptureScreen_001, TestSize.Level2)
 {
     screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
@@ -38,14 +65,21 @@ HWTEST_F(ScreenCaptureServerFunctionTest, IsCaptureScreen_002, TestSize.Level2)
     ASSERT_EQ(screenCaptureServer_->IsCaptureScreen(999), false);
 }
 
+// Non-capture screen + isMirrorChanged=false: server must notify HIDE (value change and
+// listener callback are both asserted, verifying the notify path's real side effects).
 HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_001, TestSize.Level2)
 {
+    auto recorder = std::make_shared<CaptureContentChangedRecorder>();
+    screenCaptureServer_->cbProxy_->SetCallback(recorder);
     screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
     screenCaptureServer_->curWindowInDisplayId_ = 999;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
-    screenCaptureServer_->OnCaptureContentChanged(true);
+    screenCaptureServer_->OnCaptureContentChanged(false);
     EXPECT_EQ(screenCaptureServer_->curWindowEvent_,
-        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE);
+        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
+    EXPECT_EQ(recorder->count_, 1);
+    EXPECT_EQ(recorder->lastEvent_, AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
+    EXPECT_FALSE(recorder->hasArea_);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_002, TestSize.Level2)
@@ -57,29 +91,43 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_002, TestSize.
     EXPECT_EQ(screenCaptureServer_->curWindowEvent_, AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
 }
 
+// Non-capture screen + curWindowEvent_ already HIDE: the early-return branch must hold, i.e.
+// no HIDE event is dispatched to the listener (regression to notify would make count_ 1 and fail).
 HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_003, TestSize.Level2)
 {
+    auto recorder = std::make_shared<CaptureContentChangedRecorder>();
+    screenCaptureServer_->cbProxy_->SetCallback(recorder);
     screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
     screenCaptureServer_->curWindowInDisplayId_ = 999;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE;
     screenCaptureServer_->OnCaptureContentChanged(false);
+    EXPECT_EQ(recorder->count_, 0);
     EXPECT_EQ(screenCaptureServer_->curWindowEvent_, AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
 }
 
+// Capture screen + BACKGROUND lifecycle: the non-foreground early-return branch must hold,
+// i.e. no content-changed event is dispatched to the listener.
 HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_004, TestSize.Level2)
 {
+    auto recorder = std::make_shared<CaptureContentChangedRecorder>();
+    screenCaptureServer_->cbProxy_->SetCallback(recorder);
     screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
     screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({100});
     screenCaptureServer_->curWindowInDisplayId_ = 100;
     screenCaptureServer_->curWindowLifecycle_ = ISessionLifecycleListener::SessionLifecycleEvent::BACKGROUND;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
     screenCaptureServer_->OnCaptureContentChanged(false);
+    EXPECT_EQ(recorder->count_, 0);
     EXPECT_EQ(screenCaptureServer_->curWindowEvent_,
         AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE);
 }
 
+// Capture screen + FOREGROUND but interestWindowId_ unset: the early-return branch must hold,
+// i.e. no content-changed event is dispatched to the listener.
 HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_005, TestSize.Level2)
 {
+    auto recorder = std::make_shared<CaptureContentChangedRecorder>();
+    screenCaptureServer_->cbProxy_->SetCallback(recorder);
     screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
     screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({100});
     screenCaptureServer_->curWindowInDisplayId_ = 100;
@@ -87,6 +135,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, OnCaptureContentChanged_005, TestSize.
     screenCaptureServer_->interestWindowId_ = -1;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
     screenCaptureServer_->OnCaptureContentChanged(false);
+    EXPECT_EQ(recorder->count_, 0);
     EXPECT_EQ(screenCaptureServer_->curWindowEvent_,
         AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE);
 }
@@ -102,13 +151,18 @@ HWTEST_F(ScreenCaptureServerFunctionTest, NotifyCaptureContentChanged_003, TestS
         AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE);
 }
 
+// Non-alive capture state: NotifyCaptureContentChanged must not update curWindowEvent_ nor
+// dispatch any event to the listener (both are failable guards on the early-return branch).
 HWTEST_F(ScreenCaptureServerFunctionTest, NotifyCaptureContentChanged_005, TestSize.Level2)
 {
+    auto recorder = std::make_shared<CaptureContentChangedRecorder>();
+    screenCaptureServer_->cbProxy_->SetCallback(recorder);
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STOPPED;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE;
     ScreenCaptureRect rect{0, 0, 100, 200};
     screenCaptureServer_->NotifyCaptureContentChanged(
         AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE, &rect);
+    EXPECT_EQ(recorder->count_, 0);
     EXPECT_EQ(screenCaptureServer_->curWindowEvent_, AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
 }
 

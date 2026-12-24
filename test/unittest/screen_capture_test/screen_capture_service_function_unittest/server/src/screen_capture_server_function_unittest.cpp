@@ -1651,6 +1651,57 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdateLiveViewPrivacy_001, TestSize.Le
     EXPECT_EQ(screenCaptureServer_->localLiveViewContent_->GetText(), screenCaptureServer_->liveViewSubText_);
 }
 
+HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMicrophoneEnabled_001, TestSize.Level2)
+{
+    SetValidConfig();
+    screenCaptureServer_->captureConfig_.dataType = DataType::ORIGINAL_STREAM;
+    screenCaptureServer_->isSystemUI2_ = true;
+    screenCaptureServer_->InitLiveViewContent();
+    ASSERT_NE(screenCaptureServer_->localLiveViewContent_, nullptr);
+    // Given: 记录调用前的标题，便于校验被测函数刷新了胶囊标题
+    screenCaptureServer_->localLiveViewContent_->SetTitle("sentinel_title_001");
+    // When: 调用被测函数（isSystemUI2_ = true 分支）
+    screenCaptureServer_->UpdateMicrophoneEnabled();
+    // Then: 校验被测函数通过 UpdateLiveViewContent 刷新本地胶囊标题的实际副作用
+    EXPECT_NE(screenCaptureServer_->localLiveViewContent_, nullptr);
+    EXPECT_EQ(screenCaptureServer_->localLiveViewContent_->GetTitle(), screenCaptureServer_->liveViewText_);
+    EXPECT_NE(screenCaptureServer_->localLiveViewContent_->GetTitle(), "sentinel_title_001");
+}
+ 
+HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMicrophoneEnabled_002, TestSize.Level2)
+{
+    SetValidConfig();
+    screenCaptureServer_->captureConfig_.dataType = DataType::ORIGINAL_STREAM;
+    screenCaptureServer_->isSystemUI2_ = false;
+    screenCaptureServer_->InitLiveViewContent();
+    ASSERT_NE(screenCaptureServer_->localLiveViewContent_, nullptr);
+    // Given: 记录调用前的文本，便于校验被测函数刷新了隐私副文本
+    screenCaptureServer_->localLiveViewContent_->SetText("sentinel_text_002");
+    // When: 调用被测函数（isSystemUI2_ = false 分支）
+    screenCaptureServer_->UpdateMicrophoneEnabled();
+    // Then: 校验被测函数经 UpdateLiveViewContent/UpdateLiveViewPrivacy 刷新文本的实际副作用
+    EXPECT_NE(screenCaptureServer_->localLiveViewContent_, nullptr);
+    EXPECT_EQ(screenCaptureServer_->localLiveViewContent_->GetText(), screenCaptureServer_->liveViewSubText_);
+    EXPECT_EQ(screenCaptureServer_->localLiveViewContent_->GetTitle(), screenCaptureServer_->liveViewText_);
+}
+ 
+HWTEST_F(ScreenCaptureServerFunctionTest, UpdateMicrophoneEnabled_003, TestSize.Level2)
+{
+    SetValidConfig();
+    screenCaptureServer_->captureConfig_.dataType = DataType::CAPTURE_FILE;
+    screenCaptureServer_->isSystemUI2_ = false;
+    screenCaptureServer_->InitLiveViewContent();
+    ASSERT_NE(screenCaptureServer_->localLiveViewContent_, nullptr);
+    // Given: 记录调用前的文本，便于校验被测函数刷新了胶囊文本
+    screenCaptureServer_->localLiveViewContent_->SetText("sentinel_text_003");
+    // When: 调用被测函数（dataType = CAPTURE_FILE 分支）
+    screenCaptureServer_->UpdateMicrophoneEnabled();
+    // Then: CAPTURE_FILE 分支通过 SetText(liveViewText_) 刷新文本，校验该实际副作用
+    EXPECT_NE(screenCaptureServer_->localLiveViewContent_, nullptr);
+    EXPECT_EQ(screenCaptureServer_->localLiveViewContent_->GetText(), screenCaptureServer_->liveViewText_);
+    EXPECT_NE(screenCaptureServer_->localLiveViewContent_->GetText(), "sentinel_text_003");
+}
+ 
 HWTEST_F(ScreenCaptureServerFunctionTest, IsSkipPrivacyWindow_001, TestSize.Level2)
 {
     screenCaptureServer_->isSystemRecorder_.store(true);
