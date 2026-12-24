@@ -60,7 +60,7 @@ protected:
  * @tc.name    : OnError_NullCb_001
  * @tc.number  : OnError_NullCb_001
  * @tc.desc    : Test OnError when screenCaptureCb_ is nullptr (null branch), 
- * then verify args forwarding after SetCallback
+ *               then verify args forwarding after SetCallback
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnError_NullCb_001, TestSize.Level1)
 {
@@ -80,7 +80,7 @@ HWTEST_F(ScreenCaptureCallbackProxyTest, OnError_NullCb_001, TestSize.Level1)
  * @tc.name    : OnAudioBufferAvailable_NullCb_001
  * @tc.number  : OnAudioBufferAvailable_NullCb_001
  * @tc.desc    : Test OnAudioBufferAvailable when screenCaptureCb_ is nullptr (null branch), 
- * then verify args forwarding
+ *               then verify args forwarding
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnAudioBufferAvailable_NullCb_001, TestSize.Level1)
 {
@@ -101,7 +101,7 @@ HWTEST_F(ScreenCaptureCallbackProxyTest, OnAudioBufferAvailable_NullCb_001, Test
  * @tc.name    : OnStateChange_NullCb_001
  * @tc.number  : OnStateChange_NullCb_001
  * @tc.desc    : Test OnStateChange when screenCaptureCb_ is nullptr (null branch), 
- * then verify state forwarding
+ *               then verify state forwarding
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnStateChange_NullCb_001, TestSize.Level1)
 {
@@ -118,7 +118,7 @@ HWTEST_F(ScreenCaptureCallbackProxyTest, OnStateChange_NullCb_001, TestSize.Leve
  * @tc.name    : OnDisplaySelected_NullCb_001
  * @tc.number  : OnDisplaySelected_NullCb_001
  * @tc.desc    : Test OnDisplaySelected when screenCaptureCb_ is nullptr (null branch), 
- * then verify displayId forwarding
+ *               then verify displayId forwarding
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnDisplaySelected_NullCb_001, TestSize.Level1)
 {
@@ -135,7 +135,7 @@ HWTEST_F(ScreenCaptureCallbackProxyTest, OnDisplaySelected_NullCb_001, TestSize.
  * @tc.name    : OnCaptureContentChanged_NullCb_001
  * @tc.number  : OnCaptureContentChanged_NullCb_001
  * @tc.desc    : Test OnCaptureContentChanged when screenCaptureCb_ is nullptr (null branch), 
- * then verify event forwarding
+ *               then verify event forwarding
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnCaptureContentChanged_NullCb_001, TestSize.Level1)
 {
@@ -152,7 +152,7 @@ HWTEST_F(ScreenCaptureCallbackProxyTest, OnCaptureContentChanged_NullCb_001, Tes
  * @tc.name    : OnUserSelected_NullCb_001
  * @tc.number  : OnUserSelected_NullCb_001
  * @tc.desc    : Test OnUserSelected when screenCaptureCb_ is nullptr (null branch), 
- * then verify selectionInfo forwarding
+ *               then verify selectionInfo forwarding
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnUserSelected_NullCb_001, TestSize.Level1)
 {
@@ -171,7 +171,7 @@ HWTEST_F(ScreenCaptureCallbackProxyTest, OnUserSelected_NullCb_001, TestSize.Lev
  * @tc.name    : OnPrivacyProtect_NullCb_001
  * @tc.number  : OnPrivacyProtect_NullCb_001
  * @tc.desc    : Test OnPrivacyProtect when screenCaptureCb_ is nullptr (null branch), 
- * then verify privacyProtect forwarding
+ *               then verify privacyProtect forwarding
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnPrivacyProtect_NullCb_001, TestSize.Level1)
 {
