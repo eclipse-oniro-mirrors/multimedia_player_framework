@@ -283,7 +283,12 @@ napi_value VideoRecorderNapi::Prepare(napi_env env, napi_callback_info info)
     napi_create_string_utf8(env, "Prepare", NAPI_AUTO_LENGTH, &resource);
     NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, PrepareAsyncTask,
         MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
     return result;
 }
@@ -347,7 +352,12 @@ napi_value VideoRecorderNapi::GetInputSurface(napi_env env, napi_callback_info i
     napi_create_string_utf8(env, "GetInputSurface", NAPI_AUTO_LENGTH, &resource);
     NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, VideoRecorderNapi::GetInputSurfaceAsync,
         MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
     return result;
 }
@@ -400,7 +410,12 @@ napi_value VideoRecorderNapi::Start(napi_env env, napi_callback_info info)
             threadCtx->napi->currentStates_ = VideoRecorderState::STATE_PLAYING;
         }
     }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
     return result;
 }
@@ -451,7 +466,12 @@ napi_value VideoRecorderNapi::Pause(napi_env env, napi_callback_info info)
             threadCtx->napi->currentStates_ = VideoRecorderState::STATE_PAUSED;
         }
     }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
     return result;
 }
@@ -504,7 +524,12 @@ napi_value VideoRecorderNapi::Resume(napi_env env, napi_callback_info info)
             threadCtx->napi->currentStates_ = VideoRecorderState::STATE_PLAYING;
         }
     }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
     return result;
 }
@@ -555,7 +580,12 @@ napi_value VideoRecorderNapi::Stop(napi_env env, napi_callback_info info)
             threadCtx->napi->currentStates_ = VideoRecorderState::STATE_STOPPED;
         }
     }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
     return result;
 }
@@ -622,7 +652,12 @@ napi_value VideoRecorderNapi::Reset(napi_env env, napi_callback_info info)
     napi_create_string_utf8(env, "Reset", NAPI_AUTO_LENGTH, &resource);
     NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, VideoRecorderNapi::ResetAsync,
         MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
     return result;
 }
@@ -690,7 +725,12 @@ napi_value VideoRecorderNapi::Release(napi_env env, napi_callback_info info)
     napi_create_string_utf8(env, "Release", NAPI_AUTO_LENGTH, &resource);
     NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, VideoRecorderNapi::ReleaseAsync,
         MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
     return result;
 }

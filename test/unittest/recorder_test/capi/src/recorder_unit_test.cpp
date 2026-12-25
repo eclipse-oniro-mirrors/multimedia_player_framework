@@ -2657,6 +2657,22 @@ HWTEST_F(NativeRecorderUnitTest, Recorder_GetEncoderNull_001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: Recorder_GetConfigNull_002
+ * @tc.desc: Test OH_AVRecorder_GetAVRecorderConfig with null config output pointer
+ *           Covers: config == nullptr -> AV_ERR_INVALID_VAL
+ * @tc.type: FUNC
+ */
+HWTEST_F(NativeRecorderUnitTest, Recorder_GetConfigNull_002, TestSize.Level1)
+{
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_GetConfigNull_002 in.");
+
+    int32_t ret = OH_AVRecorder_GetAVRecorderConfig(recorder_, nullptr);
+    EXPECT_EQ(ret, AV_ERR_INVALID_VAL);
+
+    MEDIA_LOGI("NativeRecorderUnitTest Recorder_GetConfigNull_002 out.");
+}
+
+/**
  * @tc.name: Recorder_InvalidUrl_001
  * @tc.desc: Test Prepare with null url (APP_CREATE mode, url is nullptr)
  *           Covers: ConfigureUrl → config->url == nullptr → AV_ERR_INVALID_VAL

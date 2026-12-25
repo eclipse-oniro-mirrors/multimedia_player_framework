@@ -61,7 +61,12 @@ napi_value RecorderCapabilityNapi::GetAudioRecorderCaps(napi_env env, napi_callb
         },
         MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
 
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
 
     return result;
@@ -112,7 +117,12 @@ napi_value RecorderCapabilityNapi::IsAudioRecorderConfigSupported(napi_env env, 
         },
         MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
 
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
 
     return result;
@@ -155,7 +165,12 @@ napi_value RecorderCapabilityNapi::GetVideoRecorderCaps(napi_env env, napi_callb
         },
         MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
 
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
 
     return result;
@@ -209,7 +224,12 @@ napi_value RecorderCapabilityNapi::GetVideoRecorderProfile(napi_env env, napi_ca
         },
         MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
 
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
 
     return ret;
@@ -263,7 +283,12 @@ napi_value RecorderCapabilityNapi::HasVideoRecorderProfile(napi_env env, napi_ca
         },
         MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
 
-    NAPI_CALL(env, napi_queue_async_work(env, asyncCtx->work));
+    napi_status queueStatus = napi_queue_async_work(env, asyncCtx->work);
+    if (queueStatus != napi_status::napi_ok) {
+        MEDIA_LOGE("napi_queue_async_work failed, status: %{public}d", static_cast<int32_t>(queueStatus));
+        (void)napi_delete_async_work(env, asyncCtx->work);
+        return nullptr;
+    }
     asyncCtx.release();
 
     return result;

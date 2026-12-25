@@ -93,6 +93,8 @@ struct RecorderObject : public OH_AVRecorder {
         length = -1;
     }
 
+    // Calling convention: the caller must already hold configMutex_ (GetAVRecorderConfig does)
+    // or be the single-threaded destructor. This method does not lock by itself to avoid recursion.
     OH_AVRecorder_Config *GetOrCreateConfig()
     {
         if (config_ == nullptr) {
@@ -127,6 +129,7 @@ struct RecorderObject : public OH_AVRecorder {
     const std::shared_ptr<Recorder> recorder_ = nullptr;
     std::shared_ptr<NativeRecorderCallback> callback_ = nullptr;
     std::mutex callbackMutex_;
+    std::mutex configMutex_;
     OH_AVRecorder_Config *config_ = nullptr;
     OH_AVRecorder_EncoderInfo *info_ = nullptr;
     std::atomic<bool> isReleased_ = false;
@@ -138,6 +141,7 @@ struct RecorderObject : public OH_AVRecorder {
         int32_t length;
     };
     std::optional<EncoderInfoBlock> retiredEncoderInfo_;
+    std::mutex encoderInfoMutex_;
     bool hasConfigured_ = false;
     bool withVideo_ = true;
     bool withAudio_ = true;
@@ -280,7 +284,7 @@ public:
 #ifdef SUPPORT_RECORDER_CREATE_FILE
     void OnPhotoAssetAvailable(const std::string &uri) override
     {
-        MEDIA_LOGI("OnPhotoAssetAvailable() is called, uri: %{public}s", uri.c_str());
+        MEDIA_LOGI("OnPhotoAssetAvailable() is called, uri: %{private}s", uri.c_str());
         std::shared_ptr<RecorderObject> recorderObj;
         std::shared_ptr<NativeRecorderUriCallback> callback;
         {
@@ -709,6 +713,7 @@ OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRec
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
 
+    std::lock_guard<std::mutex> configLock(recorderObj->configMutex_);
     recorderObj->config_ = recorderObj->GetOrCreateConfig();
     CHECK_AND_RETURN_RET_LOG(recorderObj->config_ != nullptr, AV_ERR_NO_MEMORY,
         "Memory allocation failed for OH_AVRecorder_Config *config!");
@@ -806,10 +811,20 @@ OH_AVErrCode OH_AVRecorder_GetInputSurface(OH_AVRecorder *recorder, OHNativeWind
 
     (*window) = CreateNativeWindowFromSurface(&surface);
     CHECK_AND_RETURN_RET_LOG(*window != nullptr, AV_ERR_INVALID_VAL, "*window pointer is nullptr!");
-    CHECK_AND_RETURN_RET_LOG((*window)->surface != nullptr, AV_ERR_INVALID_VAL, "failed to get surface from recorder");
+    if ((*window)->surface == nullptr) {
+        OH_NativeWindow_DestroyNativeWindow(*window);
+        *window = nullptr;
+        MEDIA_LOGE("failed to get surface from recorder");
+        return AV_ERR_INVALID_VAL;
+    }
 
     SurfaceError error = SurfaceUtils::GetInstance()->Add((*window)->surface->GetUniqueId(), (*window)->surface);
-    CHECK_AND_RETURN_RET_LOG(error == SURFACE_ERROR_OK, AV_ERR_INVALID_VAL, "failed to AddSurface");
+    if (error != SURFACE_ERROR_OK) {
+        OH_NativeWindow_DestroyNativeWindow(*window);
+        *window = nullptr;
+        MEDIA_LOGE("failed to AddSurface");
+        return AV_ERR_INVALID_VAL;
+    }
     MEDIA_LOGD("Native AVRecorder: OH_AVRecorder_GetInputSurface out.");
     return AV_ERR_OK;
 }
@@ -1050,6 +1065,7 @@ OH_AVErrCode OH_AVRecorder_GetAvailableEncoder(OH_AVRecorder *recorder,
     CHECK_AND_RETURN_RET_LOG(recorderObj != nullptr, AV_ERR_INVALID_VAL, "recorderObj is nullptr");
     CHECK_AND_RETURN_RET_LOG(recorderObj->recorder_ != nullptr, AV_ERR_INVALID_VAL, "recorder_ is null");
     
+    std::lock_guard<std::mutex> encoderInfoLock(recorderObj->encoderInfoMutex_);
     recorderObj->RetireCurrentEncoderInfo();
 
     std::vector<EncoderCapabilityData> encoderInfo;

@@ -438,6 +438,8 @@ void AVRecorderImpl::RemoveSurface()
         }
         surface_ = nullptr;
     }
+    // 注意：metaSurface_ 不能在此清理或从 SurfaceUtils 移除——metaSurface 需跨 Reset/Prepare 复用，
+    // 与 napi 层 AVRecorderNapi::RemoveSurface（只清 surface_，不触碰 metaSurface_）语义保持一致。
 }
 
 int32_t AVRecorderImpl::GetConfig(std::unique_ptr<AVRecorderAsyncContext> &asyncCtx,
@@ -529,7 +531,7 @@ int32_t AVRecorderImpl::GetModeAndUrl(std::unique_ptr<AVRecorderAsyncContext> &a
         MEDIA_LOGI("FileGenerationMode %{public}d!", mode);
     }
     asyncCtx->config_->url = static_cast<std::string>(config.url);
-    MEDIA_LOGI("url %{public}s!", asyncCtx->config_->url.c_str());
+    MEDIA_LOGI("url %{private}s!", asyncCtx->config_->url.c_str());
     if (asyncCtx->config_->fileGenerationMode == OHOS::Media::FileGenerationMode::APP_CREATE) {
         if (asyncCtx->config_->url == "") {
             SetRetInfoError(MSERR_PARAMETER_VERIFICATION_FAILED, "geturl", "url",
@@ -2417,8 +2419,7 @@ void AVRecorderImpl::OffPhotoAssetAvailable(optional_view<callback<void(uintptr_
     MediaTrace trace("AVRecorderTaihe::OffPhotoAssetAvailable");
     MEDIA_LOGD("TaiheOffPhotoAssetAvailable In");
 
-    ErrorCallback(MSERR_PARAMETER_VERIFICATION_FAILED, "CancelEventCallback",
-        "type must be error, stateChange or audioCapturerChange.");
+    CancelCallbackReference(AVRecorderEvent::EVENT_PHOTO_ASSET_AVAILABLE);
 }
 
 int32_t AVRecorderImpl::AddWatermarkSync(::ohos::multimedia::image::image::weak::PixelMap watermark,
@@ -2489,7 +2490,14 @@ int32_t AVRecorderImpl::GetAddWatermarkConfig(std::unique_ptr<AVRecorderAsyncCon
         (SetRetInfoError(MSERR_NO_MEMORY, "GetAddWatermarkConfig", "WatermarkConfiguration"), MSERR_NO_MEMORY));
 
     asyncCtx->watermarkConfiguration_->top = config.top;
+    CHECK_AND_RETURN_RET(asyncCtx->watermarkConfiguration_->top >= 0,
+        (SetRetInfoError(MSERR_PARAMETER_VERIFICATION_FAILED, "GetAddWatermarkConfig", "top",
+            "config top cannot be null or less than zero"), MSERR_PARAMETER_VERIFICATION_FAILED));
+
     asyncCtx->watermarkConfiguration_->left = config.left;
+    CHECK_AND_RETURN_RET(asyncCtx->watermarkConfiguration_->left >= 0,
+        (SetRetInfoError(MSERR_PARAMETER_VERIFICATION_FAILED, "GetAddWatermarkConfig", "left",
+            "config left cannot be null or less than zero"), MSERR_PARAMETER_VERIFICATION_FAILED));
 
     int32_t inputWidth = config.width.value_or(-1);
     int32_t inputHeight = config.height.value_or(-1);
@@ -2565,6 +2573,8 @@ int32_t AVRecorderImpl::CreateWatermarkBuffer(std::shared_ptr<PixelMap> &pixelMa
         MSERR_INVALID_VAL, "Invalid data size: rowStride=%{public}d, height=%{public}d", rowStride, pixelMapHeight);
     CHECK_AND_RETURN_RET_LOG(pixelMap->GetPixels() != nullptr, MSERR_INVALID_VAL, "pixelMap pixels is nullptr");
     int32_t dataSize = pixelMapHeight * rowStride;
+    CHECK_AND_RETURN_RET_LOG(pixelMap->GetCapacity() >= static_cast<uint32_t>(dataSize), MSERR_INVALID_VAL,
+        "pixelMap capacity %{public}u is less than data size %{public}d", pixelMap->GetCapacity(), dataSize);
 
     std::vector<uint8_t> dataBuffer(dataSize);
     errno_t err = memcpy_s(dataBuffer.data(), dataSize, pixelMap->GetPixels(), dataSize);
