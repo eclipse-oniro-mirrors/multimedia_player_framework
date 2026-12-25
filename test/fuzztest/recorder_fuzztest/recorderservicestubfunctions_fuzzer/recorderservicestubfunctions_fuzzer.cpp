@@ -132,8 +132,8 @@ void RecorderServiceStubFunctionsFuzzer::GetRecorderConfig(
     sourceId = GetData<int32_t>();
     recorderStub->GetMetaSurface(sourceId);
 
-    ConfigMap configMap;
-    recorderStub->GetAVRecorderConfig(configMap);
+    AVRecorderConfigInfo configInfo;
+    recorderStub->GetAVRecorderConfig(configInfo);
 
     AudioRecorderChangeInfo changeInfo;
     recorderStub->GetCurrentCapturerChangeInfo(changeInfo);

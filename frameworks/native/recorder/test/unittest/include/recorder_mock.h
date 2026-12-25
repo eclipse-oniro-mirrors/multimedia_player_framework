@@ -182,7 +182,7 @@ public:
     uint64_t GetPts();
     int32_t GetCurrentCapturerChangeInfo(AudioRecorderChangeInfo &changeInfo);
     int32_t SetWillMuteWhenInterrupted(bool enable);
-    int32_t GetAVRecorderConfig(ConfigMap &configMap);
+    int32_t GetAVRecorderConfig(AVRecorderConfigInfo &config);
     int32_t GetMaxAmplitude(int32_t &amplitude);
     int32_t SetWatermark(std::shared_ptr<AVBuffer> &waterMarkBuffer);
     int32_t AddWatermark(std::shared_ptr<AVBuffer> &watermarkBuffer, int32_t width, int32_t height,

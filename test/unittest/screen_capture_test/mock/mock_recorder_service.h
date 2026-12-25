@@ -145,7 +145,7 @@ public:
     {
         return MSERR_OK;
     }
-    int32_t GetAVRecorderConfig(ConfigMap &) override
+    int32_t GetAVRecorderConfig(AVRecorderConfigInfo &) override
     {
         return MSERR_OK;
     }

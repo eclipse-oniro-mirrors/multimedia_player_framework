@@ -712,10 +712,10 @@ int32_t RecorderMock::SetWillMuteWhenInterrupted(bool enable)
     return recorder_->SetWillMuteWhenInterrupted(enable);
 }
 
-int32_t RecorderMock::GetAVRecorderConfig(ConfigMap &configMap)
+int32_t RecorderMock::GetAVRecorderConfig(AVRecorderConfigInfo &config)
 {
     UNITTEST_CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ == nullptr");
-    return recorder_->GetAVRecorderConfig(configMap);
+    return recorder_->GetAVRecorderConfig(config);
 }
 
 int32_t RecorderMock::GetMaxAmplitude(int32_t &amplitude)

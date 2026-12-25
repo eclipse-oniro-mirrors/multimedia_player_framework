@@ -379,6 +379,44 @@ struct AVMetadata {
 };
 
 /**
+ * @brief Full configuration snapshot returned by GetAVRecorderConfig.
+ */
+struct AVRecorderConfigInfo {
+    int32_t audioBitrate = 0;
+    int32_t audioChannels = 0;
+    int32_t audioSampleRate = 0;
+    AudioCodecFormat audioCodec = AudioCodecFormat::AUDIO_DEFAULT;
+    AacProfile aacProfile = AacProfile::AAC_LC;
+    int32_t videoBitrate = 0;
+    VideoCodecFormat videoCodec = VideoCodecFormat::VIDEO_DEFAULT;
+    int32_t videoFrameWidth = 0;
+    int32_t videoFrameHeight = 0;
+    int32_t videoFrameRate = 0;
+    OutputFormatType fileFormat = OutputFormatType::FORMAT_DEFAULT;
+    bool isHdr = false;
+    bool enableTemporalScale = false;
+    bool enableStableQualityMode = false;
+    bool enableBFrame = false;
+    bool enableRoi = false;
+    int32_t sqrFactor = 0;
+    AudioSourceType audioSourceType = AUDIO_SOURCE_INVALID;
+    VideoSourceType videoSourceType = VIDEO_SOURCE_BUTT;
+    MetaSourceType metaSource = VIDEO_META_SOURCE_INVALID;
+    int32_t url = -1;
+    std::string uri;
+    int32_t rotation = 0;
+    int32_t maxDuration = 0;
+    float latitude = 0.0;
+    float longitude = 0.0;
+    FileGenerationMode fileGenerationMode = FileGenerationMode::APP_CREATE;
+    bool withVideo = false;
+    bool withAudio = false;
+    bool withLocation = false;
+    std::string genre;
+    Meta customInfo;
+};
+
+/**
  * @brief Provides listeners for recording errors and information events.
  *
  * @since 1.0
@@ -983,7 +1021,7 @@ public:
      */
     virtual int32_t SetParameter(int32_t sourceId, const Format &format) = 0;
 
-    virtual int32_t GetAVRecorderConfig(ConfigMap &configMap) = 0;
+    virtual int32_t GetAVRecorderConfig(AVRecorderConfigInfo &config) = 0;
 
     virtual int32_t GetLocation(Location &location) = 0;
 

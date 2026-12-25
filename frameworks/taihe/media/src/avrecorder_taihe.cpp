@@ -1043,6 +1043,58 @@ void AVRecorderImpl::SetAVRecorderConfig(
     if (config->withAudio || config->withVideo) {
         res.url = MediaTaiheUtils::ToTaiheString(config->url);
     }
+    SetAVRecorderOptionalFields(config, res);
+}
+
+void AVRecorderImpl::SetAVRecorderOptionalFields(std::shared_ptr<AVRecorderConfig> &config,
+    ::ohos::multimedia::media::AVRecorderConfig &res)
+{
+    res.maxDuration = optional<int32_t>(std::in_place_t{},
+        (config->maxDuration >= 1) ? config->maxDuration : INT32_MAX);
+    {
+        ohos::multimedia::media::FileGenerationMode::key_t fileGenerationModeKey;
+        if (MediaTaiheUtils::GetEnumKeyByValue<ohos::multimedia::media::FileGenerationMode>(
+            config->fileGenerationMode, fileGenerationModeKey)) {
+            res.fileGenerationMode =
+                optional<ohos::multimedia::media::FileGenerationMode>(
+                    std::in_place_t{}, fileGenerationModeKey);
+        }
+    }
+    if (config->withVideo || config->withLocation || !config->metadata.genre.empty() ||
+        !config->metadata.customInfo.Empty()) {
+        SetTaiheMetadata(config, res);
+    }
+}
+
+void AVRecorderImpl::SetTaiheMetadata(std::shared_ptr<AVRecorderConfig> &config,
+    ::ohos::multimedia::media::AVRecorderConfig &res)
+{
+    ohos::multimedia::media::AVMetadata metadata;
+    if (!config->metadata.genre.empty()) {
+        metadata.genre = optional<taihe::string>(
+            std::in_place_t{}, MediaTaiheUtils::ToTaiheString(config->metadata.genre));
+    }
+    if (config->withVideo) {
+        metadata.videoOrientation = optional<taihe::string>(
+            std::in_place_t{}, MediaTaiheUtils::ToTaiheString(std::to_string(config->rotation)));
+    }
+    if (config->withLocation) {
+        ohos::multimedia::media::Location location {config->location.latitude, config->location.longitude};
+        metadata.location = optional<ohos::multimedia::media::Location>(std::in_place_t{}, location);
+    }
+    if (!config->metadata.customInfo.Empty()) {
+        std::vector<std::string> keys;
+        config->metadata.customInfo.GetKeys(keys);
+        taihe::map<taihe::string, taihe::string> customInfo;
+        for (const auto &key : keys) {
+            std::string value;
+            config->metadata.customInfo.GetData(key, value);
+            customInfo.emplace(MediaTaiheUtils::ToTaiheString(key), MediaTaiheUtils::ToTaiheString(value));
+        }
+        metadata.customInfo = optional<taihe::map<taihe::string, taihe::string>>(
+            std::in_place_t{}, customInfo);
+    }
+    res.metadata = optional<ohos::multimedia::media::AVMetadata>(std::in_place_t{}, metadata);
 }
 
 ::ohos::multimedia::media::AVRecorderConfig AVRecorderImpl::CreateDefaultAVRecorderConfig()
@@ -1095,6 +1147,14 @@ void AVRecorderImpl::SetVideoProfileFields(::ohos::multimedia::media::AVRecorder
         optional<::ohos::multimedia::media::CodecMimeType>(std::in_place_t{}, codecMimeTypeKey);
     profile.enableBFrame =
         optional<bool>(std::in_place_t{}, config->profile.enableBFrame);
+    profile.isHdr = optional<bool>(std::in_place_t{}, config->profile.isHdr);
+    profile.enableTemporalScale =
+        optional<bool>(std::in_place_t{}, config->profile.enableTemporalScale);
+    profile.enableStableQualityMode =
+        optional<bool>(std::in_place_t{}, config->profile.enableStableQualityMode);
+    if (config->profile.enableStableQualityMode && config->profile.sqrFactor != SQR_FACTOR_INVALID) {
+        profile.sqrFactor = optional<int32_t>(std::in_place_t{}, config->profile.sqrFactor);
+    }
 }
 
 ::ohos::multimedia::media::AVRecorderProfile AVRecorderImpl::CreateAVRecorderProfile(
@@ -1191,33 +1251,38 @@ std::shared_ptr<TaskHandler<RetInfo>> AVRecorderImpl::GetAVRecorderConfigTask(
 int32_t AVRecorderImpl::GetAVRecorderConfig(std::shared_ptr<AVRecorderConfig> &config)
 {
     CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ is nullptr");
-    ConfigMap configMap;
-    recorder_->GetAVRecorderConfig(configMap);
-    OHOS::Media::Location location;
-    recorder_->GetLocation(location);
+    OHOS::Media::AVRecorderConfigInfo configInfo;
+    recorder_->GetAVRecorderConfig(configInfo);
 
-    config->profile.audioBitrate = configMap["audioBitrate"];
-    config->profile.audioChannels = configMap["audioChannels"];
-    config->profile.audioCodecFormat = static_cast<OHOS::Media::AudioCodecFormat>(configMap["audioCodec"]);
-    config->profile.audioSampleRate = configMap["audioSampleRate"];
-    config->profile.fileFormat = static_cast<OutputFormatType>(configMap["fileFormat"]);
-    config->profile.videoBitrate = configMap["videoBitrate"];
-    config->profile.videoCodecFormat = static_cast<OHOS::Media::VideoCodecFormat>(configMap["videoCodec"]);
-    config->profile.videoFrameHeight = configMap["videoFrameHeight"];
-    config->profile.videoFrameWidth = configMap["videoFrameWidth"];
-    config->profile.videoFrameRate = configMap["videoFrameRate"];
+    config->profile.audioBitrate = configInfo.audioBitrate;
+    config->profile.audioChannels = configInfo.audioChannels;
+    config->profile.audioCodecFormat = configInfo.audioCodec;
+    config->profile.audioSampleRate = configInfo.audioSampleRate;
+    config->profile.fileFormat = configInfo.fileFormat;
+    config->profile.videoBitrate = configInfo.videoBitrate;
+    config->profile.videoCodecFormat = configInfo.videoCodec;
+    config->profile.videoFrameHeight = configInfo.videoFrameHeight;
+    config->profile.videoFrameWidth = configInfo.videoFrameWidth;
+    config->profile.videoFrameRate = configInfo.videoFrameRate;
 
-    config->audioSourceType = static_cast<OHOS::Media::AudioSourceType>(configMap["audioSourceType"]);
-    config->videoSourceType = static_cast<OHOS::Media::VideoSourceType>(configMap["videoSourceType"]);
+    config->audioSourceType = configInfo.audioSourceType;
+    config->videoSourceType = configInfo.videoSourceType;
     const std::string fdHead = "fd://";
-    config->url = fdHead + std::to_string(configMap["url"]);
-    config->rotation = configMap["rotation"];
-    config->maxDuration = configMap["maxDuration"];
-    config->withVideo = configMap["withVideo"];
-    config->withAudio = configMap["withAudio"];
-    config->withLocation = configMap["withLocation"];
-    config->location.latitude = location.latitude;
-    config->location.longitude = location.longitude;
+    config->url = fdHead + std::to_string(configInfo.url);
+    config->rotation = configInfo.rotation;
+    config->maxDuration = configInfo.maxDuration;
+    config->withVideo = configInfo.withVideo;
+    config->withAudio = configInfo.withAudio;
+    config->withLocation = configInfo.withLocation;
+    config->location.latitude = configInfo.latitude;
+    config->location.longitude = configInfo.longitude;
+    config->metadata.genre = configInfo.genre;
+    config->metadata.customInfo = configInfo.customInfo;
+    config->metaSourceTypeVec.clear();
+    if (configInfo.metaSource != VIDEO_META_SOURCE_INVALID) {
+        config->metaSourceTypeVec.push_back(configInfo.metaSource);
+    }
+    config->fileGenerationMode = configInfo.fileGenerationMode;
     return MSERR_OK;
 }
 

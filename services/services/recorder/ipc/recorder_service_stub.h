@@ -79,7 +79,7 @@ public:
     int32_t Release() override;
     int32_t DestroyStub() override;
     int32_t DumpInfo(int32_t fd);
-    int32_t GetAVRecorderConfig(ConfigMap &configMap) override;
+    int32_t GetAVRecorderConfig(AVRecorderConfigInfo &config) override;
     int32_t GetLocation(Location &location) override;
     int32_t GetCurrentCapturerChangeInfo(AudioRecorderChangeInfo &changeInfo) override;
     int32_t GetAvailableEncoder(std::vector<EncoderCapabilityData> &encoderInfo) override;

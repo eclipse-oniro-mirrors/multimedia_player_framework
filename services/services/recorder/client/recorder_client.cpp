@@ -519,13 +519,13 @@ int32_t RecorderClient::SetParameter(int32_t sourceId, const Format &format)
     return MSERR_INVALID_OPERATION;
 }
 
-int32_t RecorderClient::GetAVRecorderConfig(ConfigMap &configMap)
+int32_t RecorderClient::GetAVRecorderConfig(AVRecorderConfigInfo &config)
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(recorderProxy_ != nullptr, MSERR_NULL_POINTER_5400101, "recorder service does not exist.");
 
     MEDIA_LOGD("GetAVRecorderConfig");
-    return recorderProxy_->GetAVRecorderConfig(configMap);
+    return recorderProxy_->GetAVRecorderConfig(config);
 }
 
 int32_t RecorderClient::GetLocation(Location &location)

@@ -87,7 +87,7 @@ public:
         return MSERR_UNSUPPORT;
     };
     virtual int32_t DestroyStub() = 0;
-    virtual int32_t GetAVRecorderConfig(ConfigMap &configMap) = 0;
+    virtual int32_t GetAVRecorderConfig(AVRecorderConfigInfo &config) = 0;
     virtual int32_t GetLocation(Location &location) = 0;
     virtual int32_t SetVideoIsHdr(int32_t sourceId, bool isHdr) = 0;
     virtual int32_t SetVideoEnableTemporalScale(int32_t sourceId, bool enableTemporalScale) = 0;

@@ -1898,33 +1898,47 @@ RetInfo AVRecorderNapi::Release()
 
 int32_t AVRecorderNapi::GetAVRecorderConfig(std::shared_ptr<AVRecorderConfig> &config)
 {
-    ConfigMap configMap;
-    recorder_->GetAVRecorderConfig(configMap);
-    Location location;
-    recorder_->GetLocation(location);
+    AVRecorderConfigInfo configInfo;
+    recorder_->GetAVRecorderConfig(configInfo);
 
-    config->profile.audioBitrate = configMap["audioBitrate"];
-    config->profile.audioChannels = configMap["audioChannels"];
-    config->profile.audioCodecFormat = static_cast<AudioCodecFormat>(configMap["audioCodec"]);
-    config->profile.audioSampleRate = configMap["audioSampleRate"];
-    config->profile.fileFormat = static_cast<OutputFormatType>(configMap["fileFormat"]);
-    config->profile.videoBitrate = configMap["videoBitrate"];
-    config->profile.videoCodecFormat = static_cast<VideoCodecFormat>(configMap["videoCodec"]);
-    config->profile.videoFrameHeight = configMap["videoFrameHeight"];
-    config->profile.videoFrameWidth = configMap["videoFrameWidth"];
-    config->profile.videoFrameRate = configMap["videoFrameRate"];
+    config->profile.audioBitrate = configInfo.audioBitrate;
+    config->profile.audioChannels = configInfo.audioChannels;
+    config->profile.audioCodecFormat = configInfo.audioCodec;
+    config->profile.audioSampleRate = configInfo.audioSampleRate;
+    config->profile.fileFormat = configInfo.fileFormat;
+    config->profile.videoBitrate = configInfo.videoBitrate;
+    config->profile.videoCodecFormat = configInfo.videoCodec;
+    config->profile.videoFrameHeight = configInfo.videoFrameHeight;
+    config->profile.videoFrameWidth = configInfo.videoFrameWidth;
+    config->profile.videoFrameRate = configInfo.videoFrameRate;
+    config->profile.aacProfile = configInfo.aacProfile;
+    config->profile.isHdr = configInfo.isHdr;
+    config->profile.enableTemporalScale = configInfo.enableTemporalScale;
+    config->profile.enableStableQualityMode = configInfo.enableStableQualityMode;
+    config->profile.enableBFrame = configInfo.enableBFrame;
+    config->profile.sqrFactor = configInfo.sqrFactor;
 
-    config->audioSourceType = static_cast<AudioSourceType>(configMap["audioSourceType"]);
-    config->videoSourceType = static_cast<VideoSourceType>(configMap["videoSourceType"]);
+    config->audioSourceType = configInfo.audioSourceType;
+    config->videoSourceType = configInfo.videoSourceType;
     const std::string fdHead = "fd://";
-    config->url = fdHead + std::to_string(configMap["url"]);
-    config->rotation = configMap["rotation"];
-    config->maxDuration = configMap["maxDuration"];
-    config->withVideo = configMap["withVideo"];
-    config->withAudio = configMap["withAudio"];
-    config->withLocation = configMap["withLocation"];
-    config->location.latitude = location.latitude;
-    config->location.longitude = location.longitude;
+    config->url = fdHead + std::to_string(configInfo.url);
+    config->rotation = configInfo.rotation;
+    if (configInfo.withVideo) {
+        config->metadata.videoOrientation = std::to_string(configInfo.rotation);
+    }
+    config->maxDuration = configInfo.maxDuration;
+    config->fileGenerationMode = configInfo.fileGenerationMode;
+    config->withVideo = configInfo.withVideo;
+    config->withAudio = configInfo.withAudio;
+    config->withLocation = configInfo.withLocation;
+    config->location.latitude = configInfo.latitude;
+    config->location.longitude = configInfo.longitude;
+    if (configInfo.withLocation) {
+        config->metadata.location.latitude = configInfo.latitude;
+        config->metadata.location.longitude = configInfo.longitude;
+    }
+    config->metadata.genre = configInfo.genre;
+    config->metadata.customInfo = configInfo.customInfo;
     return MSERR_OK;
 }
 
@@ -3116,8 +3130,10 @@ napi_status MediaJsAVRecorderProfile::GetJsResult(napi_env env, napi_value &resu
     CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
     setRet = CommonNapi::SetPropertyInt32(env, result, "videoFrameRate", value_->videoFrameRate);
     CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
-    setRet = CommonNapi::SetPropertyInt32(env, result, "sqrFactor", value_->sqrFactor);
-    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+    if (value_->enableStableQualityMode) {
+        setRet = CommonNapi::SetPropertyInt32(env, result, "sqrFactor", value_->sqrFactor);
+        CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+    }
 
     return ret;
 }
@@ -3197,23 +3213,34 @@ napi_status MediaJsAVRecorderConfig::GetJsResult(napi_env env, napi_value &resul
 
     napi_value profile;
     napi_value location;
+    napi_value metadata;
     CHECK_AND_RETURN_RET((ret = napi_create_object(env, &profile)) == napi_ok, ret);
     CHECK_AND_RETURN_RET((ret = napi_create_object(env, &location)) == napi_ok, ret);
+    CHECK_AND_RETURN_RET((ret = napi_create_object(env, &metadata)) == napi_ok, ret);
     CHECK_AND_RETURN_RET((ret = audioToSet(env, profile, result)) == napi_ok, ret);
     CHECK_AND_RETURN_RET((ret = videoToSet(env, profile, result)) == napi_ok, ret);
     CHECK_AND_RETURN_RET((ret = locationToSet(env, location, result)) == napi_ok, ret);
+    CHECK_AND_RETURN_RET((ret = metadataToSet(env, metadata, result)) == napi_ok, ret);
 
-    if (value_->withAudio || value_->withVideo) {
-        bool setRet = true;
-        setRet = CommonNapi::SetPropertyString(env, result, "url", value_->url);
-        CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+    bool setRet = true;
+    setRet = CommonNapi::SetPropertyString(env, result, "url", value_->url);
+    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
 
-        std::string fileFormat;
-        setState = MediaJsResultExtensionMethod::SetFileFormat(value_->profile.fileFormat, fileFormat);
-        CHECK_AND_RETURN_RET(setState == MSERR_OK, napi_generic_failure);
-        setRet = CommonNapi::SetPropertyString(env, profile, "fileFormat", fileFormat);
+    if (value_->maxDuration > 0) {
+        setRet = CommonNapi::SetPropertyInt32(env, result, "maxDuration", value_->maxDuration);
         CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
     }
+
+    setRet = CommonNapi::SetPropertyInt32(env, result, "fileGenerationMode",
+        static_cast<int32_t>(value_->fileGenerationMode));
+    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+
+    std::string fileFormat;
+    setState = MediaJsResultExtensionMethod::SetFileFormat(value_->profile.fileFormat, fileFormat);
+    CHECK_AND_RETURN_RET(setState == MSERR_OK, napi_generic_failure);
+    setRet = CommonNapi::SetPropertyString(env, profile, "fileFormat", fileFormat);
+    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+
     CHECK_AND_RETURN_RET((ret = napi_set_named_property(env, result, "profile", profile)) == napi_ok, ret);
     return ret;
 }
@@ -3237,6 +3264,9 @@ napi_status MediaJsAVRecorderConfig::audioToSet(napi_env env, napi_value &profil
     CHECK_AND_RETURN_RET(setState == MSERR_OK, napi_generic_failure);
     setRet = CommonNapi::SetPropertyString(env, profile, "audioCodec", audioCodec);
     CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+    setRet = CommonNapi::SetPropertyInt32(env, profile, "aacProfile",
+        static_cast<int32_t>(value_->profile.aacProfile));
+    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
     return napi_ok;
 }
 
@@ -3257,7 +3287,19 @@ napi_status MediaJsAVRecorderConfig::videoToSet(napi_env env, napi_value &profil
     CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
     setRet = CommonNapi::SetPropertyInt32(env, profile, "videoFrameRate", value_->profile.videoFrameRate);
     CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
-    setRet = CommonNapi::SetPropertyInt32(env, profile, "sqrFactor", value_->profile.sqrFactor);
+    if (value_->profile.enableStableQualityMode && value_->profile.sqrFactor != SQR_FACTOR_INVALID) {
+        setRet = CommonNapi::SetPropertyInt32(env, profile, "sqrFactor", value_->profile.sqrFactor);
+        CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+    }
+    setRet = CommonNapi::SetPropertyBool(env, profile, "isHdr", value_->profile.isHdr);
+    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+    setRet = CommonNapi::SetPropertyBool(env, profile, "enableTemporalScale",
+        value_->profile.enableTemporalScale);
+    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+    setRet = CommonNapi::SetPropertyBool(env, profile, "enableStableQualityMode",
+        value_->profile.enableStableQualityMode);
+    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+    setRet = CommonNapi::SetPropertyBool(env, profile, "enableBFrame", value_->profile.enableBFrame);
     CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
 
     std::string videoCodec;
@@ -3271,11 +3313,57 @@ napi_status MediaJsAVRecorderConfig::videoToSet(napi_env env, napi_value &profil
 napi_status MediaJsAVRecorderConfig::locationToSet(napi_env env, napi_value &location, napi_value &result)
 {
     bool setRet = true;
+    CHECK_AND_RETURN_RET(value_->withLocation == true, napi_ok);
     setRet = CommonNapi::SetPropertyDouble(env, location, "latitude", value_->location.latitude);
     CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
     setRet = CommonNapi::SetPropertyDouble(env, location, "longitude", value_->location.longitude);
     CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
     CHECK_AND_RETURN_RET(napi_set_named_property(env, result, "location", location)== napi_ok,
+        napi_generic_failure);
+    return napi_ok;
+}
+
+napi_status MediaJsAVRecorderConfig::metadataToSet(napi_env env, napi_value &metadata, napi_value &result)
+{
+    bool setRet = true;
+    CHECK_AND_RETURN_RET(!value_->metadata.videoOrientation.empty() ||
+        !value_->metadata.genre.empty() || !value_->metadata.customInfo.Empty() ||
+        value_->withLocation, napi_ok);
+    setRet = CommonNapi::SetPropertyString(env, metadata, "videoOrientation",
+        value_->metadata.videoOrientation);
+    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+    setRet = CommonNapi::SetPropertyString(env, metadata, "genre", value_->metadata.genre);
+    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+
+    if (!value_->metadata.customInfo.Empty()) {
+        std::vector<std::string> keys;
+        value_->metadata.customInfo.GetKeys(keys);
+        napi_value customInfo;
+        napi_status infoRet = napi_create_object(env, &customInfo);
+        CHECK_AND_RETURN_RET(infoRet == napi_ok, infoRet);
+        for (const auto &key : keys) {
+            std::string item;
+            if (!value_->metadata.customInfo.GetData(key, item)) {
+                continue;
+            }
+            napi_value itemVal;
+            napi_create_string_utf8(env, item.c_str(), item.size(), &itemVal);
+            napi_set_named_property(env, customInfo, key.c_str(), itemVal);
+        }
+        CHECK_AND_RETURN_RET(napi_set_named_property(env, metadata, "customInfo",
+            customInfo) == napi_ok, napi_generic_failure);
+    }
+
+    napi_value metaLocation;
+    napi_status ret = napi_create_object(env, &metaLocation);
+    CHECK_AND_RETURN_RET(ret == napi_ok, ret);
+    setRet = CommonNapi::SetPropertyDouble(env, metaLocation, "latitude", value_->metadata.location.latitude);
+    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+    setRet = CommonNapi::SetPropertyDouble(env, metaLocation, "longitude", value_->metadata.location.longitude);
+    CHECK_AND_RETURN_RET(setRet == true, napi_generic_failure);
+    CHECK_AND_RETURN_RET(napi_set_named_property(env, metadata, "location", metaLocation) == napi_ok,
+        napi_generic_failure);
+    CHECK_AND_RETURN_RET(napi_set_named_property(env, result, "metadata", metadata) == napi_ok,
         napi_generic_failure);
     return napi_ok;
 }

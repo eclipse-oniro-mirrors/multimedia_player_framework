@@ -917,7 +917,8 @@ int32_t RecorderServiceProxy::DestroyStub()
 
     return reply.ReadInt32();
 }
-int32_t RecorderServiceProxy::GetAVRecorderConfig(ConfigMap &configMap)
+
+int32_t RecorderServiceProxy::GetAVRecorderConfig(AVRecorderConfigInfo &config)
 {
     MessageParcel data;
     MessageParcel reply;
@@ -930,23 +931,39 @@ int32_t RecorderServiceProxy::GetAVRecorderConfig(ConfigMap &configMap)
     int32_t error = TransformServiceStubErrCode(ret);
     CHECK_AND_RETURN_RET_LOG(error == MSERR_OK, error, "GetAVRecorderConfig failed, error: %{public}d", error);
 
-    configMap["audioBitrate"] = reply.ReadInt32();
-    configMap["audioChannels"] = reply.ReadInt32();
-    configMap["audioCodec"] = reply.ReadInt32();
-    configMap["audioSampleRate"] = reply.ReadInt32();
-    configMap["fileFormat"] = reply.ReadInt32();
-    configMap["videoBitrate"] = reply.ReadInt32();
-    configMap["videoCodec"] = reply.ReadInt32();
-    configMap["videoFrameHeight"] = reply.ReadInt32();
-    configMap["videoFrameWidth"] = reply.ReadInt32();
-    configMap["videoFrameRate"] = reply.ReadInt32();
-    configMap["audioSourceType"] = reply.ReadInt32();
-    configMap["videoSourceType"] = reply.ReadInt32();
-    configMap["url"] = reply.ReadInt32();
-    configMap["rotation"] = reply.ReadInt32();
-    configMap["withVideo"] = reply.ReadInt32();
-    configMap["withAudio"] = reply.ReadInt32();
-    configMap["withLocation"] = reply.ReadInt32();
+    config.audioBitrate = reply.ReadInt32();
+    config.audioChannels = reply.ReadInt32();
+    config.audioSampleRate = reply.ReadInt32();
+    config.audioCodec = static_cast<AudioCodecFormat>(reply.ReadInt32());
+    config.aacProfile = static_cast<AacProfile>(reply.ReadInt32());
+    config.videoBitrate = reply.ReadInt32();
+    config.videoCodec = static_cast<VideoCodecFormat>(reply.ReadInt32());
+    config.videoFrameWidth = reply.ReadInt32();
+    config.videoFrameHeight = reply.ReadInt32();
+    config.videoFrameRate = reply.ReadInt32();
+    config.fileFormat = static_cast<OutputFormatType>(reply.ReadInt32());
+    config.isHdr = reply.ReadBool();
+    config.enableTemporalScale = reply.ReadBool();
+    config.enableStableQualityMode = reply.ReadBool();
+    config.enableBFrame = reply.ReadBool();
+    config.enableRoi = reply.ReadBool();
+    config.sqrFactor = reply.ReadInt32();
+    config.audioSourceType = static_cast<AudioSourceType>(reply.ReadInt32());
+    config.videoSourceType = static_cast<VideoSourceType>(reply.ReadInt32());
+    config.metaSource = static_cast<MetaSourceType>(reply.ReadInt32());
+    config.url = reply.ReadInt32();
+    config.uri = reply.ReadString();
+    config.rotation = reply.ReadInt32();
+    config.maxDuration = reply.ReadInt32();
+    config.latitude = reply.ReadFloat();
+    config.longitude = reply.ReadFloat();
+    config.withVideo = reply.ReadBool();
+    config.withAudio = reply.ReadBool();
+    config.withLocation = reply.ReadBool();
+    config.fileGenerationMode = static_cast<FileGenerationMode>(reply.ReadInt32());
+    config.genre = reply.ReadString();
+    bool metaRet = config.customInfo.FromParcel(reply);
+    CHECK_AND_RETURN_RET_LOG(metaRet, MSERR_IPC_ERROR_5400102, "customInfo FromParcel failed");
 
     return MSERR_OK;
 }
