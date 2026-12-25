@@ -1284,27 +1284,41 @@ int32_t RecorderServer::DumpInfo(int32_t fd)
     return MSERR_OK;
 }
 
-int32_t RecorderServer::GetAVRecorderConfig(ConfigMap &configMap)
+int32_t RecorderServer::GetAVRecorderConfig(AVRecorderConfigInfo &config)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    configMap["audioBitrate"] = config_.audioBitRate;
-    configMap["audioChannels"] = config_.audioChannel;
-    configMap["audioCodec"] = static_cast<int32_t>(config_.audioCodec);
-    configMap["audioSampleRate"] = config_.audioSampleRate;
-    configMap["fileFormat"] = static_cast<int32_t>(config_.format);
-    configMap["videoBitrate"] = config_.bitRate;
-    configMap["videoCodec"] = static_cast<int32_t>(config_.videoCodec);
-    configMap["videoFrameHeight"] = config_.height;
-    configMap["videoFrameWidth"] = config_.width;
-    configMap["videoFrameRate"] = config_.frameRate;
-    configMap["audioSourceType"] = static_cast<int32_t>(config_.audioSource);
-    configMap["videoSourceType"] = static_cast<int32_t>(config_.videoSource);
-    configMap["url"] = config_.url;
-    configMap["rotation"] = config_.rotation;
-    configMap["maxDuration"] = config_.maxDuration;
-    configMap["withVideo"] = config_.withVideo;
-    configMap["withAudio"] = config_.withAudio;
-    configMap["withLocation"] = config_.withLocation;
+    config.audioBitrate = config_.audioBitRate;
+    config.audioChannels = config_.audioChannel;
+    config.audioSampleRate = config_.audioSampleRate;
+    config.audioCodec = config_.audioCodec;
+    config.aacProfile = config_.aacProfile;
+    config.videoBitrate = config_.bitRate;
+    config.videoCodec = config_.videoCodec;
+    config.videoFrameWidth = config_.width;
+    config.videoFrameHeight = config_.height;
+    config.videoFrameRate = config_.frameRate;
+    config.fileFormat = config_.format;
+    config.isHdr = config_.isHdr;
+    config.enableTemporalScale = config_.enableTemporalScale;
+    config.enableStableQualityMode = config_.enableStableQualityMode;
+    config.enableBFrame = config_.enableBFrame;
+    config.enableRoi = config_.enableRoi;
+    config.sqrFactor = config_.sqrFactor;
+    config.audioSourceType = config_.audioSource;
+    config.videoSourceType = config_.videoSource;
+    config.metaSource = config_.metaSource;
+    config.url = config_.url;
+    config.uri = config_.uri;
+    config.rotation = config_.rotation;
+    config.maxDuration = config_.maxDuration;
+    config.latitude = config_.latitude;
+    config.longitude = config_.longitude;
+    config.fileGenerationMode = config_.fileGenerationMode;
+    config.withVideo = config_.withVideo;
+    config.withAudio = config_.withAudio;
+    config.withLocation = config_.withLocation;
+    config.genre = config_.genre;
+    config.customInfo = config_.customInfo;
     return MSERR_OK;
 }
 

@@ -119,8 +119,8 @@ bool RecorderServiceFuzzer::FuzzRecorderService(uint8_t *data, size_t size)
     ConfigureFunctions(recoderServer);
     recoderServer->Prepare();
     recoderServer->SetMetaConfigs(sourceId);
-    ConfigMap configMap;
-    recoderServer->GetAVRecorderConfig(configMap);
+    AVRecorderConfigInfo configInfo;
+    recoderServer->GetAVRecorderConfig(configInfo);
     AudioRecorderChangeInfo changeInfo;
     recoderServer->GetCurrentCapturerChangeInfo(changeInfo);
     recoderServer->GetSurface(sourceId);

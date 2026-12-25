@@ -428,10 +428,9 @@ HWTEST_F(RecorderServerUnitTest, Coverage2_Callback_OnError_WithCb_001, TestSize
 HWTEST_F(RecorderServerUnitTest, Coverage2_GetAVRecorderConfig_WithLocation_001, TestSize.Level2)
 {
     RS()->config_.withLocation = true;
-    ConfigMap configMap;
-    EXPECT_EQ(MSERR_OK, RS()->GetAVRecorderConfig(configMap));
-    EXPECT_NE(configMap.end(), configMap.find("withLocation"));
-    EXPECT_EQ(1, configMap["withLocation"]);
+    AVRecorderConfigInfo configInfo;
+    EXPECT_EQ(MSERR_OK, RS()->GetAVRecorderConfig(configInfo));
+    EXPECT_TRUE(configInfo.withLocation);
 }
 
 /**

@@ -2615,9 +2615,9 @@ HWTEST_F(RecorderServerUnitTest, recorder_GetAVRecorderConfig_001, TestSize.Leve
     g_videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_GetAVRecorderConfig_001.mp4").c_str(), O_RDWR);
     ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
-    ConfigMap configMap;
-    EXPECT_EQ(MSERR_OK, recorderServer_->GetAVRecorderConfig(configMap));
-    EXPECT_FALSE(configMap.empty());
+    AVRecorderConfigInfo configInfo;
+    EXPECT_EQ(MSERR_OK, recorderServer_->GetAVRecorderConfig(configInfo));
+    EXPECT_NE(0, configInfo.videoFrameWidth);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     close(g_videoRecorderConfig.outputFd);
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
@@ -2868,8 +2868,8 @@ HWTEST_F(RecorderServerUnitTest, recorder_engine_null_003, TestSize.Level2)
     bool isWatermarkSupported = false;
     ASSERT_EQ(MSERR_NULL_POINTER_5400101, recorderServer_->IsWatermarkSupported(isWatermarkSupported));
     // GetAVRecorderConfig and GetLocation have no state/engine check, always return MSERR_OK
-    ConfigMap configMap;
-    EXPECT_EQ(MSERR_OK, recorderServer_->GetAVRecorderConfig(configMap));
+    AVRecorderConfigInfo configInfo;
+    EXPECT_EQ(MSERR_OK, recorderServer_->GetAVRecorderConfig(configInfo));
     Location location;
     EXPECT_EQ(MSERR_OK, recorderServer_->GetLocation(location));
     std::vector<EncoderCapabilityData> encoderInfo;
@@ -3979,12 +3979,12 @@ HWTEST_F(RecorderServerUnitTest, recorder_GetAVRecorderConfig_Verify_001, TestSi
         O_RDWR);
     ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
-    ConfigMap configMap;
-    EXPECT_EQ(MSERR_OK, recorderServer_->GetAVRecorderConfig(configMap));
+    AVRecorderConfigInfo configInfo;
+    EXPECT_EQ(MSERR_OK, recorderServer_->GetAVRecorderConfig(configInfo));
     // Verify some config values
-    EXPECT_EQ(configMap["withVideo"], 1);
-    EXPECT_EQ(configMap["videoCodec"], static_cast<int32_t>(H264));
-    EXPECT_EQ(configMap["rotation"], 0);
+    EXPECT_TRUE(configInfo.withVideo);
+    EXPECT_EQ(static_cast<int32_t>(H264), static_cast<int32_t>(configInfo.videoCodec));
+    EXPECT_EQ(0, configInfo.rotation);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     close(g_videoRecorderConfig.outputFd);
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());
@@ -4030,9 +4030,9 @@ HWTEST_F(RecorderServerUnitTest, recorder_SetOrientationHint_001, TestSize.Level
     ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
     EXPECT_EQ(MSERR_OK, recorderServer_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
     recorderServer_->SetOrientationHint(90);
-    ConfigMap configMap;
-    EXPECT_EQ(MSERR_OK, recorderServer_->GetAVRecorderConfig(configMap));
-    EXPECT_EQ(configMap["rotation"], 90);
+    AVRecorderConfigInfo configInfo;
+    EXPECT_EQ(MSERR_OK, recorderServer_->GetAVRecorderConfig(configInfo));
+    EXPECT_EQ(90, configInfo.rotation);
     EXPECT_EQ(MSERR_OK, recorderServer_->Reset());
     close(g_videoRecorderConfig.outputFd);
     EXPECT_EQ(MSERR_OK, recorderServer_->Release());

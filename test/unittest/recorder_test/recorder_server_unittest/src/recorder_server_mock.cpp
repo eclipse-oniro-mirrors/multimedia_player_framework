@@ -694,10 +694,10 @@ int32_t RecorderServerMock::SetWatermark(std::shared_ptr<AVBuffer> &waterMarkBuf
     return recorder_->SetWatermark(waterMarkBuffer);
 }
 
-int32_t RecorderServerMock::GetAVRecorderConfig(ConfigMap &configMap)
+int32_t RecorderServerMock::GetAVRecorderConfig(AVRecorderConfigInfo &configInfo)
 {
     UNITTEST_CHECK_AND_RETURN_RET_LOG(recorder_ != nullptr, MSERR_INVALID_OPERATION, "recorder_ == nullptr");
-    return recorder_->GetAVRecorderConfig(configMap);
+    return recorder_->GetAVRecorderConfig(configInfo);
 }
 
 int32_t RecorderServerMock::GetMaxAmplitude(int32_t &amplitude)

@@ -536,10 +536,10 @@ int32_t RecorderServiceStub::DumpInfo(int32_t fd)
     return std::static_pointer_cast<RecorderServer>(recorderServer_)->DumpInfo(fd);
 }
 
-int32_t RecorderServiceStub::GetAVRecorderConfig(ConfigMap &configMap)
+int32_t RecorderServiceStub::GetAVRecorderConfig(AVRecorderConfigInfo &config)
 {
     CHECK_AND_RETURN_RET_LOG(recorderServer_ != nullptr, MSERR_NULL_POINTER_5400101, "recorder server is nullptr");
-    return recorderServer_->GetAVRecorderConfig(configMap);
+    return recorderServer_->GetAVRecorderConfig(config);
 }
 
 int32_t RecorderServiceStub::GetLocation(Location &location)
@@ -1156,26 +1156,41 @@ int32_t RecorderServiceStub::DestroyStub(MessageParcel &data, MessageParcel &rep
 
 int32_t RecorderServiceStub::GetAVRecorderConfig(MessageParcel &data, MessageParcel &reply)
 {
-    ConfigMap configMap;
-    GetAVRecorderConfig(configMap);
+    AVRecorderConfigInfo config;
+    GetAVRecorderConfig(config);
 
-    (void)reply.WriteInt32(configMap["audioBitrate"]);
-    (void)reply.WriteInt32(configMap["audioChannels"]);
-    (void)reply.WriteInt32(configMap["audioCodec"]);
-    (void)reply.WriteInt32(configMap["audioSampleRate"]);
-    (void)reply.WriteInt32(configMap["fileFormat"]);
-    (void)reply.WriteInt32(configMap["videoBitrate"]);
-    (void)reply.WriteInt32(configMap["videoCodec"]);
-    (void)reply.WriteInt32(configMap["videoFrameHeight"]);
-    (void)reply.WriteInt32(configMap["videoFrameWidth"]);
-    (void)reply.WriteInt32(configMap["videoFrameRate"]);
-    (void)reply.WriteInt32(configMap["audioSourceType"]);
-    (void)reply.WriteInt32(configMap["videoSourceType"]);
-    (void)reply.WriteInt32(configMap["url"]);
-    (void)reply.WriteInt32(configMap["rotation"]);
-    (void)reply.WriteInt32(configMap["withVideo"]);
-    (void)reply.WriteInt32(configMap["withAudio"]);
-    (void)reply.WriteInt32(configMap["withLocation"]);
+    (void)reply.WriteInt32(config.audioBitrate);
+    (void)reply.WriteInt32(config.audioChannels);
+    (void)reply.WriteInt32(config.audioSampleRate);
+    (void)reply.WriteInt32(static_cast<int32_t>(config.audioCodec));
+    (void)reply.WriteInt32(static_cast<int32_t>(config.aacProfile));
+    (void)reply.WriteInt32(config.videoBitrate);
+    (void)reply.WriteInt32(static_cast<int32_t>(config.videoCodec));
+    (void)reply.WriteInt32(config.videoFrameWidth);
+    (void)reply.WriteInt32(config.videoFrameHeight);
+    (void)reply.WriteInt32(config.videoFrameRate);
+    (void)reply.WriteInt32(static_cast<int32_t>(config.fileFormat));
+    (void)reply.WriteBool(config.isHdr);
+    (void)reply.WriteBool(config.enableTemporalScale);
+    (void)reply.WriteBool(config.enableStableQualityMode);
+    (void)reply.WriteBool(config.enableBFrame);
+    (void)reply.WriteBool(config.enableRoi);
+    (void)reply.WriteInt32(config.sqrFactor);
+    (void)reply.WriteInt32(static_cast<int32_t>(config.audioSourceType));
+    (void)reply.WriteInt32(static_cast<int32_t>(config.videoSourceType));
+    (void)reply.WriteInt32(static_cast<int32_t>(config.metaSource));
+    (void)reply.WriteInt32(config.url);
+    (void)reply.WriteString(config.uri);
+    (void)reply.WriteInt32(config.rotation);
+    (void)reply.WriteInt32(config.maxDuration);
+    (void)reply.WriteFloat(config.latitude);
+    (void)reply.WriteFloat(config.longitude);
+    (void)reply.WriteBool(config.withVideo);
+    (void)reply.WriteBool(config.withAudio);
+    (void)reply.WriteBool(config.withLocation);
+    (void)reply.WriteInt32(static_cast<int32_t>(config.fileGenerationMode));
+    (void)reply.WriteString(config.genre);
+    (void)config.customInfo.ToParcel(reply);
 
     return MSERR_OK;
 }

@@ -171,7 +171,7 @@ public:
         int32_t &watermarkCount);
     int32_t IsWatermarkSupported(bool &isWatermarkSupported);
     int32_t SetWatermark(std::shared_ptr<AVBuffer> &waterMarkBuffer);
-    int32_t GetAVRecorderConfig(ConfigMap &configMap);
+    int32_t GetAVRecorderConfig(AVRecorderConfigInfo &configInfo);
     int32_t GetMaxAmplitude(int32_t &amplitude);
     int32_t SetFileGenerationMode(FileGenerationMode mode);
     int32_t SetWillMuteWhenInterrupted(bool muteWhenInterrupted);

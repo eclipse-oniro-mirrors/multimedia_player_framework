@@ -2267,9 +2267,73 @@ HWTEST_F(RecorderUnitTest, recorder_GetAVRecorderConfig_001, TestSize.Level2)
     g_videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_GetAVRecorderConfig_001.mp4").c_str(), O_RDWR);
     ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
     EXPECT_EQ(MSERR_OK, recorder_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
-    ConfigMap configMap;
-    EXPECT_EQ(MSERR_OK, recorder_->GetAVRecorderConfig(configMap));
-    EXPECT_FALSE(configMap.empty());
+    AVRecorderConfigInfo configInfo;
+    EXPECT_EQ(MSERR_OK, recorder_->GetAVRecorderConfig(configInfo));
+    EXPECT_NE(0, configInfo.videoFrameWidth);
+    EXPECT_EQ(MSERR_OK, recorder_->Release());
+    close(g_videoRecorderConfig.outputFd);
+}
+
+/**
+ * @tc.name: recorder_GetAVRecorderConfig_002
+ * @tc.desc: video recording with optional fields configured (maxDuration/location/genre/customInfo),
+ *           verify all gated fields are returned by GetAVRecorderConfig
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderUnitTest, recorder_GetAVRecorderConfig_002, TestSize.Level2)
+{
+    g_videoRecorderConfig.vSource = VIDEO_SOURCE_SURFACE_YUV;
+    g_videoRecorderConfig.videoFormat = H264;
+    g_videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_GetAVRecorderConfig_002.mp4").c_str(),
+        O_RDWR | O_CREAT, 0644);
+    ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
+    EXPECT_EQ(MSERR_OK, recorder_->SetFormat(PURE_VIDEO, g_videoRecorderConfig));
+    // SetFormat brings the server to REC_CONFIGURED: configure optional fields before Prepare.
+    EXPECT_EQ(MSERR_OK, recorder_->SetMaxDuration(10));
+    recorder_->SetLocation(1, 2);
+    std::string genre = "Pop";
+    EXPECT_EQ(MSERR_OK, recorder_->SetGenre(genre));
+    Meta customInfo;
+    customInfo.SetData("key", "value");
+    EXPECT_EQ(MSERR_OK, recorder_->SetUserCustomInfo(customInfo));
+    AVRecorderConfigInfo configInfo;
+    EXPECT_EQ(MSERR_OK, recorder_->GetAVRecorderConfig(configInfo));
+    EXPECT_TRUE(configInfo.withVideo);
+    EXPECT_FALSE(configInfo.withAudio);
+    EXPECT_TRUE(configInfo.withLocation);
+    EXPECT_EQ(10, configInfo.maxDuration);
+    EXPECT_FLOAT_EQ(1, configInfo.latitude);
+    EXPECT_FLOAT_EQ(2, configInfo.longitude);
+    EXPECT_EQ("Pop", configInfo.genre);
+    std::string customValue;
+    EXPECT_TRUE(configInfo.customInfo.GetData("key", customValue));
+    EXPECT_EQ("value", customValue);
+    EXPECT_EQ(MSERR_OK, recorder_->Release());
+    close(g_videoRecorderConfig.outputFd);
+}
+
+/**
+ * @tc.name: recorder_GetAVRecorderConfig_003
+ * @tc.desc: audio-only recording without any optional field configured, verify gated fields keep defaults
+ * @tc.type: FUNC
+ * @tc.require:
+ */
+HWTEST_F(RecorderUnitTest, recorder_GetAVRecorderConfig_003, TestSize.Level2)
+{
+    g_videoRecorderConfig.outputFd = open((RECORDER_ROOT + "recorder_GetAVRecorderConfig_003.mp4").c_str(),
+        O_RDWR | O_CREAT, 0644);
+    ASSERT_TRUE(g_videoRecorderConfig.outputFd >= 0);
+    EXPECT_EQ(MSERR_OK, recorder_->SetFormat(PURE_AUDIO, g_videoRecorderConfig));
+    AVRecorderConfigInfo configInfo;
+    EXPECT_EQ(MSERR_OK, recorder_->GetAVRecorderConfig(configInfo));
+    EXPECT_TRUE(configInfo.withAudio);
+    EXPECT_FALSE(configInfo.withVideo);
+    EXPECT_FALSE(configInfo.withLocation);
+    EXPECT_EQ(g_videoRecorderConfig.duration, configInfo.maxDuration);
+    EXPECT_EQ(0, configInfo.videoFrameWidth);
+    EXPECT_TRUE(configInfo.genre.empty());
+    EXPECT_TRUE(configInfo.customInfo.Empty());
     EXPECT_EQ(MSERR_OK, recorder_->Release());
     close(g_videoRecorderConfig.outputFd);
 }
@@ -2508,8 +2572,8 @@ HWTEST_F(RecorderUnitTest, recorder_after_release_003, TestSize.Level2)
     EXPECT_EQ(MSERR_OK, recorder_->Release());
     bool isWatermarkSupported = false;
     EXPECT_EQ(MSERR_NULL_POINTER_5400102, recorder_->IsWatermarkSupported(isWatermarkSupported));
-    ConfigMap configMap;
-    EXPECT_EQ(MSERR_NULL_POINTER_5400102, recorder_->GetAVRecorderConfig(configMap));
+    AVRecorderConfigInfo configInfo;
+    EXPECT_EQ(MSERR_NULL_POINTER_5400102, recorder_->GetAVRecorderConfig(configInfo));
     Location location;
     EXPECT_EQ(MSERR_NULL_POINTER_5400102, recorder_->GetLocation(location));
     std::vector<EncoderCapabilityData> encoderInfo;
@@ -2706,8 +2770,8 @@ HWTEST_F(RecorderUnitTest, recorder_null_service_006, TestSize.Level2)
     ASSERT_TRUE(mock->CreateRecorder());
     EXPECT_EQ(MSERR_OK, mock->Release());
 
-    ConfigMap configMap;
-    EXPECT_EQ(MSERR_NULL_POINTER_5400102, mock->GetAVRecorderConfig(configMap));
+    AVRecorderConfigInfo configInfo;
+    EXPECT_EQ(MSERR_NULL_POINTER_5400102, mock->GetAVRecorderConfig(configInfo));
     Location location;
     EXPECT_EQ(MSERR_NULL_POINTER_5400102, mock->GetLocation(location));
     AudioRecorderChangeInfo changeInfo;

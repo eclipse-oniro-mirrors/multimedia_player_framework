@@ -186,6 +186,10 @@ public:
     ::ohos::multimedia::media::AVRecorderProfile CreateDefaultAVRecorderProfile();
     void SetAVRecorderConfig(
         const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx, ::ohos::multimedia::media::AVRecorderConfig &res);
+    void SetAVRecorderOptionalFields(std::shared_ptr<AVRecorderConfig> &config,
+        ::ohos::multimedia::media::AVRecorderConfig &res);
+    void SetTaiheMetadata(std::shared_ptr<AVRecorderConfig> &config,
+        ::ohos::multimedia::media::AVRecorderConfig &res);
     ::ohos::multimedia::media::AVRecorderProfile CreateAVRecorderProfile(
         const std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
     void SetAudioProfileFields(::ohos::multimedia::media::AVRecorderProfile &profile,

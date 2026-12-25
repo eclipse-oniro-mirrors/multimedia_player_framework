@@ -825,7 +825,7 @@ int32_t CjAVRecorder::ToCAVRecorderConfig(CAVRecorderConfig &retConfig)
     retConfig.metadata.isValid = true;
     ret = GetUrlAndFileFormat(retConfig);
     CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "GetUrlAndFileFormat failed");
-    retConfig.fileGenerationMode = config_->fileGenerationMode;
+    retConfig.fileGenerationMode = static_cast<int32_t>(config_->fileGenerationMode);
     retConfig.maxDuration = (config_->maxDuration == INT32_MAX) ? 0 : config_->maxDuration;
     return MSERR_OK;
 }
@@ -1008,32 +1008,30 @@ int32_t CjAVRecorder::CheckRepeatOperation(const std::string &opt)
 
 int32_t CjAVRecorder::DoGetAVRecorderConfig(std::shared_ptr<CjAVRecorderConfig> &config)
 {
-    ConfigMap configMap;
-    recorder_->GetAVRecorderConfig(configMap);
-    Location location;
-    recorder_->GetLocation(location);
+    AVRecorderConfigInfo configInfo;
+    recorder_->GetAVRecorderConfig(configInfo);
 
-    config->profile.audioBitrate = configMap["audioBitrate"];
-    config->profile.audioChannels = configMap["audioChannels"];
-    config->profile.audioCodecFormat = static_cast<AudioCodecFormat>(configMap["audioCodec"]);
-    config->profile.audioSampleRate = configMap["audioSampleRate"];
-    config->profile.fileFormat = static_cast<OutputFormatType>(configMap["fileFormat"]);
-    config->profile.videoBitrate = configMap["videoBitrate"];
-    config->profile.videoCodecFormat = static_cast<VideoCodecFormat>(configMap["videoCodec"]);
-    config->profile.videoFrameHeight = configMap["videoFrameHeight"];
-    config->profile.videoFrameWidth = configMap["videoFrameWidth"];
-    config->profile.videoFrameRate = configMap["videoFrameRate"];
+    config->profile.audioBitrate = configInfo.audioBitrate;
+    config->profile.audioChannels = configInfo.audioChannels;
+    config->profile.audioCodecFormat = configInfo.audioCodec;
+    config->profile.audioSampleRate = configInfo.audioSampleRate;
+    config->profile.fileFormat = configInfo.fileFormat;
+    config->profile.videoBitrate = configInfo.videoBitrate;
+    config->profile.videoCodecFormat = configInfo.videoCodec;
+    config->profile.videoFrameHeight = configInfo.videoFrameHeight;
+    config->profile.videoFrameWidth = configInfo.videoFrameWidth;
+    config->profile.videoFrameRate = configInfo.videoFrameRate;
 
-    config->audioSourceType = static_cast<AudioSourceType>(configMap["audioSourceType"]);
-    config->videoSourceType = static_cast<VideoSourceType>(configMap["videoSourceType"]);
+    config->audioSourceType = configInfo.audioSourceType;
+    config->videoSourceType = configInfo.videoSourceType;
     const std::string fdHead = "fd://";
-    config->url = fdHead + std::to_string(configMap["url"]);
-    config->maxDuration = configMap["maxDuration"];
-    config->withVideo = configMap["withVideo"];
-    config->withAudio = configMap["withAudio"];
-    config->withLocation = configMap["withLocation"];
-    config->location.latitude = location.latitude;
-    config->location.longitude = location.longitude;
+    config->url = fdHead + std::to_string(configInfo.url);
+    config->maxDuration = configInfo.maxDuration;
+    config->withVideo = configInfo.withVideo;
+    config->withAudio = configInfo.withAudio;
+    config->withLocation = configInfo.withLocation;
+    config->location.latitude = configInfo.latitude;
+    config->location.longitude = configInfo.longitude;
     return MSERR_OK;
 }
 

@@ -780,8 +780,8 @@ HWTEST_F(NativeRecorderUnitTest, Recorder_GetAVRecorderConfig_002, TestSize.Leve
     EXPECT_EQ(configGet->profile.videoFrameRate, 30);
     EXPECT_EQ(configGet->audioSourceType, OH_AVRecorder_AudioSourceType::AVRECORDER_MIC);
     EXPECT_EQ(configGet->videoSourceType, OH_AVRecorder_VideoSourceType::AVRECORDER_SURFACE_YUV);
-    EXPECT_EQ(configGet->metadata.location.latitude, 31);
-    EXPECT_EQ(configGet->metadata.location.longitude, 121);
+    EXPECT_FLOAT_EQ(config_.metadata.location.latitude, configGet->metadata.location.latitude);
+    EXPECT_FLOAT_EQ(config_.metadata.location.longitude, configGet->metadata.location.longitude);
 
     free(config.url);
     free(config.metadata.genre);

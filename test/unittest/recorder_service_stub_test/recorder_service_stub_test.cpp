@@ -2090,8 +2090,8 @@ HWTEST_F(RecorderServiceStubTest, PublicMethods_NullServer, TestSize.Level2)
     EXPECT_EQ(stub->Reset(), MSERR_NULL_POINTER_5400101);
     EXPECT_EQ(stub->Release(), MSERR_NULL_POINTER_5400101);
 
-    ConfigMap configMap;
-    EXPECT_EQ(stub->GetAVRecorderConfig(configMap), MSERR_NULL_POINTER_5400101);
+    AVRecorderConfigInfo configInfo;
+    EXPECT_EQ(stub->GetAVRecorderConfig(configInfo), MSERR_NULL_POINTER_5400101);
     Location loc;
     EXPECT_EQ(stub->GetLocation(loc), MSERR_NULL_POINTER_5400101);
     AudioRecorderChangeInfo changeInfo;

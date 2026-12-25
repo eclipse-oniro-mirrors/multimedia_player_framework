@@ -372,14 +372,6 @@ bool IsLocationValid(const OH_AVRecorder_Location &location)
            location.longitude >= MIN_LONGITUDE && location.longitude <= MAX_LONGITUDE;
 }
 
-Location ConvertToLocation(const OH_AVRecorder_Location &ohLocation)
-{
-    Location location;
-    location.latitude = static_cast<float>(ohLocation.latitude);
-    location.longitude = static_cast<float>(ohLocation.longitude);
-    return location;
-}
-
 OH_AVRecorder_CodecMimeType ConvertMimeType(const std::string &mimeType)
 {
     static const std::unordered_map<std::string, OH_AVRecorder_CodecMimeType> mimeTypeMap = {
@@ -669,26 +661,24 @@ OH_AVErrCode OH_AVRecorder_Prepare(OH_AVRecorder *recorder, OH_AVRecorder_Config
 }
 
 namespace {
-OH_AVErrCode FillAudioVideoProfile(std::shared_ptr<RecorderObject> recorderObj, ConfigMap &configMap)
+OH_AVErrCode FillAudioVideoProfile(std::shared_ptr<RecorderObject> recorderObj, AVRecorderConfigInfo &configInfo)
 {
     if (recorderObj->withAudio_) {
-        recorderObj->config_->profile.audioBitrate = configMap["audioBitrate"];
-        recorderObj->config_->profile.audioChannels = configMap["audioChannels"];
-        recorderObj->config_->profile.audioCodec = static_cast<OH_AVRecorder_CodecMimeType>(configMap["audioCodec"]);
-        recorderObj->config_->profile.audioSampleRate = configMap["audioSampleRate"];
-        recorderObj->config_->audioSourceType =
-            static_cast<OH_AVRecorder_AudioSourceType>(configMap["audioSourceType"]);
+        recorderObj->config_->profile.audioBitrate = configInfo.audioBitrate;
+        recorderObj->config_->profile.audioChannels = configInfo.audioChannels;
+        recorderObj->config_->profile.audioCodec = static_cast<OH_AVRecorder_CodecMimeType>(configInfo.audioCodec);
+        recorderObj->config_->profile.audioSampleRate = configInfo.audioSampleRate;
+        recorderObj->config_->audioSourceType = static_cast<OH_AVRecorder_AudioSourceType>(configInfo.audioSourceType);
     }
 
     if (recorderObj->withVideo_) {
-        recorderObj->config_->profile.videoBitrate = configMap["videoBitrate"];
-        recorderObj->config_->profile.videoCodec = static_cast<OH_AVRecorder_CodecMimeType>(configMap["videoCodec"]);
-        recorderObj->config_->profile.videoFrameHeight = configMap["videoFrameHeight"];
-        recorderObj->config_->profile.videoFrameWidth = configMap["videoFrameWidth"];
-        recorderObj->config_->profile.videoFrameRate = configMap["videoFrameRate"];
-        recorderObj->config_->videoSourceType =
-            static_cast<OH_AVRecorder_VideoSourceType>(configMap["videoSourceType"]);
-        std::string videoOrientation = std::to_string(configMap["rotation"]);
+        recorderObj->config_->profile.videoBitrate = configInfo.videoBitrate;
+        recorderObj->config_->profile.videoCodec = static_cast<OH_AVRecorder_CodecMimeType>(configInfo.videoCodec);
+        recorderObj->config_->profile.videoFrameHeight = configInfo.videoFrameHeight;
+        recorderObj->config_->profile.videoFrameWidth = configInfo.videoFrameWidth;
+        recorderObj->config_->profile.videoFrameRate = configInfo.videoFrameRate;
+        recorderObj->config_->videoSourceType = static_cast<OH_AVRecorder_VideoSourceType>(configInfo.videoSourceType);
+        std::string videoOrientation = std::to_string(configInfo.rotation);
         recorderObj->config_->metadata.videoOrientation = strdup(videoOrientation.c_str());
         CHECK_AND_RETURN_RET_LOG(recorderObj->config_->metadata.videoOrientation != nullptr, AV_ERR_NO_MEMORY,
             "Failed to allocate memory for videoOrientation string!");
@@ -717,25 +707,23 @@ OH_AVErrCode OH_AVRecorder_GetAVRecorderConfig(OH_AVRecorder *recorder, OH_AVRec
     recorderObj->config_ = recorderObj->GetOrCreateConfig();
     CHECK_AND_RETURN_RET_LOG(recorderObj->config_ != nullptr, AV_ERR_NO_MEMORY,
         "Memory allocation failed for OH_AVRecorder_Config *config!");
-    ConfigMap configMap;
-    recorderObj->recorder_->GetAVRecorderConfig(configMap);
+    AVRecorderConfigInfo configInfo;
+    recorderObj->recorder_->GetAVRecorderConfig(configInfo);
 
-    OH_AVRecorder_Location ohlocation = {0.0f, 0.0f};
-    Location location = ConvertToLocation(ohlocation);
-    recorderObj->recorder_->GetLocation(location);
-
-    OH_AVErrCode err = FillAudioVideoProfile(recorderObj, configMap);
+    OH_AVErrCode err = FillAudioVideoProfile(recorderObj, configInfo);
     CHECK_AND_RETURN_RET_LOG(err == AV_ERR_OK, err, "Failed to fill audio and video profile!");
 
-    recorderObj->config_->profile.fileFormat = static_cast<OH_AVRecorder_ContainerFormatType>(configMap["fileFormat"]);
+    recorderObj->config_->profile.fileFormat = static_cast<OH_AVRecorder_ContainerFormatType>(configInfo.fileFormat);
+    recorderObj->config_->fileGenerationMode =
+        static_cast<OH_AVRecorder_FileGenerationMode>(configInfo.fileGenerationMode);
     const std::string fdHead = "fd://";
-    recorderObj->config_->url = strdup((fdHead + std::to_string(configMap["url"])).c_str());
+    recorderObj->config_->url = strdup((fdHead + std::to_string(configInfo.url)).c_str());
     CHECK_AND_RETURN_RET_LOG(recorderObj->config_->url != nullptr, AV_ERR_NO_MEMORY,
         "Failed to allocate memory for url string!");
 
-    recorderObj->config_->maxDuration = configMap["maxDuration"];
-    recorderObj->config_->metadata.location.latitude = location.latitude;
-    recorderObj->config_->metadata.location.longitude = location.longitude;
+    recorderObj->config_->maxDuration = configInfo.maxDuration;
+    recorderObj->config_->metadata.location.latitude = configInfo.latitude;
+    recorderObj->config_->metadata.location.longitude = configInfo.longitude;
 
     *config = recorderObj->config_;
 

@@ -84,7 +84,7 @@ public:
     MOCK_METHOD(int32_t, Release, (), (override));
     MOCK_METHOD(int32_t, DestroyStub, (), (override));
     MOCK_METHOD(int32_t, DumpInfo, (int32_t fd), ());
-    MOCK_METHOD(int32_t, GetAVRecorderConfig, (ConfigMap &configMap), (override));
+    MOCK_METHOD(int32_t, GetAVRecorderConfig, (AVRecorderConfigInfo &configInfo), (override));
     MOCK_METHOD(int32_t, GetLocation, (Location &location), (override));
     MOCK_METHOD(int32_t, GetCurrentCapturerChangeInfo, (AudioRecorderChangeInfo &changeInfo), (override));
     MOCK_METHOD(int32_t, GetAvailableEncoder, (std::vector<EncoderCapabilityData> &encoderInfo), (override));

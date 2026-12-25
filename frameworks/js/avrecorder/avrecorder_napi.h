@@ -534,6 +534,7 @@ public:
     napi_status audioToSet(napi_env env, napi_value &profile, napi_value &result);
     napi_status videoToSet(napi_env env, napi_value &profile, napi_value &result);
     napi_status locationToSet(napi_env env, napi_value &location, napi_value &result);
+    napi_status metadataToSet(napi_env env, napi_value &metadata, napi_value &result);
 
 private:
     std::shared_ptr<AVRecorderConfig> value_ = nullptr;

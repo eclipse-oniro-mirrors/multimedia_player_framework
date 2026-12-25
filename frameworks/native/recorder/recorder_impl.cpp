@@ -46,10 +46,10 @@ int32_t RecorderImpl::Init()
     return MSERR_OK;
 }
 
-int32_t RecorderImpl::GetAVRecorderConfig(ConfigMap &configMap)
+int32_t RecorderImpl::GetAVRecorderConfig(AVRecorderConfigInfo &config)
 {
     CHECK_AND_RETURN_RET_LOG(recorderService_ != nullptr, MSERR_NULL_POINTER_5400102, "recorderService_ is nullptr.");
-    return recorderService_->GetAVRecorderConfig(configMap);
+    return recorderService_->GetAVRecorderConfig(config);
 }
 
 int32_t RecorderImpl::GetLocation(Location &location)
