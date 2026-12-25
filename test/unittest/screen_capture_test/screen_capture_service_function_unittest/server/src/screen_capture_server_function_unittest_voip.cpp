@@ -155,12 +155,14 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioRendererStateUpdate_007, TestSize
     SetValidConfigFile(recorderInfo);
     ASSERT_EQ(InitFileScreenCaptureServer(), MSERR_OK);
     screenCaptureServer_->SetMicrophoneEnabled(false);
-    screenCaptureServer_->audioSource_ = std::make_shared<AudioDataSourceGeneric>(AudioCombinePolicy::PASSTHROUGH,
+    // MIX_ALL + VOIP状态使CalcAudioCaptureSyncFlags的innerStart分支生效
+    screenCaptureServer_->audioSource_ = std::make_shared<AudioDataSourceGeneric>(AudioCombinePolicy::MIX_ALL,
         false);
     auto wrapper = CreateTestWrapper(screenCaptureServer_->captureConfig_.audioInfo.innerCapInfo,
         "InnerAudioCapture_voip_007", true);
     wrapper->bundleName_ = ScreenRecorderBundleName;
-    wrapper->captureState_ = AudioCapturerWrapperState::CAPTURER_RECORDING;
+    // 预置为UNKNOWN，验证SyncAudioCaptures触发StartInnerAudioCapture启动内部采集的副作用
+    wrapper->captureState_ = AudioCapturerWrapperState::CAPTURER_UNKNOWN;
     screenCaptureServer_->audioRendererState_.store(AUDIO_STATE_VOIP);
     ASSERT_EQ(screenCaptureServer_->SyncAudioCaptures(), MSERR_OK);
     EXPECT_EQ(screenCaptureServer_->innerAudioCapture_->captureState_, AudioCapturerWrapperState::CAPTURER_RECORDING);
@@ -196,9 +198,17 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioRendererStateUpdated_TelOverlay, 
     screenCaptureServer_->audioRendererState_.store(0);
     screenCaptureServer_->isInTelCall_.store(true);
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
+    // 通话状态叠加TEL位后，MIX_ALL模式应触发StartInnerAudioCapture启动内部采集
+    screenCaptureServer_->captureConfig_.audioInfo.innerCapInfo.state =
+        AVScreenCaptureParamValidationState::VALIDATION_VALID;
+    auto innerWrapper = CreateTestWrapper(screenCaptureServer_->captureConfig_.audioInfo.innerCapInfo,
+        "InnerAudioCapture_voip_tel_overlay", true);
+    innerWrapper->captureState_ = AudioCapturerWrapperState::CAPTURER_UNKNOWN;
     auto ret = screenCaptureServer_->SyncAudioCaptures();
     EXPECT_EQ(ret, MSERR_OK);
-    EXPECT_EQ(screenCaptureServer_->isInTelCall_.load(), true);
+    // 验证TEL叠加触发内部采集启动的副作用，而非验证用例预置的isInTelCall_值
+    ASSERT_NE(screenCaptureServer_->innerAudioCapture_, nullptr);
+    EXPECT_EQ(innerWrapper->captureState_, AudioCapturerWrapperState::CAPTURER_RECORDING);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, AudioRendererStateUpdated_MicStopOnTel, TestSize.Level2)
@@ -213,6 +223,10 @@ HWTEST_F(ScreenCaptureServerFunctionTest, AudioRendererStateUpdated_MicStopOnTel
     micWrapper->captureState_ = AudioCapturerWrapperState::CAPTURER_RECORDING;
     auto ret = screenCaptureServer_->SyncAudioCaptures();
     EXPECT_EQ(ret, MSERR_OK);
+    // 验证通话状态下麦克风采集被停止的副作用
+    ASSERT_NE(screenCaptureServer_->micAudioCapture_, nullptr);
+    EXPECT_FALSE(screenCaptureServer_->micAudioCapture_->IsRecording());
+    EXPECT_EQ(micWrapper->captureState_, AudioCapturerWrapperState::CAPTURER_STOPED);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, TelCallStateUpdated_SyncAudioCaptures, TestSize.Level2)

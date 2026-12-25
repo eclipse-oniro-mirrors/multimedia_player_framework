@@ -171,7 +171,21 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_Create_001, TestSize.L
     auto manager = std::make_shared<ScreenCaptureListenerManager>(listener, mockProviders.get());
     ASSERT_NE(manager, nullptr);
 
-    EXPECT_EQ(manager->UnregisterListeners(), MSERR_OK);
+    // 构造后未发生任何注册，子监听器成员均为空，断言构造副作用
+    EXPECT_EQ(manager->windowLifecycleListener_, nullptr);
+    EXPECT_EQ(manager->privateWindowListener_, nullptr);
+    EXPECT_EQ(manager->screenConnectListener_, nullptr);
+    EXPECT_EQ(manager->languageSwitchSubscriber_, nullptr);
+ 
+    // 修复：通过Mock依赖执行具体注册/反注册，断言子接口具体返回值与监听器成员状态变化
+    MockDisplayManagerActions mockDm;
+    EXPECT_CALL(mockDm, RegisterPrivateWindowListener(_)).WillOnce(Return(DMError::DM_OK));
+    EXPECT_EQ(manager->RegisterPrivateWindowListener(), MSERR_OK);
+    EXPECT_NE(manager->privateWindowListener_, nullptr);
+ 
+    EXPECT_CALL(mockDm, UnregisterPrivateWindowListener(_)).WillOnce(Return(DMError::DM_OK));
+    EXPECT_EQ(manager->UnregisterPrivateWindowListener(), MSERR_OK);
+    EXPECT_EQ(manager->privateWindowListener_, nullptr);
     MEDIA_LOGI("ListenerManager_Create_001 end");
 }
 
@@ -185,9 +199,16 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_RegisterNone_001, Test
     auto manager = std::make_shared<ScreenCaptureListenerManager>(listener, mockProviders.get());
     ASSERT_NE(manager, nullptr);
 
-    std::vector<int32_t> windowIdList;
+    std::vector<int32_t> windowIdList = {1};
     int32_t appPid = 100;
     ASSERT_EQ(manager->RegisterListeners(LF_NONE, {windowIdList, appPid}), MSERR_OK);
+
+    // 修复：LF_NONE分支不执行任何子注册，断言子监听器成员与注册参数均未被修改
+    EXPECT_EQ(manager->windowLifecycleListener_, nullptr);
+    EXPECT_EQ(manager->privateWindowListener_, nullptr);
+    EXPECT_EQ(manager->screenConnectListener_, nullptr);
+    EXPECT_EQ(manager->languageSwitchSubscriber_, nullptr);
+    EXPECT_TRUE(manager->registerParams_.windowIdList.empty());
 
     manager->UnregisterListeners();
     MEDIA_LOGI("ListenerManager_RegisterNone_001 end");
@@ -264,8 +285,15 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_UnregisterNone_001, Te
     auto manager = std::make_shared<ScreenCaptureListenerManager>(listener, mockProviders.get());
     ASSERT_NE(manager, nullptr);
 
+    // 预置：已注册的隐私窗口监听器，用于验证LF_NONE分支不触发反注册
+    auto registered = sptr<PrivateWindowListenerWrapper>::MakeSptr(listener);
+    manager->privateWindowListener_ = registered;
+ 
     ASSERT_EQ(manager->UnregisterListeners(LF_NONE), MSERR_OK);
 
+    // 修复：LF_NONE分支不执行任何子反注册，断言已注册的监听器成员未被置空
+    EXPECT_EQ(manager->privateWindowListener_, registered);
+ 
     manager->UnregisterListeners();
     MEDIA_LOGI("ListenerManager_UnregisterNone_001 end");
 }
@@ -294,7 +322,18 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_ServerIntegration_001,
     ASSERT_EQ(screenCaptureServer_->SetCaptureMode(config_.captureMode), MSERR_OK);
     ASSERT_EQ(screenCaptureServer_->SetDataType(config_.dataType), MSERR_OK);
 
-    ASSERT_NE(screenCaptureServer_->listenerManager_, nullptr);
+    auto manager = screenCaptureServer_->listenerManager_;
+    ASSERT_NE(manager, nullptr);
+ 
+    // 修复：补充 listenerManager_ 业务行为断言：通过Mock依赖验证注册副作用、具体返回值与成员状态变化
+    MockDisplayManagerActions mockDm;
+    EXPECT_CALL(mockDm, RegisterPrivateWindowListener(_)).WillOnce(Return(DMError::DM_OK));
+    EXPECT_EQ(manager->RegisterPrivateWindowListener(), MSERR_OK);
+    EXPECT_NE(manager->privateWindowListener_, nullptr);
+ 
+    EXPECT_CALL(mockDm, UnregisterPrivateWindowListener(_)).WillOnce(Return(DMError::DM_OK));
+    EXPECT_EQ(manager->UnregisterPrivateWindowListener(), MSERR_OK);
+    EXPECT_EQ(manager->privateWindowListener_, nullptr);
 
     screenCaptureServer_->Release();
     MEDIA_LOGI("ListenerManager_ServerIntegration_001 end");
@@ -309,11 +348,34 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_MultiCapabilityCheck_0
     params.windowIdList = {1};
     params.appPid = 100;
     uint32_t flags = LF_WIN_LIFECYCLE | LF_PRIVATE_WIN | LF_SCREEN_CONN;
+ 
+    auto mockSession = InjectMockSceneSessionManagerLite();
+    MockDisplayManagerActions mockDm;
+    MockScreenManagerActions mockSm;
+    EXPECT_CALL(*mockSession, RegisterSessionLifecycleListenerByIds(_, _))
+        .WillRepeatedly(Return(Rosen::WMError::WM_OK));
+    EXPECT_CALL(mockDm, RegisterPrivateWindowListener(_)).WillRepeatedly(Return(DMError::DM_OK));
+    EXPECT_CALL(mockSm, RegisterScreenListener(_)).WillRepeatedly(Return(DMError::DM_OK));
+ 
     ASSERT_EQ(manager->RegisterListeners(flags, params), MSERR_OK);
-    ASSERT_EQ((flags & LF_WIN_LIFECYCLE) != 0, true);
-    ASSERT_EQ((flags & LF_PRIVATE_WIN) != 0, true);
-    ASSERT_EQ((flags & LF_LANG_SWITCH) != 0, false);
-    manager->UnregisterListeners(flags);
+ 
+    // 修复：去掉恒真的标志位运算断言，改断言聚合注册的各子监听器成员副作用与参数拷贝
+    EXPECT_NE(manager->windowLifecycleListener_, nullptr);
+    EXPECT_NE(manager->privateWindowListener_, nullptr);
+    EXPECT_NE(manager->screenConnectListener_, nullptr);
+    EXPECT_EQ(manager->registerParams_.windowIdList, params.windowIdList);
+ 
+    // 修复：反注册后断言子监听器成员被置空
+    EXPECT_CALL(*mockSession, UnregisterSessionLifecycleListener(_))
+        .WillRepeatedly(Return(Rosen::WMError::WM_OK));
+    EXPECT_CALL(mockDm, UnregisterPrivateWindowListener(_)).WillRepeatedly(Return(DMError::DM_OK));
+    EXPECT_CALL(mockSm, UnregisterScreenListener(_)).WillRepeatedly(Return(DMError::DM_OK));
+    ASSERT_EQ(manager->UnregisterListeners(flags), MSERR_OK);
+    EXPECT_EQ(manager->windowLifecycleListener_, nullptr);
+    EXPECT_EQ(manager->privateWindowListener_, nullptr);
+    EXPECT_EQ(manager->screenConnectListener_, nullptr);
+ 
+    ClearMockSceneSessionManagerLite();
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_WrapperLifecycleEvent_001, TestSize.Level2)
@@ -467,6 +529,12 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_ParamsAssignment_001, 
     int32_t ret = manager->RegisterListeners(flags, params);
     EXPECT_EQ(ret, MSERR_OK);
 
+    // 修复：断言参数赋值副作用（registerParams_ 拷贝），而非仅断言恒为 MSERR_OK 的聚合接口返回值
+    EXPECT_EQ(manager->registerParams_.windowIdList, params.windowIdList);
+    EXPECT_EQ(manager->registerParams_.appPid, params.appPid);
+    EXPECT_EQ(manager->registerParams_.appBundleName, "testBundle");
+    EXPECT_EQ(manager->registerParams_.appIndex, 1);
+ 
     manager->UnregisterListeners(flags);
     MEDIA_LOGI("ListenerManager_ParamsAssignment_001 end");
 }
@@ -480,10 +548,18 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_RegisterPrivateWindowE
     ListenerRegisterParams params;
     params.windowIdList = {};
 
+    // 修复：通过Mock依赖断言注册副作用（成员非空）与反注册后成员置空，而非仅断言恒为 MSERR_OK 的聚合接口返回值
+    MockDisplayManagerActions mockDm;
+    EXPECT_CALL(mockDm, RegisterPrivateWindowListener(_)).WillOnce(Return(DMError::DM_OK));
+ 
     int32_t ret = manager->RegisterListeners(LF_PRIVATE_WIN, params);
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_NE(manager->privateWindowListener_, nullptr);
+ 
+    EXPECT_CALL(mockDm, UnregisterPrivateWindowListener(_)).WillOnce(Return(DMError::DM_OK));
+    EXPECT_EQ(manager->UnregisterListeners(LF_PRIVATE_WIN), MSERR_OK);
+    EXPECT_EQ(manager->privateWindowListener_, nullptr);
 
-    manager->UnregisterListeners(LF_PRIVATE_WIN);
     MEDIA_LOGI("ListenerManager_RegisterPrivateWindowEmptyList_001 end");
 }
 
@@ -496,10 +572,18 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_RegisterScreenConnectE
     ListenerRegisterParams params;
     params.windowIdList = {};
 
+    // 修复：通过Mock依赖断言注册副作用（成员非空）与反注册后成员置空，而非仅断言恒为 MSERR_OK 的聚合接口返回值
+    MockScreenManagerActions mockSm;
+    EXPECT_CALL(mockSm, RegisterScreenListener(_)).WillOnce(Return(DMError::DM_OK));
+ 
     int32_t ret = manager->RegisterListeners(LF_SCREEN_CONN, params);
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_NE(manager->screenConnectListener_, nullptr);
+ 
+    EXPECT_CALL(mockSm, UnregisterScreenListener(_)).WillOnce(Return(DMError::DM_OK));
+    EXPECT_EQ(manager->UnregisterListeners(LF_SCREEN_CONN), MSERR_OK);
+    EXPECT_EQ(manager->screenConnectListener_, nullptr);
 
-    manager->UnregisterListeners(LF_SCREEN_CONN);
     MEDIA_LOGI("ListenerManager_RegisterScreenConnectEmptyList_001 end");
 }
 
@@ -515,6 +599,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_RegisterLanguageSwitch
     int32_t ret = manager->RegisterListeners(LF_LANG_SWITCH, params);
     EXPECT_EQ(ret, MSERR_OK);
 
+    // 修复：断言聚合注册的子监听器副作用：语言切换订阅器wrapper已创建，而非仅断言恒为 MSERR_OK 的返回值
+    EXPECT_NE(manager->languageSwitchSubscriber_, nullptr);
+ 
     manager->UnregisterListeners(LF_LANG_SWITCH);
     MEDIA_LOGI("ListenerManager_RegisterLanguageSwitchEmptyList_001 end");
 }
@@ -531,6 +618,9 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_RegisterListenersEmpty
     int32_t ret = manager->RegisterListeners(LF_ACCOUNT, params);
     EXPECT_EQ(ret, MSERR_OK);
 
+    // 修复：断言聚合注册的子监听器副作用：账号观察回调wrapper已创建，而非仅断言恒为 MSERR_OK 的返回值
+    EXPECT_NE(manager->accountObserverCallback_, nullptr);
+ 
     manager->UnregisterListeners(LF_ACCOUNT);
     MEDIA_LOGI("ListenerManager_RegisterListenersEmptyList_001 end");
 }
@@ -558,13 +648,29 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_DeathRecipientAlreadyS
     ListenerRegisterParams params;
     params.windowIdList = {1};
 
+    // 修复：通过Mock依赖断言注册副作用与重复注册幂等性（监听器/死亡通知成员未被替换），而非仅断言恒为 MSERR_OK 的返回值
+    auto mockSession = InjectMockSceneSessionManagerLite();
+    // 幂等语义：仅首次注册调用底层IPC，重复注册提前返回不再调用（WillOnce=恰好1次，多余调用将失败）
+    EXPECT_CALL(*mockSession, RegisterSessionLifecycleListenerByIds(_, _))
+        .WillOnce(Return(Rosen::WMError::WM_OK));
+
     int32_t ret = manager->RegisterListeners(LF_WIN_LIFECYCLE, params);
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_NE(manager->windowLifecycleListener_, nullptr);
+    EXPECT_NE(manager->lifecycleListenerDeathRecipient_, nullptr);
+    auto firstListener = manager->windowLifecycleListener_;
+    auto firstRecipient = manager->lifecycleListenerDeathRecipient_;
 
     ret = manager->RegisterListeners(LF_WIN_LIFECYCLE, params);
     EXPECT_EQ(ret, MSERR_OK);
+    // 重复注册幂等：成员未被替换
+    EXPECT_EQ(manager->windowLifecycleListener_, firstListener);
+    EXPECT_EQ(manager->lifecycleListenerDeathRecipient_, firstRecipient);
 
-    manager->UnregisterListeners(LF_WIN_LIFECYCLE);
+    EXPECT_CALL(*mockSession, UnregisterSessionLifecycleListener(_)).WillOnce(Return(Rosen::WMError::WM_OK));
+    EXPECT_EQ(manager->UnregisterListeners(LF_WIN_LIFECYCLE), MSERR_OK);
+    EXPECT_EQ(manager->windowLifecycleListener_, nullptr);
+    ClearMockSceneSessionManagerLite();
     MEDIA_LOGI("ListenerManager_DeathRecipientAlreadySetup_001 end");
 }
 
@@ -787,10 +893,21 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_RegisterAppLifecycle_0
     params.appIndex = 0;
     params.appPid = 1000;
 
+    // 修复：通过Mock依赖断言注册副作用（成员非空）、参数赋值与反注册后成员置空，而非仅断言恒为 MSERR_OK 的返回值
+    auto mockSession = InjectMockSceneSessionManagerLite();
+    EXPECT_CALL(*mockSession, RegisterSessionLifecycleListenerByAppInstance(_, _, _, _))
+        .WillOnce(Return(Rosen::WMError::WM_OK));
+ 
     int32_t ret = manager->RegisterListeners(LF_APP_LIFECYCLE, params);
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_NE(manager->appLifecycleListener_, nullptr);
+    EXPECT_EQ(manager->registerParams_.appBundleName, "com.test.app");
+    EXPECT_EQ(manager->registerParams_.appIndex, 0);
 
-    manager->UnregisterListeners(LF_APP_LIFECYCLE);
+    EXPECT_CALL(*mockSession, UnregisterSessionLifecycleListener(_)).WillOnce(Return(Rosen::WMError::WM_OK));
+    EXPECT_EQ(manager->UnregisterListeners(LF_APP_LIFECYCLE), MSERR_OK);
+    EXPECT_EQ(manager->appLifecycleListener_, nullptr);
+    ClearMockSceneSessionManagerLite();
     MEDIA_LOGI("ListenerManager_RegisterAppLifecycle_001 end");
 }
 
@@ -805,13 +922,26 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_AppLifecycleAlreadyReg
     params.appIndex = 0;
     params.appPid = 1000;
 
+    // 修复：通过Mock依赖断言重复注册幂等性（成员未被替换）与反注册后成员置空，而非仅断言恒为 MSERR_OK 的返回值
+    auto mockSession = InjectMockSceneSessionManagerLite();
+    // 幂等语义：仅首次注册调用底层IPC，重复注册提前返回不再调用（WillOnce=恰好1次，多余调用将失败）
+    EXPECT_CALL(*mockSession, RegisterSessionLifecycleListenerByAppInstance(_, _, _, _))
+        .WillOnce(Return(Rosen::WMError::WM_OK));
+ 
     int32_t ret = manager->RegisterListeners(LF_APP_LIFECYCLE, params);
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_NE(manager->appLifecycleListener_, nullptr);
+    auto firstListener = manager->appLifecycleListener_;
 
     ret = manager->RegisterListeners(LF_APP_LIFECYCLE, params);
     EXPECT_EQ(ret, MSERR_OK);
+    // 重复注册幂等：监听器成员未被替换
+    EXPECT_EQ(manager->appLifecycleListener_, firstListener);
 
-    manager->UnregisterListeners(LF_APP_LIFECYCLE);
+    EXPECT_CALL(*mockSession, UnregisterSessionLifecycleListener(_)).WillOnce(Return(Rosen::WMError::WM_OK));
+    EXPECT_EQ(manager->UnregisterListeners(LF_APP_LIFECYCLE), MSERR_OK);
+    EXPECT_EQ(manager->appLifecycleListener_, nullptr);
+    ClearMockSceneSessionManagerLite();
     MEDIA_LOGI("ListenerManager_AppLifecycleAlreadyRegistered_001 end");
 }
 
@@ -822,11 +952,18 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_UnregisterAppLifecycle
     auto manager = screenCaptureServer_->listenerManager_;
     ASSERT_NE(manager, nullptr);
 
+    // 预置：app生命周期监听器未注册
+    EXPECT_EQ(manager->appLifecycleListener_, nullptr);
+
     int32_t ret = manager->UnregisterListeners(LF_APP_LIFECYCLE);
     EXPECT_EQ(ret, MSERR_OK);
 
-    ret = manager->UnregisterListeners(LF_APP_LIFECYCLE);
+    // 修复：断言重复反注册幂等副作用：监听器成员保持为空且未被创建，而非仅断言恒为 MSERR_OK 的返回值
+    EXPECT_EQ(manager->appLifecycleListener_, nullptr);
+    ret = manager->UnregisterAppLifecycleListener();
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_EQ(manager->appLifecycleListener_, nullptr);
+
     MEDIA_LOGI("ListenerManager_UnregisterAppLifecycleAlreadyUnregistered_001 end");
 }
 
@@ -877,12 +1014,34 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_MultiFlagRegistration_
     ListenerRegisterParams params;
     params.windowIdList = {1};
     params.appPid = 100;
-
     uint32_t flags = LF_WIN_LIFECYCLE | LF_PRIVATE_WIN | LF_SCREEN_CONN;
+     
+    // 修复（与MultiCapabilityCheck_001差异化）：窗口生命周期子注册失败场景，
+    // 断言聚合接口仍返回MSERR_OK，且成功子项成员非空、失败子项监听器成员保留现状
+    auto mockSession = InjectMockSceneSessionManagerLite();
+    MockDisplayManagerActions mockDm;
+    MockScreenManagerActions mockSm;
+    EXPECT_CALL(*mockSession, RegisterSessionLifecycleListenerByIds(_, _))
+        .WillOnce(Return(Rosen::WMError::WM_ERROR_NULLPTR));
+    EXPECT_CALL(mockDm, RegisterPrivateWindowListener(_)).WillOnce(Return(DMError::DM_OK));
+    EXPECT_CALL(mockSm, RegisterScreenListener(_)).WillOnce(Return(DMError::DM_OK));
+
     int32_t ret = manager->RegisterListeners(flags, params);
     EXPECT_EQ(ret, MSERR_OK);
+    // 注册失败的子项：监听器成员在调用前已创建，注册失败后保留
+    EXPECT_NE(manager->windowLifecycleListener_, nullptr);
+    // 注册成功的子项：成员非空
+    EXPECT_NE(manager->privateWindowListener_, nullptr);
+    EXPECT_NE(manager->screenConnectListener_, nullptr);
 
-    manager->UnregisterListeners(flags);
+    // 修复：反注册后断言成员被置空
+    EXPECT_CALL(*mockSession, UnregisterSessionLifecycleListener(_)).WillRepeatedly(Return(Rosen::WMError::WM_OK));
+    EXPECT_CALL(mockDm, UnregisterPrivateWindowListener(_)).WillRepeatedly(Return(DMError::DM_OK));
+    EXPECT_CALL(mockSm, UnregisterScreenListener(_)).WillRepeatedly(Return(DMError::DM_OK));
+    EXPECT_EQ(manager->UnregisterListeners(flags), MSERR_OK);
+    EXPECT_EQ(manager->privateWindowListener_, nullptr);
+    EXPECT_EQ(manager->screenConnectListener_, nullptr);
+    ClearMockSceneSessionManagerLite();
     MEDIA_LOGI("ListenerManager_MultiFlagRegistration_001 end");
 }
 
@@ -898,10 +1057,39 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_AllFlags_001, TestSize
     params.appBundleName = "test.app";
     params.appIndex = 0;
 
+    // 修复：通过Mock依赖断言LF_ALL下各子监听器成员注册副作用，而非仅断言恒为 MSERR_OK 的返回值
+    auto mockSession = InjectMockSceneSessionManagerLite();
+    MockDisplayManagerActions mockDm;
+    MockScreenManagerActions mockSm;
+    EXPECT_CALL(*mockSession, RegisterSessionLifecycleListenerByIds(_, _))
+        .WillRepeatedly(Return(Rosen::WMError::WM_OK));
+    EXPECT_CALL(*mockSession, RegisterSessionLifecycleListenerByAppInstance(_, _, _, _))
+        .WillRepeatedly(Return(Rosen::WMError::WM_OK));
+    EXPECT_CALL(mockDm, RegisterPrivateWindowListener(_)).WillRepeatedly(Return(DMError::DM_OK));
+    EXPECT_CALL(mockSm, RegisterScreenListener(_)).WillRepeatedly(Return(DMError::DM_OK));
+
     int32_t ret = manager->RegisterListeners(LF_ALL, params);
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_NE(manager->windowLifecycleListener_, nullptr);
+    EXPECT_NE(manager->windowInfoChangedListener_, nullptr);
+    EXPECT_NE(manager->privateWindowListener_, nullptr);
+    EXPECT_NE(manager->screenConnectListener_, nullptr);
+    EXPECT_NE(manager->languageSwitchSubscriber_, nullptr);
+    EXPECT_NE(manager->accountObserverCallback_, nullptr);
+    EXPECT_NE(manager->audioRendererCallback_, nullptr);
+    EXPECT_NE(manager->appLifecycleListener_, nullptr);
 
-    manager->UnregisterListeners(LF_ALL);
+    // 修复：反注册后断言子监听器成员被置空
+    EXPECT_CALL(*mockSession, UnregisterSessionLifecycleListener(_))
+        .WillRepeatedly(Return(Rosen::WMError::WM_OK));
+    EXPECT_CALL(mockDm, UnregisterPrivateWindowListener(_)).WillRepeatedly(Return(DMError::DM_OK));
+    EXPECT_CALL(mockSm, UnregisterScreenListener(_)).WillRepeatedly(Return(DMError::DM_OK));
+    EXPECT_EQ(manager->UnregisterListeners(LF_ALL), MSERR_OK);
+    EXPECT_EQ(manager->windowLifecycleListener_, nullptr);
+    EXPECT_EQ(manager->privateWindowListener_, nullptr);
+    EXPECT_EQ(manager->screenConnectListener_, nullptr);
+    EXPECT_EQ(manager->appLifecycleListener_, nullptr);
+    ClearMockSceneSessionManagerLite();
     MEDIA_LOGI("ListenerManager_AllFlags_001 end");
 }
 
@@ -918,10 +1106,18 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_AudioRendererAlreadyRe
     int32_t ret = manager->RegisterListeners(LF_AUDIO_RENDERER, params);
     EXPECT_EQ(ret, MSERR_OK);
 
+    // 修复：断言注册副作用：音频渲染回调成员已创建，而非仅断言恒为 MSERR_OK 的返回值
+    EXPECT_NE(manager->audioRendererCallback_, nullptr);
+    auto firstCallback = manager->audioRendererCallback_;
+ 
     ret = manager->RegisterListeners(LF_AUDIO_RENDERER, params);
     EXPECT_EQ(ret, MSERR_OK);
-
+    // 修复：断言重复注册幂等性：回调成员未被替换
+    EXPECT_EQ(manager->audioRendererCallback_, firstCallback);
+ 
     manager->UnregisterListeners(LF_AUDIO_RENDERER);
+    // 修复：反注册后回调成员置空
+    EXPECT_EQ(manager->audioRendererCallback_, nullptr);
     MEDIA_LOGI("ListenerManager_AudioRendererAlreadyRegistered_001 end");
 }
 
@@ -934,13 +1130,26 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_WindowLifecycleAlready
     ListenerRegisterParams params;
     params.windowIdList = {1};
 
+    // 修复：通过Mock依赖断言重复注册幂等性（成员未被替换）与反注册后成员置空，而非仅断言恒为 MSERR_OK 的返回值
+    auto mockSession = InjectMockSceneSessionManagerLite();
+    // 幂等语义：仅首次注册调用底层IPC，重复注册提前返回不再调用（WillOnce=恰好1次，多余调用将失败）
+    EXPECT_CALL(*mockSession, RegisterSessionLifecycleListenerByIds(_, _))
+        .WillOnce(Return(Rosen::WMError::WM_OK));
+
     int32_t ret = manager->RegisterListeners(LF_WIN_LIFECYCLE, params);
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_NE(manager->windowLifecycleListener_, nullptr);
+    auto firstListener = manager->windowLifecycleListener_;
 
     ret = manager->RegisterListeners(LF_WIN_LIFECYCLE, params);
     EXPECT_EQ(ret, MSERR_OK);
+    // 重复注册幂等：监听器成员未被替换
+    EXPECT_EQ(manager->windowLifecycleListener_, firstListener);
 
-    manager->UnregisterListeners(LF_WIN_LIFECYCLE);
+    EXPECT_CALL(*mockSession, UnregisterSessionLifecycleListener(_)).WillOnce(Return(Rosen::WMError::WM_OK));
+    EXPECT_EQ(manager->UnregisterListeners(LF_WIN_LIFECYCLE), MSERR_OK);
+    EXPECT_EQ(manager->windowLifecycleListener_, nullptr);
+    ClearMockSceneSessionManagerLite();
     MEDIA_LOGI("ListenerManager_WindowLifecycleAlreadyRegistered_001 end");
 }
 
@@ -953,11 +1162,18 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_WindowInfoAlreadyRegis
     ListenerRegisterParams params;
     params.windowIdList = {1};
 
+    // 修复：断言注册副作用（监听器成员已创建且兴趣窗口ID已设置）与重复注册幂等性（成员未被替换），
+    // 而非仅断言恒为 MSERR_OK 的聚合接口返回值
     int32_t ret = manager->RegisterListeners(LF_WIN_INFO, params);
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_NE(manager->windowInfoChangedListener_, nullptr);
+    EXPECT_EQ(manager->windowInfoChangedListener_->interestWindowId_, 1);
+    auto firstListener = manager->windowInfoChangedListener_;
 
     ret = manager->RegisterListeners(LF_WIN_INFO, params);
     EXPECT_EQ(ret, MSERR_OK);
+    // 重复注册幂等：监听器成员未被替换
+    EXPECT_EQ(manager->windowInfoChangedListener_, firstListener);
 
     manager->UnregisterListeners(LF_WIN_INFO);
     MEDIA_LOGI("ListenerManager_WindowInfoAlreadyRegistered_001 end");
@@ -971,13 +1187,25 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_PrivateWindowAlreadyRe
 
     ListenerRegisterParams params;
 
+    // 修复：通过Mock依赖断言注册副作用、重复注册幂等性（成员未被替换）与反注册后成员置空，
+    // 而非仅断言恒为 MSERR_OK 的聚合接口返回值
+    MockDisplayManagerActions mockDm;
+    // 幂等语义：仅首次注册调用底层IPC，重复注册提前返回不再调用（WillOnce=恰好1次，多余调用将失败）
+    EXPECT_CALL(mockDm, RegisterPrivateWindowListener(_)).WillOnce(Return(DMError::DM_OK));
+
     int32_t ret = manager->RegisterListeners(LF_PRIVATE_WIN, params);
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_NE(manager->privateWindowListener_, nullptr);
+    auto firstListener = manager->privateWindowListener_;
 
     ret = manager->RegisterListeners(LF_PRIVATE_WIN, params);
     EXPECT_EQ(ret, MSERR_OK);
+    // 重复注册幂等：监听器成员未被替换
+    EXPECT_EQ(manager->privateWindowListener_, firstListener);
 
-    manager->UnregisterListeners(LF_PRIVATE_WIN);
+    EXPECT_CALL(mockDm, UnregisterPrivateWindowListener(_)).WillOnce(Return(DMError::DM_OK));
+    EXPECT_EQ(manager->UnregisterListeners(LF_PRIVATE_WIN), MSERR_OK);
+    EXPECT_EQ(manager->privateWindowListener_, nullptr);
     MEDIA_LOGI("ListenerManager_PrivateWindowAlreadyRegistered_001 end");
 }
 
@@ -989,13 +1217,25 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_ScreenConnectAlreadyRe
 
     ListenerRegisterParams params;
 
+    // 修复：通过Mock依赖断言注册副作用、重复注册幂等性（成员未被替换）与反注册后成员置空，
+    // 而非仅断言恒为 MSERR_OK 的聚合接口返回值
+    MockScreenManagerActions mockSm;
+    // 幂等语义：仅首次注册调用底层IPC，重复注册提前返回不再调用（WillOnce=恰好1次，多余调用将失败）
+    EXPECT_CALL(mockSm, RegisterScreenListener(_)).WillOnce(Return(DMError::DM_OK));
+
     int32_t ret = manager->RegisterListeners(LF_SCREEN_CONN, params);
     EXPECT_EQ(ret, MSERR_OK);
+    EXPECT_NE(manager->screenConnectListener_, nullptr);
+    auto firstListener = manager->screenConnectListener_;
 
     ret = manager->RegisterListeners(LF_SCREEN_CONN, params);
     EXPECT_EQ(ret, MSERR_OK);
+    // 重复注册幂等：监听器成员未被替换
+    EXPECT_EQ(manager->screenConnectListener_, firstListener);
 
-    manager->UnregisterListeners(LF_SCREEN_CONN);
+    EXPECT_CALL(mockSm, UnregisterScreenListener(_)).WillOnce(Return(DMError::DM_OK));
+    EXPECT_EQ(manager->UnregisterListeners(LF_SCREEN_CONN), MSERR_OK);
+    EXPECT_EQ(manager->screenConnectListener_, nullptr);
     MEDIA_LOGI("ListenerManager_ScreenConnectAlreadyRegistered_001 end");
 }
 
@@ -1010,8 +1250,15 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ListenerManager_LanguageSwitchAlreadyR
     int32_t ret = manager->RegisterListeners(LF_LANG_SWITCH, params);
     EXPECT_EQ(ret, MSERR_OK);
 
+    // 修复：断言注册副作用（订阅器wrapper已创建）与重复注册幂等性（成员未被替换），
+    // 而非仅断言恒为 MSERR_OK 的聚合接口返回值
+    EXPECT_NE(manager->languageSwitchSubscriber_, nullptr);
+    auto firstSubscriber = manager->languageSwitchSubscriber_;
+ 
     ret = manager->RegisterListeners(LF_LANG_SWITCH, params);
     EXPECT_EQ(ret, MSERR_OK);
+    // 重复注册幂等：订阅器成员未被替换
+    EXPECT_EQ(manager->languageSwitchSubscriber_, firstSubscriber);
 
     manager->UnregisterListeners(LF_LANG_SWITCH);
     MEDIA_LOGI("ListenerManager_LanguageSwitchAlreadyRegistered_001 end");

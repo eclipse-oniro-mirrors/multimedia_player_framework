@@ -83,7 +83,7 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ShouldShowSensitiveCheckBox_BothTrue_0
 {
     screenCaptureServer_->isPresentPickerPopWindow_ = false;
     screenCaptureServer_->captureConfig_.dataType = DataType::ORIGINAL_STREAM;
-    EXPECT_TRUE(screenCaptureServer_->ShouldShowSensitiveCheckBox());
+    EXPECT_EQ(screenCaptureServer_->ShouldShowSensitiveCheckBox(), true);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ParseAppMissionIds_001, TestSize.Level2)
@@ -92,8 +92,12 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ParseAppMissionIds_001, TestSize.Level
     appInformation["bundleName"] = "bundleName_001";
     appInformation["appIndex"] = 0;
     screenCaptureServer_->missionInfos_ = {{42, true}};
-    EXPECT_TRUE(screenCaptureServer_->ParseAppMissionIds(appInformation));
-    EXPECT_TRUE(screenCaptureServer_->missionInfos_.empty());
+    bool ret = screenCaptureServer_->ParseAppMissionIds(appInformation);
+    // SetMissionInfos(-1) is called first: the preset mission 42 must be cleared.
+    EXPECT_EQ(screenCaptureServer_->missionInfos_.size(), 0u);
+    // The pending-mission flag is reset while waiting for the registered app's mission.
+    EXPECT_EQ(screenCaptureServer_->appMissionArrived_.load(), false);
+    EXPECT_EQ(ret, true);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ParseAppMissionIds_NullInput_001, TestSize.Level2)
@@ -263,7 +267,11 @@ HWTEST_F(ScreenCaptureServerFunctionTest, UpdatePrivacyUsingPermissionState_NonS
 {
     screenCaptureServer_->appInfo_.appUid = 100; // != ROOT_UID -> IsUserPrivacyAuthorityNeeded() == true
     constexpr auto otherState = static_cast<VideoPermissionState>(2); // not START_VIDEO(0) nor STOP_VIDEO(1)
-    EXPECT_TRUE(screenCaptureServer_->UpdatePrivacyUsingPermissionState(otherState));
+    AVScreenCaptureState stateBefore = screenCaptureServer_->captureState_;
+    EXPECT_EQ(screenCaptureServer_->UpdatePrivacyUsingPermissionState(otherState), true);
+    // Neither START_VIDEO nor STOP_VIDEO is handled: no permission record is touched and
+    // the capture state must stay unchanged on this pass-through path.
+    EXPECT_EQ(screenCaptureServer_->captureState_, stateBefore);
 }
 
 namespace {

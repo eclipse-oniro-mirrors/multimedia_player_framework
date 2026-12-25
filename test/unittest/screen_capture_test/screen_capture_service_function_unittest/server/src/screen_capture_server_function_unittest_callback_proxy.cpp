@@ -59,78 +59,100 @@ protected:
 /**
  * @tc.name    : OnError_NullCb_001
  * @tc.number  : OnError_NullCb_001
- * @tc.desc    : Test OnError when screenCaptureCb_ is nullptr (null branch)
+ * @tc.desc    : Test OnError when screenCaptureCb_ is nullptr (null branch), 
+ *               then verify args forwarding after SetCallback
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnError_NullCb_001, TestSize.Level1)
 {
     EXPECT_CALL(*mockCb_, OnError(_, _)).Times(0);
     proxy_->OnError(ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL, 100);
+    ScreenCaptureErrorType outType = ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_EXTEND_START;
+    int32_t outCode = -1;
     proxy_->SetCallback(mockCb_);
-    EXPECT_CALL(*mockCb_, OnError(_, _)).Times(1);
+    EXPECT_CALL(*mockCb_, OnError(_, _)).Times(1).WillOnce(
+        DoAll(SaveArg<0>(&outType), SaveArg<1>(&outCode)));
     proxy_->OnError(ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL, 100);
+    EXPECT_EQ(outType, ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL);
+    EXPECT_EQ(outCode, 100);
 }
 
 /**
  * @tc.name    : OnAudioBufferAvailable_NullCb_001
  * @tc.number  : OnAudioBufferAvailable_NullCb_001
- * @tc.desc    : Test OnAudioBufferAvailable when screenCaptureCb_ is nullptr (null branch)
+ * @tc.desc    : Test OnAudioBufferAvailable when screenCaptureCb_ is nullptr (null branch), 
+ *               then verify args forwarding
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnAudioBufferAvailable_NullCb_001, TestSize.Level1)
 {
     proxy_->SetBufferActive(true);
     EXPECT_CALL(*mockCb_, OnAudioBufferAvailable(_, _)).Times(0);
     proxy_->OnAudioBufferAvailable(true, AudioCaptureSourceType::SOURCE_DEFAULT);
+    bool outReady = false;
+    AudioCaptureSourceType outType = AudioCaptureSourceType::SOURCE_INVALID;
     proxy_->SetCallback(mockCb_);
-    EXPECT_CALL(*mockCb_, OnAudioBufferAvailable(true, AudioCaptureSourceType::SOURCE_DEFAULT)).Times(1);
+    EXPECT_CALL(*mockCb_, OnAudioBufferAvailable(_, _)).Times(1).WillOnce(
+        DoAll(SaveArg<0>(&outReady), SaveArg<1>(&outType)));
     proxy_->OnAudioBufferAvailable(true, AudioCaptureSourceType::SOURCE_DEFAULT);
+    EXPECT_EQ(outReady, true);
+    EXPECT_EQ(outType, AudioCaptureSourceType::SOURCE_DEFAULT);
 }
 
 /**
  * @tc.name    : OnStateChange_NullCb_001
  * @tc.number  : OnStateChange_NullCb_001
- * @tc.desc    : Test OnStateChange when screenCaptureCb_ is nullptr (null branch)
+ * @tc.desc    : Test OnStateChange when screenCaptureCb_ is nullptr (null branch), 
+ *               then verify state forwarding
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnStateChange_NullCb_001, TestSize.Level1)
 {
     EXPECT_CALL(*mockCb_, OnStateChange(_)).Times(0);
     proxy_->OnStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STARTED);
+    AVScreenCaptureStateCode outState = AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVALID;
     proxy_->SetCallback(mockCb_);
-    EXPECT_CALL(*mockCb_, OnStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STARTED)).Times(1);
+    EXPECT_CALL(*mockCb_, OnStateChange(_)).Times(1).WillOnce(SaveArg<0>(&outState));
     proxy_->OnStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STARTED);
+    EXPECT_EQ(outState, AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STARTED);
 }
 
 /**
  * @tc.name    : OnDisplaySelected_NullCb_001
  * @tc.number  : OnDisplaySelected_NullCb_001
- * @tc.desc    : Test OnDisplaySelected when screenCaptureCb_ is nullptr (null branch)
+ * @tc.desc    : Test OnDisplaySelected when screenCaptureCb_ is nullptr (null branch), 
+ *               then verify displayId forwarding
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnDisplaySelected_NullCb_001, TestSize.Level1)
 {
     EXPECT_CALL(*mockCb_, OnDisplaySelected(_)).Times(0);
     proxy_->OnDisplaySelected(1);
+    uint64_t outDisplayId = 0;
     proxy_->SetCallback(mockCb_);
-    EXPECT_CALL(*mockCb_, OnDisplaySelected(1)).Times(1);
+    EXPECT_CALL(*mockCb_, OnDisplaySelected(_)).Times(1).WillOnce(SaveArg<0>(&outDisplayId));
     proxy_->OnDisplaySelected(1);
+    EXPECT_EQ(outDisplayId, 1U);
 }
 
 /**
  * @tc.name    : OnCaptureContentChanged_NullCb_001
  * @tc.number  : OnCaptureContentChanged_NullCb_001
- * @tc.desc    : Test OnCaptureContentChanged when screenCaptureCb_ is nullptr (null branch)
+ * @tc.desc    : Test OnCaptureContentChanged when screenCaptureCb_ is nullptr (null branch), 
+ *               then verify event forwarding
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnCaptureContentChanged_NullCb_001, TestSize.Level1)
 {
     EXPECT_CALL(*mockCb_, OnCaptureContentChanged(_, _)).Times(0);
     proxy_->OnCaptureContentChanged(AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE, nullptr);
+    AVScreenCaptureContentChangedEvent outEvent = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE;
     proxy_->SetCallback(mockCb_);
-    EXPECT_CALL(*mockCb_, OnCaptureContentChanged(_, _)).Times(1);
+    EXPECT_CALL(*mockCb_, OnCaptureContentChanged(_, _)).Times(1).WillOnce(SaveArg<0>(&outEvent));
     proxy_->OnCaptureContentChanged(AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE, nullptr);
+    EXPECT_EQ(outEvent, AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE);
 }
 
 /**
  * @tc.name    : OnUserSelected_NullCb_001
  * @tc.number  : OnUserSelected_NullCb_001
- * @tc.desc    : Test OnUserSelected when screenCaptureCb_ is nullptr (null branch)
+ * @tc.desc    : Test OnUserSelected when screenCaptureCb_ is nullptr (null branch), 
+ *               then verify selectionInfo forwarding
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnUserSelected_NullCb_001, TestSize.Level1)
 {
@@ -138,49 +160,69 @@ HWTEST_F(ScreenCaptureCallbackProxyTest, OnUserSelected_NullCb_001, TestSize.Lev
     info.selectType = 1;
     EXPECT_CALL(*mockCb_, OnUserSelected(_)).Times(0);
     proxy_->OnUserSelected(info);
+    ScreenCaptureUserSelectionInfo outInfo{};
     proxy_->SetCallback(mockCb_);
-    EXPECT_CALL(*mockCb_, OnUserSelected(_)).Times(1);
+    EXPECT_CALL(*mockCb_, OnUserSelected(_)).Times(1).WillOnce(SaveArg<0>(&outInfo));
     proxy_->OnUserSelected(info);
+    EXPECT_EQ(outInfo.selectType, 1);
 }
 
 /**
  * @tc.name    : OnPrivacyProtect_NullCb_001
  * @tc.number  : OnPrivacyProtect_NullCb_001
- * @tc.desc    : Test OnPrivacyProtect when screenCaptureCb_ is nullptr (null branch)
+ * @tc.desc    : Test OnPrivacyProtect when screenCaptureCb_ is nullptr (null branch), 
+ *               then verify privacyProtect forwarding
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnPrivacyProtect_NullCb_001, TestSize.Level1)
 {
     AVScreenCapturePrivacyProtect privacy{};
+    privacy.appPrivacyProtection = true;
+    privacy.systemPrivacyProtection = false;
     EXPECT_CALL(*mockCb_, OnPrivacyProtect(_)).Times(0);
     proxy_->OnPrivacyProtect(privacy);
+    AVScreenCapturePrivacyProtect outPrivacy{};
     proxy_->SetCallback(mockCb_);
-    EXPECT_CALL(*mockCb_, OnPrivacyProtect(_)).Times(1);
+    EXPECT_CALL(*mockCb_, OnPrivacyProtect(_)).Times(1).WillOnce(SaveArg<0>(&outPrivacy));
     proxy_->OnPrivacyProtect(privacy);
+    EXPECT_EQ(outPrivacy.appPrivacyProtection, privacy.appPrivacyProtection);
+    EXPECT_EQ(outPrivacy.systemPrivacyProtection, privacy.systemPrivacyProtection);
 }
 
 /**
  * @tc.name    : OnAudioBufferAvailable_BufferInactive_001
  * @tc.number  : OnAudioBufferAvailable_BufferInactive_001
- * @tc.desc    : Test OnAudioBufferAvailable when bufferActive_ is false (early return branch)
+ * @tc.desc    : Test OnAudioBufferAvailable when bufferActive_ is false (early return branch), verify no callback fired
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnAudioBufferAvailable_BufferInactive_001, TestSize.Level1)
 {
+    int32_t callCount = 0;
     proxy_->SetCallback(mockCb_);
-    EXPECT_CALL(*mockCb_, OnAudioBufferAvailable(_, _)).Times(0);
+    EXPECT_CALL(*mockCb_, OnAudioBufferAvailable(_, _)).Times(AnyNumber()).WillRepeatedly(
+        Invoke([&callCount]() { callCount++; }));
     proxy_->SetBufferActive(false);
     proxy_->OnAudioBufferAvailable(true, AudioCaptureSourceType::SOURCE_DEFAULT);
+    EXPECT_EQ(callCount, 0);
+    // Contrast: reactivate buffer, callback should be forwarded and counted
+    proxy_->SetBufferActive(true);
+    proxy_->OnAudioBufferAvailable(true, AudioCaptureSourceType::SOURCE_DEFAULT);
+    EXPECT_EQ(callCount, 1);
 }
 
 /**
  * @tc.name    : OnStateChange_InvalidState_001
  * @tc.number  : OnStateChange_InvalidState_001
- * @tc.desc    : Test OnStateChange with SCREEN_CAPTURE_STATE_INVALID (early return branch)
+ * @tc.desc    : Test OnStateChange with SCREEN_CAPTURE_STATE_INVALID (early return branch), verify no callback fired
  */
 HWTEST_F(ScreenCaptureCallbackProxyTest, OnStateChange_InvalidState_001, TestSize.Level1)
 {
+    AVScreenCaptureStateCode outState = AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVALID;
     proxy_->SetCallback(mockCb_);
+    EXPECT_CALL(*mockCb_, OnStateChange(_)).Times(1).WillOnce(SaveArg<0>(&outState));
+    proxy_->OnStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STARTED);
+    EXPECT_EQ(outState, AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STARTED);
     EXPECT_CALL(*mockCb_, OnStateChange(_)).Times(0);
     proxy_->OnStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_INVALID);
+    EXPECT_EQ(outState, AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STARTED);
 }
 
 } // namespace Media

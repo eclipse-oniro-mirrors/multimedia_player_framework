@@ -22,6 +22,7 @@
 #include "screen_capture_server_function_unittest.h"
 #include "screen_capture_server_manager.h"
 #include <algorithm>
+#include <notification_content.h>
 #include <gtest/gtest.h>
 #include <unistd.h>
 
@@ -39,13 +40,43 @@ static constexpr int32_t MIN_LINE_COLOR_ARGB = 0xFF000000;
 static constexpr int32_t MIN_LINE_WIDTH = 1;
 static const std::string BUTTON_NAME_MIC = "mic";
 
+namespace {
+// 用于统计OnCaptureContentChanged回调触发次数，验证NotifyCaptureContentChanged
+// 在非存活分支下不触发回调（若提前返回失效，count_会变为1，断言可失败）
+class ContentChangedCounter : public ScreenCaptureCallBack {
+public:
+    void OnError(ScreenCaptureErrorType errorType, int32_t errorCode) override {}
+    void OnAudioBufferAvailable(bool isReady, AudioCaptureSourceType type) override {}
+    void OnVideoBufferAvailable(bool isReady) override {}
+    void OnStateChange(AVScreenCaptureStateCode stateCode) override {}
+    void OnDisplaySelected(uint64_t displayId) override {}
+    void OnCaptureContentChanged(AVScreenCaptureContentChangedEvent event, ScreenCaptureRect *area) override
+    {
+        ++count_;
+    }
+    void OnUserSelected(ScreenCaptureUserSelectionInfo selectionInfo) override {}
+    void OnPrivacyProtect(AVScreenCapturePrivacyProtect privacyProtect) override {}
+    int count_ = 0;
+};
+} // namespace
+
 HWTEST_F(ScreenCaptureServerFunctionTest, HandleNotificationButton_MicButton_001, TestSize.Level2)
 {
     SetValidConfig();
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
+    // 预置density_与实况通知内容，使UpdateLiveViewContent的重算副作用可观测
+    screenCaptureServer_->density_ = 2.0f;
+    screenCaptureServer_->capsulePxSize_ = 0;
+    screenCaptureServer_->localLiveViewContent_ =
+        std::make_shared<Notification::NotificationLocalLiveViewContent>();
     screenCaptureServer_->HandleNotificationButtonResponse(BUTTON_NAME_MIC);
-    ASSERT_EQ(screenCaptureServer_->captureState_, AVScreenCaptureState::STARTED);
+    // mic分支调用UpdateMicrophoneEnabled，其调用链UpdateLiveViewContent按density_重算capsule px尺寸：
+    // 若分支未执行或调用链中断，capsulePxSize_保持0，断言失败
+    EXPECT_EQ(screenCaptureServer_->capsulePxSize_, screenCaptureServer_->capsuleVpSize_ * 2);
+    EXPECT_EQ(screenCaptureServer_->capsulePxSize_, 36);
+    // mic分支不应改变采集状态（若误入stop/pause/resume分支则失败）
+    EXPECT_EQ(screenCaptureServer_->captureState_, AVScreenCaptureState::STARTED);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, HandleNotificationButton_UnknownButton_001, TestSize.Level2)
@@ -53,8 +84,14 @@ HWTEST_F(ScreenCaptureServerFunctionTest, HandleNotificationButton_UnknownButton
     SetValidConfig();
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STARTED;
+    // 预置density_使mic分支副作用可观测：若unknown按钮误入mic分支，capsulePxSize_会被重算为36
+    screenCaptureServer_->density_ = 2.0f;
+    screenCaptureServer_->capsulePxSize_ = 0;
     screenCaptureServer_->HandleNotificationButtonResponse("unknown_button");
-    ASSERT_EQ(screenCaptureServer_->captureState_, AVScreenCaptureState::STARTED);
+    // unknown分支仅打日志，不得触发通知更新调用链（若误入mic分支则capsulePxSize_变为36，断言失败）
+    EXPECT_EQ(screenCaptureServer_->capsulePxSize_, 0);
+    // 也不得误入stop/pause/resume分支（否则captureState_改变，断言失败）
+    EXPECT_EQ(screenCaptureServer_->captureState_, AVScreenCaptureState::STARTED);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, IsCaptureScreen_DisplayIdNotInList_001, TestSize.Level2)
@@ -69,12 +106,17 @@ HWTEST_F(ScreenCaptureServerFunctionTest, NotifyCaptureContentChanged_NotAliveSt
 {
     SetValidConfig();
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
+    auto recorder = std::make_shared<ContentChangedCounter>();
+    screenCaptureServer_->cbProxy_->SetCallback(recorder);
     screenCaptureServer_->captureState_ = AVScreenCaptureState::STOPPED;
     screenCaptureServer_->curWindowEvent_ = AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE;
-    AVScreenCaptureContentChangedEvent beforeEvent = screenCaptureServer_->curWindowEvent_;
     screenCaptureServer_->NotifyCaptureContentChanged(
         AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE, nullptr);
-    ASSERT_EQ(screenCaptureServer_->curWindowEvent_, beforeEvent);
+    // 非存活分支提前返回：回调不得触发（若IsState(CAP_ALIVE)保护失效，count_变为1，断言失败）
+    EXPECT_EQ(recorder->count_, 0);
+    // 事件不得被更新（若保护失效，curWindowEvent_被改为入参VISIBLE，断言失败）
+    ASSERT_EQ(screenCaptureServer_->curWindowEvent_,
+        AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_HIDE);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, NotifyCaptureContentChanged_AliveState_001, TestSize.Level2)

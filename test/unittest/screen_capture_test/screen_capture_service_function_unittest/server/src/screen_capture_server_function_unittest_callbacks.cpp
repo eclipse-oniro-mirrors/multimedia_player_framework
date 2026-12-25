@@ -290,6 +290,10 @@ HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnRecordDisplayChange_0
     screenCaptureServer_->OnRecordDisplayChange(displayIds);
     WaitForTaskComplete();
     ASSERT_EQ(screenCaptureServer_->displayIds_.size(), 3);
+    // 断言内容而非仅size：验证SUT存入的displayId值与输入一致
+    ASSERT_EQ(screenCaptureServer_->displayIds_[0], static_cast<Rosen::DisplayId>(1));
+    ASSERT_EQ(screenCaptureServer_->displayIds_[1], static_cast<Rosen::DisplayId>(2));
+    ASSERT_EQ(screenCaptureServer_->displayIds_[2], static_cast<Rosen::DisplayId>(3));
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, ServerCallback_OnAccountSwitched_001, TestSize.Level2)

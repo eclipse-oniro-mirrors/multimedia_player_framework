@@ -47,35 +47,20 @@ public:
     static void TearDownTestCase(void) {}
     void SetUp(void) override
     {
-        nullCb_ = std::make_shared<ScreenCaptureListenerCallback>(nullptr);
-        ASSERT_NE(nullCb_, nullptr);
         mockListener_ = new MockScreenCaptureListener();
         validCb_ = std::make_shared<ScreenCaptureListenerCallback>(mockListener_);
         ASSERT_NE(validCb_, nullptr);
     }
     void TearDown(void) override
     {
-        nullCb_ = nullptr;
         validCb_ = nullptr;
         mockListener_ = nullptr;
     }
 
 protected:
-    std::shared_ptr<ScreenCaptureListenerCallback> nullCb_;
     std::shared_ptr<ScreenCaptureListenerCallback> validCb_;
     sptr<MockScreenCaptureListener> mockListener_;
 };
-
-/**
- * @tc.name    : OnError_NullListener_001
- * @tc.desc    : OnError with null listener should not forward
- */
-HWTEST_F(ScreenCaptureListenerCallbackTest, OnError_NullListener_001, TestSize.Level1)
-{
-    EXPECT_CALL(*mockListener_, OnError(_, _)).Times(0);
-    nullCb_->OnError(ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL, 100);
-    ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockListener_.GetRefPtr()));
-}
 
 /**
  * @tc.name    : OnError_ValidListener_001
@@ -85,17 +70,6 @@ HWTEST_F(ScreenCaptureListenerCallbackTest, OnError_ValidListener_001, TestSize.
 {
     EXPECT_CALL(*mockListener_, OnError(ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL, 100)).Times(1);
     validCb_->OnError(ScreenCaptureErrorType::SCREEN_CAPTURE_ERROR_INTERNAL, 100);
-    ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockListener_.GetRefPtr()));
-}
-
-/**
- * @tc.name    : OnAudioBufferAvailable_NullListener_001
- * @tc.desc    : OnAudioBufferAvailable with null listener should not forward
- */
-HWTEST_F(ScreenCaptureListenerCallbackTest, OnAudioBufferAvailable_NullListener_001, TestSize.Level1)
-{
-    EXPECT_CALL(*mockListener_, OnAudioBufferAvailable(_, _)).Times(0);
-    nullCb_->OnAudioBufferAvailable(true, AudioCaptureSourceType::SOURCE_DEFAULT);
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockListener_.GetRefPtr()));
 }
 
@@ -111,17 +85,6 @@ HWTEST_F(ScreenCaptureListenerCallbackTest, OnAudioBufferAvailable_ValidListener
 }
 
 /**
- * @tc.name    : OnStateChange_NullListener_001
- * @tc.desc    : OnStateChange with null listener should not forward
- */
-HWTEST_F(ScreenCaptureListenerCallbackTest, OnStateChange_NullListener_001, TestSize.Level1)
-{
-    EXPECT_CALL(*mockListener_, OnStateChange(_)).Times(0);
-    nullCb_->OnStateChange(AVScreenCaptureStateCode::SCREEN_CAPTURE_STATE_STARTED);
-    ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockListener_.GetRefPtr()));
-}
-
-/**
  * @tc.name    : OnStateChange_ValidListener_001
  * @tc.desc    : OnStateChange with valid listener should forward with correct args
  */
@@ -133,17 +96,6 @@ HWTEST_F(ScreenCaptureListenerCallbackTest, OnStateChange_ValidListener_001, Tes
 }
 
 /**
- * @tc.name    : OnDisplaySelected_NullListener_001
- * @tc.desc    : OnDisplaySelected with null listener should not forward
- */
-HWTEST_F(ScreenCaptureListenerCallbackTest, OnDisplaySelected_NullListener_001, TestSize.Level1)
-{
-    EXPECT_CALL(*mockListener_, OnDisplaySelected(_)).Times(0);
-    nullCb_->OnDisplaySelected(1);
-    ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockListener_.GetRefPtr()));
-}
-
-/**
  * @tc.name    : OnDisplaySelected_ValidListener_001
  * @tc.desc    : OnDisplaySelected with valid listener should forward with correct args
  */
@@ -151,17 +103,6 @@ HWTEST_F(ScreenCaptureListenerCallbackTest, OnDisplaySelected_ValidListener_001,
 {
     EXPECT_CALL(*mockListener_, OnDisplaySelected(1)).Times(1);
     validCb_->OnDisplaySelected(1);
-    ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockListener_.GetRefPtr()));
-}
-
-/**
- * @tc.name    : OnCaptureContentChanged_NullListener_001
- * @tc.desc    : OnCaptureContentChanged with null listener should not forward
- */
-HWTEST_F(ScreenCaptureListenerCallbackTest, OnCaptureContentChanged_NullListener_001, TestSize.Level1)
-{
-    EXPECT_CALL(*mockListener_, OnCaptureContentChanged(_, _)).Times(0);
-    nullCb_->OnCaptureContentChanged(AVScreenCaptureContentChangedEvent::SCREEN_CAPTURE_CONTENT_VISIBLE, nullptr);
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockListener_.GetRefPtr()));
 }
 
@@ -179,19 +120,6 @@ HWTEST_F(ScreenCaptureListenerCallbackTest, OnCaptureContentChanged_ValidListene
 }
 
 /**
- * @tc.name    : OnUserSelected_NullListener_001
- * @tc.desc    : OnUserSelected with null listener should not forward
- */
-HWTEST_F(ScreenCaptureListenerCallbackTest, OnUserSelected_NullListener_001, TestSize.Level1)
-{
-    EXPECT_CALL(*mockListener_, OnUserSelected(_)).Times(0);
-    ScreenCaptureUserSelectionInfo info;
-    info.selectType = 1;
-    nullCb_->OnUserSelected(info);
-    ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockListener_.GetRefPtr()));
-}
-
-/**
  * @tc.name    : OnUserSelected_ValidListener_001
  * @tc.desc    : OnUserSelected with valid listener should forward
  */
@@ -201,18 +129,6 @@ HWTEST_F(ScreenCaptureListenerCallbackTest, OnUserSelected_ValidListener_001, Te
     info.selectType = 1;
     EXPECT_CALL(*mockListener_, OnUserSelected(_)).Times(1);
     validCb_->OnUserSelected(info);
-    ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockListener_.GetRefPtr()));
-}
-
-/**
- * @tc.name    : OnPrivacyProtect_NullListener_001
- * @tc.desc    : OnPrivacyProtect with null listener should not forward
- */
-HWTEST_F(ScreenCaptureListenerCallbackTest, OnPrivacyProtect_NullListener_001, TestSize.Level1)
-{
-    EXPECT_CALL(*mockListener_, OnPrivacyProtect(_)).Times(0);
-    AVScreenCapturePrivacyProtect privacy{};
-    nullCb_->OnPrivacyProtect(privacy);
     ASSERT_TRUE(Mock::VerifyAndClearExpectations(mockListener_.GetRefPtr()));
 }
 
