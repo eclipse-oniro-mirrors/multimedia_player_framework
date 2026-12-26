@@ -58,7 +58,7 @@ int32_t VirtualScreen::Create(const RegularMirror &m, const MirrorContext &ctx)
     if (m.forRecord) {
         std::vector<Rosen::ScreenId> mirrorIds = {screenId_};
         Rosen::DMError dmRet;
-        if (ctx.frameOrientation != FRAME_ORIENTATION_UNSET) {
+        if (ctx.frameOrientation != -1) {
             dmRet = Rosen::ScreenManager::GetInstance().MakeMirrorForRecord(ctx.displayIds, mirrorIds, mirrorGroup,
                 ToRosenRotation(ctx.frameOrientation));
         } else {
@@ -69,7 +69,7 @@ int32_t VirtualScreen::Create(const RegularMirror &m, const MirrorContext &ctx)
         return MSERR_OK;
     }
     Rosen::DMError dmRet;
-    if (ctx.frameOrientation != FRAME_ORIENTATION_UNSET) {
+    if (ctx.frameOrientation != -1) {
         dmRet = Rosen::ScreenManager::GetInstance().MakeMirror(ctx.displayIds.front(), {screenId_}, mirrorGroup,
             ToRosenRotation(ctx.frameOrientation));
     } else {

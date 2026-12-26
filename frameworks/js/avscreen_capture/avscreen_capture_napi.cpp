@@ -1234,7 +1234,8 @@ int32_t AVScreenCaptureNapi::GetVideoFrameOrientation(std::unique_ptr<AVScreenCa
     int32_t frameOrientation = 0;
     CHECK_AND_RETURN_RET_LOG(napi_get_value_int32(env, orientationVal, &frameOrientation) == napi_ok,
         MSERR_INVALID_VAL, "frameOrientation should be number");
-    CHECK_AND_RETURN_RET(IsValidFrameOrientation(frameOrientation),
+    CHECK_AND_RETURN_RET(frameOrientation == 0 || frameOrientation == 90 ||
+        frameOrientation == 180 || frameOrientation == 270,
         (asyncCtx->AVScreenCaptureSignError(MSERR_INVALID_VAL, "getFrameOrientation", "frameOrientation"),
             MSERR_INVALID_VAL));
     CHECK_AND_RETURN_RET(SystemPermission(),

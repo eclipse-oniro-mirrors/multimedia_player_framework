@@ -224,14 +224,6 @@ struct AudioInfo {
     AudioEncInfo audioEncInfo;
 };
 
-constexpr int32_t FRAME_ORIENTATION_UNSET = -1;
-
-inline bool IsValidFrameOrientation(int32_t frameOrientation)
-{
-    return frameOrientation == 0 || frameOrientation == 90 || frameOrientation == 180 ||
-        frameOrientation == 270;
-}
-
 struct ScreenCaptureStrategy {
     bool enableDeviceLevelCapture = false;
     bool keepCaptureDuringCall = false;
@@ -269,7 +261,7 @@ struct VideoCaptureInfo {
     std::list<int32_t> taskIDs;
     int32_t videoFrameWidth = 0;
     int32_t videoFrameHeight = 0;
-    int32_t videoFrameOrientation = FRAME_ORIENTATION_UNSET;
+    int32_t videoFrameOrientation = -1;
     VideoSourceType videoSource = VideoSourceType::VIDEO_SOURCE_BUTT;
     AVScreenCaptureParamValidationState state = AVScreenCaptureParamValidationState::VALIDATION_IGNORE;
 };

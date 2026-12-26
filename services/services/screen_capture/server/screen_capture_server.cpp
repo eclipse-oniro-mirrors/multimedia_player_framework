@@ -1722,8 +1722,10 @@ void ScreenCaptureServer::ConvertTaskIdsToMissionIds()
 int32_t ScreenCaptureServer::InitVideoCap(VideoCaptureInfo videoInfo)
 {
     MediaTrace trace("ScreenCaptureServer::InitVideoCap");
-    CHECK_AND_RETURN_RET_LOG(videoInfo.videoFrameOrientation == FRAME_ORIENTATION_UNSET ||
-        IsValidFrameOrientation(videoInfo.videoFrameOrientation), MSERR_INVALID_VAL, "frameOrientation invalid");
+    CHECK_AND_RETURN_RET_LOG(videoInfo.videoFrameOrientation == -1 ||
+        videoInfo.videoFrameOrientation == 0 || videoInfo.videoFrameOrientation == 90 ||
+        videoInfo.videoFrameOrientation == 180 || videoInfo.videoFrameOrientation == 270,
+        MSERR_INVALID_VAL, "frameOrientation invalid");
     CHECK_AND_RETURN_RET_LOG(videoInfo.videoFrameOrientation == -1 || HasSystemPermission(),
         MSERR_INVALID_OPERATION, "InitVideoCap is not system app, frameOrientation not permit");
     std::lock_guard<std::mutex> lock(mutex_);
