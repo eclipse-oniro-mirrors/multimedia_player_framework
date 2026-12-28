@@ -155,6 +155,16 @@ DMError ScreenManager::MakeMirrorForRecord(const std::vector<ScreenId> &mainScre
     return DMError::DM_OK;
 }
 
+DMError ScreenManager::MakeMirrorForRecord(const std::vector<ScreenId> &mainScreenIds,
+    std::vector<ScreenId> &mirrorScreenIds, ScreenId &screenGroupId, Rotation rotation)
+{
+    if (MockScreenManagerFlowActions::current) {
+        return MockScreenManagerFlowActions::current->MakeMirrorForRecordWithRotation(mainScreenIds,
+            mirrorScreenIds, screenGroupId, rotation);
+    }
+    return DMError::DM_OK;
+}
+
 DMError ScreenManager::SetMultiScreenMode(ScreenId mainScreenId, ScreenId secondaryScreenId, MultiScreenMode screenMode)
 {
     if (MockScreenManagerFlowActions::current) {

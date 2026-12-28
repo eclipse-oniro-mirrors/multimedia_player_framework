@@ -95,6 +95,9 @@ public:
             ScreenId &screenGroupId));
     MOCK_METHOD(DMError, MakeMirrorForRecord,
         (const std::vector<ScreenId> &mainScreenIds, std::vector<ScreenId> &mirrorScreenIds, ScreenId &screenGroupId));
+    MOCK_METHOD(DMError, MakeMirrorForRecordWithRotation,
+        (const std::vector<ScreenId> &mainScreenIds, std::vector<ScreenId> &mirrorScreenIds,
+            ScreenId &screenGroupId, Rotation rotation));
     MOCK_METHOD(DMError, SetMultiScreenMode,
         (ScreenId mainScreenId, ScreenId secondaryScreenId, MultiScreenMode screenMode));
     MOCK_METHOD(DMError, SetMultiScreenRelativePosition,

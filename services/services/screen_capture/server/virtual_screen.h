@@ -47,6 +47,7 @@ using MirrorVariant = std::variant<RegularMirror, WindowMirror, RegionMirror>;
 
 struct MirrorContext {
     std::vector<uint64_t> displayIds;
+    int32_t frameOrientation = -1;
 };
 
 // 非线程安全：所有调用须由持有方（ScreenCaptureServer）在同一锁下串行化

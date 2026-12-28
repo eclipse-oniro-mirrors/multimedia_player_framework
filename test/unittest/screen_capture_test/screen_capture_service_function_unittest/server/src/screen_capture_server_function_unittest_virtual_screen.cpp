@@ -185,6 +185,14 @@ MirrorContext MakeSingleDisplayCtx()
     return ctx;
 }
 
+MirrorContext MakeRotationCtx(int32_t frameOrientation)
+{
+    MirrorContext ctx;
+    ctx.displayIds = {VS_DISPLAY_ID};
+    ctx.frameOrientation = frameOrientation;
+    return ctx;
+}
+
 RegularMirror MakeRegular(bool forRecord, std::vector<uint64_t> windowIds = {})
 {
     RegularMirror m;
@@ -293,6 +301,89 @@ HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_CreateMirror_Regular_Fai
     EXPECT_CALL(sm, MakeMirror(_, _, _)).WillOnce(Return(Rosen::DMError::DM_ERROR_INVALID_PARAM));
     EXPECT_EQ(vs.CreateMirror(MakeRegular(false), ctx), MSERR_UNKNOWN);
     EXPECT_EQ(vs.GetSourceDisplayId(), Rosen::SCREEN_ID_INVALID);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_CreateMirror_RotationCtx_Unset_Delegates_001, TestSize.Level2)
+{
+    MockScreenManagerFlowActions sm;
+    VirtualScreen vs(VS_SCREEN_ID);
+    EXPECT_CALL(sm, MakeMirror(_, _, _)).Times(1).WillOnce(Return(Rosen::DMError::DM_OK));
+    EXPECT_CALL(sm, MakeMirrorWithRotation(_, _, _, _)).Times(0);
+    EXPECT_EQ(vs.CreateMirror(MakeRegular(false), MakeRotationCtx(-1)), MSERR_OK);
+    EXPECT_TRUE(vs.IsCaptureScreen(VS_DISPLAY_ID));
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_CreateMirror_RotationCtx_Success_001, TestSize.Level2)
+{
+    MockScreenManagerFlowActions sm;
+    VirtualScreen vs(VS_SCREEN_ID);
+    EXPECT_CALL(sm, MakeMirror(_, _, _)).Times(0);
+    EXPECT_CALL(sm, MakeMirrorWithRotation(_, _, _, Rosen::Rotation::ROTATION_90)).Times(1)
+        .WillOnce(Return(Rosen::DMError::DM_OK));
+    EXPECT_EQ(vs.CreateMirror(MakeRegular(false), MakeRotationCtx(90)), MSERR_OK);
+    EXPECT_TRUE(vs.IsCaptureScreen(VS_DISPLAY_ID));
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_CreateMirror_RotationCtx_Fail_001, TestSize.Level2)
+{
+    MockScreenManagerFlowActions sm;
+    VirtualScreen vs(VS_SCREEN_ID);
+    EXPECT_CALL(sm, MakeMirrorWithRotation(_, _, _, Rosen::Rotation::ROTATION_270)).Times(1)
+        .WillOnce(Return(Rosen::DMError::DM_ERROR_INVALID_PARAM));
+    EXPECT_EQ(vs.CreateMirror(MakeRegular(false), MakeRotationCtx(270)), MSERR_UNKNOWN);
+    EXPECT_EQ(vs.GetSourceDisplayId(), Rosen::SCREEN_ID_INVALID);
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_CreateMirror_RotationCtx_Rotation0_001, TestSize.Level2)
+{
+    MockScreenManagerFlowActions sm;
+    VirtualScreen vs(VS_SCREEN_ID);
+    EXPECT_CALL(sm, MakeMirror(_, _, _)).Times(0);
+    EXPECT_CALL(sm, MakeMirrorWithRotation(_, _, _, Rosen::Rotation::ROTATION_0)).Times(1)
+        .WillOnce(Return(Rosen::DMError::DM_OK));
+    EXPECT_EQ(vs.CreateMirror(MakeRegular(false), MakeRotationCtx(0)), MSERR_OK);
+    EXPECT_TRUE(vs.IsCaptureScreen(VS_DISPLAY_ID));
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_CreateMirror_RotationCtx_Rotation180_001, TestSize.Level2)
+{
+    MockScreenManagerFlowActions sm;
+    VirtualScreen vs(VS_SCREEN_ID);
+    EXPECT_CALL(sm, MakeMirror(_, _, _)).Times(0);
+    EXPECT_CALL(sm, MakeMirrorWithRotation(_, _, _, Rosen::Rotation::ROTATION_180)).Times(1)
+        .WillOnce(Return(Rosen::DMError::DM_OK));
+    EXPECT_EQ(vs.CreateMirror(MakeRegular(false), MakeRotationCtx(180)), MSERR_OK);
+    EXPECT_TRUE(vs.IsCaptureScreen(VS_DISPLAY_ID));
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_CreateMirror_RotationCtx_DefaultFallback_001, TestSize.Level2)
+{
+    MockScreenManagerFlowActions sm;
+    VirtualScreen vs(VS_SCREEN_ID);
+    EXPECT_CALL(sm, MakeMirror(_, _, _)).Times(0);
+    EXPECT_CALL(sm, MakeMirrorWithRotation(_, _, _, Rosen::Rotation::ROTATION_0)).Times(1)
+        .WillOnce(Return(Rosen::DMError::DM_OK));
+    EXPECT_EQ(vs.CreateMirror(MakeRegular(false), MakeRotationCtx(45)), MSERR_OK);
+    EXPECT_TRUE(vs.IsCaptureScreen(VS_DISPLAY_ID));
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_CreateMirror_ForRecord_RotationCtx_001, TestSize.Level2)
+{
+    MockScreenManagerFlowActions sm;
+    VirtualScreen vs(VS_SCREEN_ID);
+    EXPECT_CALL(sm, MakeMirrorForRecord(_, _, _)).Times(0);
+    EXPECT_CALL(sm, MakeMirrorForRecordWithRotation(_, _, _, Rosen::Rotation::ROTATION_90)).Times(1)
+        .WillOnce(Return(Rosen::DMError::DM_OK));
+    EXPECT_EQ(vs.CreateMirror(MakeRegular(true), MakeRotationCtx(90)), MSERR_OK);
+    EXPECT_TRUE(vs.IsCaptureScreen(VS_DISPLAY_ID));
+}
+
+HWTEST_F(ScreenCaptureServerFunctionTest, BuildMirrorContext_FrameOrientation_001, TestSize.Level2)
+{
+    EXPECT_EQ(screenCaptureServer_->BuildMirrorContext().frameOrientation, -1);
+    screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.videoFrameOrientation = 180;
+    EXPECT_EQ(screenCaptureServer_->BuildMirrorContext().frameOrientation, 180);
+    screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.videoFrameOrientation = -1;
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, VirtualScreen_CreateMirror_Window_MultiDisplayInvalid_001, TestSize.Level2)

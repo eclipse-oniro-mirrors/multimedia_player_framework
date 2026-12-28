@@ -1232,6 +1232,7 @@ struct AVScreenCaptureRecordConfig {
     preset: Optional<AVScreenCaptureRecordPreset>;
     displayId: Optional<i32>;
     fillMode: Optional<AVScreenCaptureFillMode>;
+    frameOrientation: Optional<i32>;
     strategy: Optional<AVScreenCaptureStrategy>;
 }
 

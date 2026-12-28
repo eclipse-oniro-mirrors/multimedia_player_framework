@@ -19,6 +19,21 @@ namespace OHOS {
 namespace Media {
 namespace {
 constexpr OHOS::HiviewDFX::HiLogLabel LABEL = {LOG_CORE, LOG_DOMAIN_SCREENCAPTURE, "VirtualScreen"};
+
+Rosen::Rotation ToRosenRotation(int32_t frameOrientation)
+{
+    switch (frameOrientation) {
+        case 90:
+            return Rosen::Rotation::ROTATION_90;
+        case 180:
+            return Rosen::Rotation::ROTATION_180;
+        case 270:
+            return Rosen::Rotation::ROTATION_270;
+        case 0:
+        default:
+            return Rosen::Rotation::ROTATION_0;
+    }
+}
 } // namespace
 
 VirtualScreen::VirtualScreen(const Rosen::VirtualScreenOption &option)
@@ -42,12 +57,24 @@ int32_t VirtualScreen::Create(const RegularMirror &m, const MirrorContext &ctx)
     Rosen::ScreenId mirrorGroup = 0;
     if (m.forRecord) {
         std::vector<Rosen::ScreenId> mirrorIds = {screenId_};
-        auto dmRet = Rosen::ScreenManager::GetInstance().MakeMirrorForRecord(ctx.displayIds, mirrorIds, mirrorGroup);
+        Rosen::DMError dmRet;
+        if (ctx.frameOrientation != -1) {
+            dmRet = Rosen::ScreenManager::GetInstance().MakeMirrorForRecord(ctx.displayIds, mirrorIds, mirrorGroup,
+                ToRosenRotation(ctx.frameOrientation));
+        } else {
+            dmRet = Rosen::ScreenManager::GetInstance().MakeMirrorForRecord(ctx.displayIds, mirrorIds, mirrorGroup);
+        }
         CHECK_AND_RETURN_RET_LOG(dmRet == Rosen::DMError::DM_OK, MSERR_UNKNOWN,
             "CreateMirror MakeMirrorForRecord failed, ret:%{public}d", dmRet);
         return MSERR_OK;
     }
-    auto dmRet = Rosen::ScreenManager::GetInstance().MakeMirror(ctx.displayIds.front(), {screenId_}, mirrorGroup);
+    Rosen::DMError dmRet;
+    if (ctx.frameOrientation != -1) {
+        dmRet = Rosen::ScreenManager::GetInstance().MakeMirror(ctx.displayIds.front(), {screenId_}, mirrorGroup,
+            ToRosenRotation(ctx.frameOrientation));
+    } else {
+        dmRet = Rosen::ScreenManager::GetInstance().MakeMirror(ctx.displayIds.front(), {screenId_}, mirrorGroup);
+    }
     CHECK_AND_RETURN_RET_LOG(dmRet == Rosen::DMError::DM_OK, MSERR_UNKNOWN,
         "CreateMirror MakeMirror failed, ret:%{public}d", dmRet);
     return MSERR_OK;
