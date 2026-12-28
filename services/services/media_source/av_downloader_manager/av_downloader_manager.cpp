@@ -378,7 +378,13 @@ void DownloadTaskCallback::SubmitRemainingTasks(std::shared_ptr<MediaDownload::D
             continue;
         }
         downloader->SetConfig(config);
-        downloader->AddFileTask(fileInfo.url, fileInfo.filePath, config);
+        int32_t ret = downloader->AddFileTask(fileInfo.url, fileInfo.filePath, config);
+        if (ret != MSERR_OK) {
+            MEDIA_LOGE("SubmitRemainingTasks: AddFileTask failed for %{private}s, ret=%{public}d",
+                fileInfo.url.c_str(), ret);
+            manager->NotifyStatusChangeLocked(taskInfo->taskId, AVDownloadTaskState::ERROR);
+            return;
+        }
         submitCount++;
     }
     MEDIA_LOGI("SubmitRemainingTasks: submitted %{public}d files for download", submitCount);

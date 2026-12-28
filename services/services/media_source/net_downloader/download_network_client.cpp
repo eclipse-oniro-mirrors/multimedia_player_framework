@@ -212,17 +212,16 @@ size_t NetworkClient::RxHeaderCallback(void* buffer, size_t size, size_t nitems,
 
 void NetworkClient::ParseHttpStatusCode(DownloadContext* ctx, const std::string& headerStr)
 {
-    if (ctx->httpStatusCode.load() != 0) {
-        return;
-    }
     size_t spacePos = headerStr.find(' ');
     if (spacePos != std::string::npos && spacePos + 1 < headerStr.size()) {
         std::string statusCodeStr = headerStr.substr(spacePos + 1, 3);
         int32_t statusCode = 0;
         auto [ptr, ec] = std::from_chars(statusCodeStr.data(), statusCodeStr.data() + 3, statusCode);
-        if (ec == std::errc{}) {
+        if (ec == std::errc{} && statusCode >= 100 && statusCode <= 599) {
+            if (ctx->httpStatusCode.load() != statusCode) {
+                MEDIA_LOGI("RxHeaderCallback: HTTP status code = %{public}d (updated)", statusCode);
+            }
             ctx->httpStatusCode.store(statusCode);
-            MEDIA_LOGI("RxHeaderCallback: HTTP status code = %{public}d", statusCode);
         }
     }
 }
