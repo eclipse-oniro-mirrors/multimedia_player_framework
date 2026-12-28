@@ -65,6 +65,8 @@ int64_t SaturatingAdd(int64_t a, int64_t b)
 }
 constexpr int32_t HTTP_PARTIAL_CONTENT = 206;
 constexpr int32_t HTTP_RANGE_NOT_SATISFIABLE = 416;
+constexpr int32_t HTTP_STATUS_CODE_MIN = 100;
+constexpr int32_t HTTP_STATUS_CODE_MAX = 599;
 const std::string HTTP_HEADER_CONTENT_LENGTH = "content-length";
 const std::string HTTP_HEADER_CONTENT_RANGE = "content-range";
 }
@@ -217,7 +219,7 @@ void NetworkClient::ParseHttpStatusCode(DownloadContext* ctx, const std::string&
         std::string statusCodeStr = headerStr.substr(spacePos + 1, 3);
         int32_t statusCode = 0;
         auto [ptr, ec] = std::from_chars(statusCodeStr.data(), statusCodeStr.data() + 3, statusCode);
-        if (ec == std::errc{} && statusCode >= 100 && statusCode <= 599) {
+        if (ec == std::errc{} && statusCode >= HTTP_STATUS_CODE_MIN && statusCode <= HTTP_STATUS_CODE_MAX) {
             if (ctx->httpStatusCode.load() != statusCode) {
                 MEDIA_LOGI("RxHeaderCallback: HTTP status code = %{public}d (updated)", statusCode);
             }
@@ -357,6 +359,8 @@ void NetworkClient::InitDownloadContext(int64_t startPos)
     }
 
     ctx_->requestSuccess.store(false);
+
+    ctx_->httpStatusCode.store(0);
 
     ctx_->totalSize.store(-1);
     ctx_->downloadedSize.store(0);
