@@ -1513,6 +1513,13 @@ AVRecorderNapi *AVRecorderNapi::GetJsInstanceAndArgs(
     CHECK_AND_RETURN_RET_LOG(status == napi_ok && jsThis != nullptr, nullptr, "failed to napi_get_cb_info");
     MEDIA_LOGD("argCount:%{public}zu", argCount);
 
+    napi_value constructor = nullptr;
+    bool isInstance = false;
+    status = napi_get_reference_value(env, constructor_, &constructor);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok && constructor != nullptr, nullptr, "failed to get constructor");
+    status = napi_instanceof(env, jsThis, constructor, &isInstance);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok && isInstance, nullptr, "this is not an AVRecorder instance");
+
     AVRecorderNapi *recorderNapi = nullptr;
     status = napi_unwrap(env, jsThis, reinterpret_cast<void **>(&recorderNapi));
     CHECK_AND_RETURN_RET_LOG(status == napi_ok && recorderNapi != nullptr, nullptr, "failed to retrieve instance");
@@ -1591,11 +1598,35 @@ napi_value AVRecorderNapi::ExecuteByPromise(napi_env env, napi_callback_info inf
             }
         }
         MEDIA_LOGI("The js thread of %{public}s finishes execution and returns", asyncCtx->opt_.c_str());
-    }, MediaAsyncContext::CompleteCallback, static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
+    }, asyncCtx->opt_ == AVRecordergOpt::RELEASE ? AVRecorderNapi::ReleaseCompleteCallback
+                                                 : MediaAsyncContext::CompleteCallback,
+        static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
     CHECK_AND_RETURN_RET(QueueAsyncWorkAndRelease(env, asyncCtx), nullptr);
 
     MEDIA_LOGI("Js %{public}s End", opt.c_str());
     return result;
+}
+
+void AVRecorderNapi::ReleaseCompleteCallback(napi_env env, napi_status status, void *data)
+{
+    auto asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
+    AVRecorderNapi *napi = (status == napi_ok && asyncCtx != nullptr && !asyncCtx->errFlag) ? asyncCtx->napi : nullptr;
+
+    MediaAsyncContext::CompleteCallback(env, status, data);
+    CHECK_AND_RETURN_LOG(napi != nullptr, "release failed or asyncCtx is nullptr, callback references are kept");
+
+    std::map<std::string, std::shared_ptr<AutoRef>> staleCbs;
+    {
+        std::lock_guard<std::mutex> lock(napi->eventCbMutex_);
+        staleCbs.swap(napi->eventCbMap_);
+    }
+    CHECK_AND_RETURN_LOG(!staleCbs.empty(), "no callback reference to release");
+
+    napi_status ret = napi_send_event(env, [stale = std::move(staleCbs)]() { (void)stale; },
+        napi_eprio_idle, "AVRecorderReleaseCbRefs");
+    if (ret != napi_ok) {
+        MEDIA_LOGE("failed to send event to release callback references: %{public}d", ret);
+    }
 }
 
 std::shared_ptr<TaskHandler<RetInfo>> AVRecorderNapi::GetAVRecorderConfigTask(
@@ -2301,6 +2332,12 @@ int32_t AVRecorderNapi::GetSourceType(std::unique_ptr<AVRecorderAsyncContext> &a
     CHECK_AND_RETURN_RET(ret == MSERR_OK, (asyncCtx->AVRecorderSignError(error, operation), ret));
     if (getValue) {
         for (auto item : metaSource) {
+            if (item <= static_cast<int32_t>(MetaSourceType::VIDEO_META_SOURCE_INVALID)
+                || item >= static_cast<int32_t>(MetaSourceType::VIDEO_META_SOURCE_BUTT)
+                || std::find(config->metaSourceTypeVec.cbegin(), config->metaSourceTypeVec.cend(),
+                    static_cast<MetaSourceType>(item)) != config->metaSourceTypeVec.cend()) {
+                continue;
+            }
             config->metaSourceTypeVec.push_back(static_cast<MetaSourceType>(item));
         }
     }
