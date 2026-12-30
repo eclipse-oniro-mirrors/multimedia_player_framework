@@ -1506,13 +1506,14 @@ napi_value AVRecorderNapi::JsSetWillMuteWhenInterrupted(napi_env env, napi_callb
 }
 
 AVRecorderNapi *AVRecorderNapi::GetJsInstanceAndArgs(
-    napi_env env, napi_callback_info info, size_t &argCount, napi_value *args)
+    napi_env env, napi_callback_info info, size_t &argCount, napi_value *args, napi_value *jsThisOut)
 {
     napi_value jsThis = nullptr;
     napi_status status = napi_get_cb_info(env, info, &argCount, args, &jsThis, nullptr);
     CHECK_AND_RETURN_RET_LOG(status == napi_ok && jsThis != nullptr, nullptr, "failed to napi_get_cb_info");
     MEDIA_LOGD("argCount:%{public}zu", argCount);
 
+    // Verify the receiver is an AVRecorder instance before it is accessed with the AVRecorderNapi layout
     napi_value constructor = nullptr;
     bool isInstance = false;
     status = napi_get_reference_value(env, constructor_, &constructor);
@@ -1524,6 +1525,9 @@ AVRecorderNapi *AVRecorderNapi::GetJsInstanceAndArgs(
     status = napi_unwrap(env, jsThis, reinterpret_cast<void **>(&recorderNapi));
     CHECK_AND_RETURN_RET_LOG(status == napi_ok && recorderNapi != nullptr, nullptr, "failed to retrieve instance");
 
+    if (jsThisOut != nullptr) {
+        *jsThisOut = jsThis;
+    }
     return recorderNapi;
 }
 
@@ -1552,6 +1556,66 @@ std::shared_ptr<TaskHandler<RetInfo>> AVRecorderNapi::GetPromiseTask(AVRecorderN
     });
 }
 
+void AVRecorderNapi::ExecutePromiseTask(napi_env env, void *data)
+{
+    AVRecorderAsyncContext* asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
+    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
+    CHECK_AND_RETURN_LOG(asyncCtx->task_ != nullptr, "asyncCtx->task_ is nullptr!");
+
+    auto result = asyncCtx->task_->GetResult();
+    if (result.HasResult()) {
+        if (result.Value().first != MSERR_EXT_API9_OK) {
+            asyncCtx->SignError(result.Value().first, result.Value().second);
+        } else {
+            if (asyncCtx->opt_ == AVRecordergOpt::GETINPUTSURFACE) {
+                asyncCtx->JsResult = std::make_unique<MediaJsResultString>(result.Value().second);
+            }
+        }
+    }
+    MEDIA_LOGI("The js thread of %{public}s finishes execution and returns", asyncCtx->opt_.c_str());
+}
+
+void AVRecorderNapi::ReleaseCompleteCallback(napi_env env, napi_status status, void *data)
+{
+    auto asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
+    CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr");
+
+    // Resolve the instance through napiRef: the raw pointer saved by release() may already be dangling
+    AVRecorderNapi *recorderNapi = nullptr;
+    if (asyncCtx->napiRef != nullptr) {
+        napi_value jsThis = nullptr;
+        napi_status refStatus = napi_get_reference_value(env, asyncCtx->napiRef, &jsThis);
+        if (refStatus == napi_ok && jsThis != nullptr) {
+            (void)napi_unwrap(env, jsThis, reinterpret_cast<void **>(&recorderNapi));
+        }
+    }
+
+    std::map<std::string, std::shared_ptr<AutoRef>> staleCbs;
+    // Keep the references when release() did not succeed, so the recorder keeps working as before
+    if (status == napi_ok && !asyncCtx->errFlag && recorderNapi != nullptr) {
+        std::lock_guard<std::mutex> lock(recorderNapi->eventCbMutex_);
+        staleCbs.swap(recorderNapi->eventCbMap_);
+    }
+    recorderNapi = nullptr;
+    if (asyncCtx->napiRef != nullptr) {
+        (void)napi_delete_reference(env, asyncCtx->napiRef);
+        asyncCtx->napiRef = nullptr;
+    }
+
+    // CompleteCallback may run user JS, so it is called after the native instance is no longer needed
+    MediaAsyncContext::CompleteCallback(env, status, data);
+    CHECK_AND_RETURN_LOG(!staleCbs.empty(), "no callback reference to release");
+
+    // Posted callback tasks only hold weak references, so release the strong ones later at the lowest priority.
+    // clear() destroys the AutoRef entries and deletes their napi_ref; the event runs on the JS thread.
+    napi_status ret = napi_send_event(env, [stale = std::move(staleCbs)]() mutable { stale.clear(); },
+        napi_eprio_idle, "AVRecorderReleaseCbRefs");
+    if (ret != napi_ok) {
+        // The event was not queued, so the callback references are released here instead
+        MEDIA_LOGE("failed to send event to release callback references: %{public}d", ret);
+    }
+}
+
 napi_value AVRecorderNapi::ExecuteByPromise(napi_env env, napi_callback_info info, const std::string &opt)
 {
     MEDIA_LOGI("Js %{public}s Start", opt.c_str());
@@ -1559,15 +1623,28 @@ napi_value AVRecorderNapi::ExecuteByPromise(napi_env env, napi_callback_info inf
     napi_get_undefined(env, &result);
     size_t argCount = 1; // Only callbackRef parameter
     napi_value args[1] = { nullptr }; // Only callbackRef parameter
+    napi_value jsThis = nullptr;
 
     auto asyncCtx = std::make_unique<AVRecorderAsyncContext>(env);
     CHECK_AND_RETURN_RET_LOG(asyncCtx != nullptr, result, "failed to get AsyncContext");
-    asyncCtx->napi = AVRecorderNapi::GetJsInstanceAndArgs(env, info, argCount, args);
+    asyncCtx->napi = AVRecorderNapi::GetJsInstanceAndArgs(env, info, argCount, args, &jsThis);
     CHECK_AND_RETURN_RET_LOG(asyncCtx->napi != nullptr, result, "failed to GetJsInstanceAndArgs");
     CHECK_AND_RETURN_RET_LOG(asyncCtx->napi->taskQue_ != nullptr, result, "taskQue is nullptr!");
 
     asyncCtx->callbackRef = CommonNapi::CreateReference(env, args[0]);
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
+
+    if (opt == AVRecordergOpt::RELEASE) {
+        // Keep the JS object alive until ReleaseCompleteCallback has finished using the native instance
+        (void)napi_create_reference(env, jsThis, 1, &asyncCtx->napiRef);
+    }
+
+    ON_SCOPE_EXIT(0) {
+        if (asyncCtx != nullptr && asyncCtx->napiRef != nullptr) {
+            (void)napi_delete_reference(env, asyncCtx->napiRef);
+            asyncCtx->napiRef = nullptr;
+        }
+    };
 
     if (asyncCtx->napi->CheckStateMachine(opt) == MSERR_OK) {
         asyncCtx->task_ = AVRecorderNapi::GetPromiseTask(asyncCtx->napi, opt);
@@ -1584,49 +1661,14 @@ napi_value AVRecorderNapi::ExecuteByPromise(napi_env env, napi_callback_info inf
 
     napi_value resource = nullptr;
     napi_create_string_utf8(env, opt.c_str(), NAPI_AUTO_LENGTH, &resource);
-    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, [](napi_env env, void* data) {
-        AVRecorderAsyncContext* asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
-        CHECK_AND_RETURN_LOG(asyncCtx != nullptr, "asyncCtx is nullptr!");
-        CHECK_AND_RETURN_LOG(asyncCtx->task_ != nullptr, "asyncCtx->task_ is nullptr!");
-        auto result = asyncCtx->task_->GetResult();
-        CHECK_AND_RETURN_LOG(result.HasResult(), "asyncCtx->task_ result has no value!");
-        if (result.Value().first != MSERR_EXT_API9_OK) {
-            asyncCtx->SignError(result.Value().first, result.Value().second);
-        } else {
-            if (asyncCtx->opt_ == AVRecordergOpt::GETINPUTSURFACE) {
-                asyncCtx->JsResult = std::make_unique<MediaJsResultString>(result.Value().second);
-            }
-        }
-        MEDIA_LOGI("The js thread of %{public}s finishes execution and returns", asyncCtx->opt_.c_str());
-    }, asyncCtx->opt_ == AVRecordergOpt::RELEASE ? AVRecorderNapi::ReleaseCompleteCallback
-                                                 : MediaAsyncContext::CompleteCallback,
+    NAPI_CALL(env, napi_create_async_work(env, nullptr, resource, ExecutePromiseTask,
+        asyncCtx->opt_ == AVRecordergOpt::RELEASE ? AVRecorderNapi::ReleaseCompleteCallback
+                                                  : MediaAsyncContext::CompleteCallback,
         static_cast<void *>(asyncCtx.get()), &asyncCtx->work));
     CHECK_AND_RETURN_RET(QueueAsyncWorkAndRelease(env, asyncCtx), nullptr);
 
     MEDIA_LOGI("Js %{public}s End", opt.c_str());
     return result;
-}
-
-void AVRecorderNapi::ReleaseCompleteCallback(napi_env env, napi_status status, void *data)
-{
-    auto asyncCtx = reinterpret_cast<AVRecorderAsyncContext *>(data);
-    AVRecorderNapi *napi = (status == napi_ok && asyncCtx != nullptr && !asyncCtx->errFlag) ? asyncCtx->napi : nullptr;
-
-    MediaAsyncContext::CompleteCallback(env, status, data);
-    CHECK_AND_RETURN_LOG(napi != nullptr, "release failed or asyncCtx is nullptr, callback references are kept");
-
-    std::map<std::string, std::shared_ptr<AutoRef>> staleCbs;
-    {
-        std::lock_guard<std::mutex> lock(napi->eventCbMutex_);
-        staleCbs.swap(napi->eventCbMap_);
-    }
-    CHECK_AND_RETURN_LOG(!staleCbs.empty(), "no callback reference to release");
-
-    napi_status ret = napi_send_event(env, [stale = std::move(staleCbs)]() { (void)stale; },
-        napi_eprio_idle, "AVRecorderReleaseCbRefs");
-    if (ret != napi_ok) {
-        MEDIA_LOGE("failed to send event to release callback references: %{public}d", ret);
-    }
 }
 
 std::shared_ptr<TaskHandler<RetInfo>> AVRecorderNapi::GetAVRecorderConfigTask(
