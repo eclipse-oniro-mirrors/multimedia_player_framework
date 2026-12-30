@@ -220,6 +220,7 @@ size_t NetworkClient::RxHeaderCallback(void* buffer, size_t size, size_t nitems,
 void NetworkClient::ParseHttpStatusCode(DownloadContext* ctx, const std::string& headerStr)
 {
     int32_t currentStatus = ctx->httpStatusCode.load();
+    // 已记录的确定状态码(非 3xx)不再更新; 重定向(3xx)允许被后续响应的状态码覆盖
     if (currentStatus != 0 && !IsRedirectStatusCode(currentStatus)) {
         return;
     }
@@ -229,13 +230,9 @@ void NetworkClient::ParseHttpStatusCode(DownloadContext* ctx, const std::string&
         int32_t statusCode = 0;
         auto [ptr, ec] = std::from_chars(statusCodeStr.data(), statusCodeStr.data() + 3, statusCode);
         if (ec == std::errc{}) {
+            // 解析出状态码则更新: 重定向时以最后一个响应的状态码为准
             ctx->httpStatusCode.store(statusCode);
-            return;
         }
-    }
-    if (IsRedirectStatusCode(currentStatus)) {
-        MEDIA_LOGI("RxHeaderCallback: redirect status expired, reset to unset");
-        ctx->httpStatusCode.store(0);
     }
 }
 
