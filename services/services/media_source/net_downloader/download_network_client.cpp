@@ -68,6 +68,8 @@ constexpr int32_t HTTP_RANGE_NOT_SATISFIABLE = 416;
 // 重定向状态码 3xx: 蓝区无自动跟随时会直接拿到该响应, 其头/正文都不是最终内容
 constexpr int32_t HTTP_REDIRECT_STATUS_CODE_MIN = 300;
 constexpr int32_t HTTP_REDIRECT_STATUS_CODE_MAX = 399;
+// 错误状态码 4xx/5xx: 响应正文是错误信息而非文件内容, 不可落盘
+constexpr int32_t HTTP_CLIENT_ERROR_STATUS_CODE_MIN = 400;
 bool IsRedirectStatusCode(int32_t statusCode)
 {
     return statusCode >= HTTP_REDIRECT_STATUS_CODE_MIN && statusCode <= HTTP_REDIRECT_STATUS_CODE_MAX;
@@ -232,6 +234,7 @@ void NetworkClient::ParseHttpStatusCode(DownloadContext* ctx, const std::string&
         if (ec == std::errc{}) {
             // 解析出状态码则更新: 重定向时以最后一个响应的状态码为准
             ctx->httpStatusCode.store(statusCode);
+            MEDIA_LOGI("RxHeaderCallback: HTTP status code = %{public}d", statusCode);
         }
     }
 }
@@ -264,7 +267,7 @@ size_t NetworkClient::RxBodyCallback(void* buffer, size_t size, size_t nitems, v
     }
 
     int32_t httpStatus = ctx->httpStatusCode.load();
-    if (httpStatus >= 400 || IsRedirectStatusCode(httpStatus)) {
+    if (httpStatus >= HTTP_CLIENT_ERROR_STATUS_CODE_MIN || IsRedirectStatusCode(httpStatus)) {
         MEDIA_LOGW("RxBodyCallback: HTTP status=%{public}d, skip writing non-content body", httpStatus);
         return dataLen;
     }
