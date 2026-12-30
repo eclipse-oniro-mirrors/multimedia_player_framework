@@ -65,8 +65,13 @@ int64_t SaturatingAdd(int64_t a, int64_t b)
 }
 constexpr int32_t HTTP_PARTIAL_CONTENT = 206;
 constexpr int32_t HTTP_RANGE_NOT_SATISFIABLE = 416;
-constexpr int32_t HTTP_STATUS_CODE_MIN = 100;
-constexpr int32_t HTTP_STATUS_CODE_MAX = 599;
+// 重定向状态码 3xx: 蓝区无自动跟随时会直接拿到该响应, 其头/正文都不是最终内容
+constexpr int32_t HTTP_REDIRECT_STATUS_CODE_MIN = 300;
+constexpr int32_t HTTP_REDIRECT_STATUS_CODE_MAX = 399;
+bool IsRedirectStatusCode(int32_t statusCode)
+{
+    return statusCode >= HTTP_REDIRECT_STATUS_CODE_MIN && statusCode <= HTTP_REDIRECT_STATUS_CODE_MAX;
+}
 const std::string HTTP_HEADER_CONTENT_LENGTH = "content-length";
 const std::string HTTP_HEADER_CONTENT_RANGE = "content-range";
 }
@@ -214,17 +219,23 @@ size_t NetworkClient::RxHeaderCallback(void* buffer, size_t size, size_t nitems,
 
 void NetworkClient::ParseHttpStatusCode(DownloadContext* ctx, const std::string& headerStr)
 {
+    int32_t currentStatus = ctx->httpStatusCode.load();
+    if (currentStatus != 0 && !IsRedirectStatusCode(currentStatus)) {
+        return;
+    }
     size_t spacePos = headerStr.find(' ');
     if (spacePos != std::string::npos && spacePos + 1 < headerStr.size()) {
         std::string statusCodeStr = headerStr.substr(spacePos + 1, 3);
         int32_t statusCode = 0;
         auto [ptr, ec] = std::from_chars(statusCodeStr.data(), statusCodeStr.data() + 3, statusCode);
-        if (ec == std::errc{} && statusCode >= HTTP_STATUS_CODE_MIN && statusCode <= HTTP_STATUS_CODE_MAX) {
-            if (ctx->httpStatusCode.load() != statusCode) {
-                MEDIA_LOGI("RxHeaderCallback: HTTP status code = %{public}d (updated)", statusCode);
-            }
+        if (ec == std::errc{}) {
             ctx->httpStatusCode.store(statusCode);
+            return;
         }
+    }
+    if (IsRedirectStatusCode(currentStatus)) {
+        MEDIA_LOGI("RxHeaderCallback: redirect status expired, reset to unset");
+        ctx->httpStatusCode.store(0);
     }
 }
 
@@ -256,8 +267,8 @@ size_t NetworkClient::RxBodyCallback(void* buffer, size_t size, size_t nitems, v
     }
 
     int32_t httpStatus = ctx->httpStatusCode.load();
-    if (httpStatus >= 400) {
-        MEDIA_LOGW("RxBodyCallback: HTTP error status=%{public}d, skip writing error body", httpStatus);
+    if (httpStatus >= 400 || IsRedirectStatusCode(httpStatus)) {
+        MEDIA_LOGW("RxBodyCallback: HTTP status=%{public}d, skip writing non-content body", httpStatus);
         return dataLen;
     }
 
@@ -359,8 +370,6 @@ void NetworkClient::InitDownloadContext(int64_t startPos)
     }
 
     ctx_->requestSuccess.store(false);
-
-    ctx_->httpStatusCode.store(0);
 
     ctx_->totalSize.store(-1);
     ctx_->downloadedSize.store(0);
