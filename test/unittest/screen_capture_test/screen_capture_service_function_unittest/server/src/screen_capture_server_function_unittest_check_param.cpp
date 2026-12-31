@@ -124,7 +124,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckVideoCapInfo_001, TestSize.Level2
     SetValidConfig();
     config_.videoInfo.videoCapInfo.videoFrameWidth = 0;
     config_.videoInfo.videoCapInfo.videoFrameHeight = 1080;
-    ASSERT_EQ(screenCaptureServer_->CheckVideoCapInfo(config_.videoInfo.videoCapInfo), MSERR_INVALID_VID_FRAME_WIDTH);
+    ASSERT_EQ(screenCaptureServer_->CheckVideoCapInfo(config_.videoInfo.videoCapInfo,
+        CAPTURE_HOME_SCREEN), MSERR_INVALID_VID_FRAME_WIDTH);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckCaptureStreamParams_001, TestSize.Level2)

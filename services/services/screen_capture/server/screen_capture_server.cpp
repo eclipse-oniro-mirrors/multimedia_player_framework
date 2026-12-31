@@ -223,7 +223,8 @@ bool ScreenCaptureServer::IsCaptureScreen(uint64_t displayId)
     if (virtualScreen_ == nullptr) {
         return false;
     }
-    return virtualScreen_->IsCaptureScreen(displayId);
+    // a content-only mirror follows its window: the window is captured wherever it lives
+    return IsContentOnlyScene() || virtualScreen_->IsCaptureScreen(displayId);
 }
 
 void ScreenCaptureServer::NotifyCaptureContentChanged(AVScreenCaptureContentChangedEvent event,
@@ -337,7 +338,7 @@ int32_t ScreenCaptureServer::PrepareSelectWindow(Json::Value &root)
 
     bool contentOnly = captureConfig_.captureMode == CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY;
     if (ParseAppMissionIds(root["appInformation"])) {
-        captureScene_.store(contentOnly ? CaptureScene::APP_CONTENT_ONLY : CaptureScene::APP);
+        captureScene_.store(CaptureScene::APP); // app-level recording never records content-only
         return MSERR_OK;
     }
     if (ParseMissionId(root["missionId"])) {
@@ -633,13 +634,13 @@ ScreenCaptureServer::CaptureScene ScreenCaptureServer::SceneFromMode()
 bool ScreenCaptureServer::IsContentOnlyScene() const
 {
     CaptureScene s = captureScene_.load();
-    return s == CaptureScene::WINDOW_CONTENT_ONLY || s == CaptureScene::APP_CONTENT_ONLY;
+    return s == CaptureScene::WINDOW_CONTENT_ONLY;
 }
 
 bool ScreenCaptureServer::IsAppSelectionScene() const
 {
     CaptureScene s = captureScene_.load();
-    return s == CaptureScene::APP || s == CaptureScene::APP_CONTENT_ONLY;
+    return s == CaptureScene::APP;
 }
 
 bool ScreenCaptureServer::IsWindowSelectionScene() const
@@ -1015,8 +1016,12 @@ int32_t ScreenCaptureServer::CheckAudioCapParam(const AudioCaptureInfo &audioCap
     return MSERR_OK;
 }
 
-int32_t ScreenCaptureServer::CheckVideoCapParam(const VideoCaptureInfo &videoCapInfo)
+int32_t ScreenCaptureServer::CheckVideoCapParam(const VideoCaptureInfo &videoCapInfo, CaptureMode captureMode)
 {
+    if (captureMode == CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY && videoCapInfo.taskIDs.size() > 1) {
+        MEDIA_LOGE("content-only mode accepts at most one taskID, got %{public}zu", videoCapInfo.taskIDs.size());
+        return MSERR_INVALID_VAL;
+    }
     MEDIA_LOGD("CheckVideoCapParam width:%{public}d, height:%{public}d, source:%{public}d, state:%{public}d",
         videoCapInfo.videoFrameWidth, videoCapInfo.videoFrameHeight, videoCapInfo.videoSource, videoCapInfo.state);
     if ((videoCapInfo.videoFrameWidth <= 0) || (videoCapInfo.videoFrameWidth > VIDEO_FRAME_WIDTH_MAX)) {
@@ -1096,7 +1101,7 @@ int32_t ScreenCaptureServer::CheckAudioCapInfo(AudioCaptureInfo &audioCapInfo)
     return ret;
 }
 
-int32_t ScreenCaptureServer::CheckVideoCapInfo(VideoCaptureInfo &videoCapInfo)
+int32_t ScreenCaptureServer::CheckVideoCapInfo(VideoCaptureInfo &videoCapInfo, CaptureMode captureMode)
 {
     MEDIA_LOGD("CheckVideoCapInfo start, videoFrameWidth:%{public}d, videoFrameHeight:%{public}d, "
         "videoSource:%{public}d, state:%{public}d.", videoCapInfo.videoFrameWidth,
@@ -1109,7 +1114,7 @@ int32_t ScreenCaptureServer::CheckVideoCapInfo(VideoCaptureInfo &videoCapInfo)
     }
     MEDIA_LOGD("CheckVideoCapParam S width:%{public}d, height:%{public}d, source:%{public}d, state:%{public}d",
         videoCapInfo.videoFrameWidth, videoCapInfo.videoFrameHeight, videoCapInfo.videoSource, videoCapInfo.state);
-    int32_t ret = CheckVideoCapParam(videoCapInfo);
+    int32_t ret = CheckVideoCapParam(videoCapInfo, captureMode);
     videoCapInfo.state = ret == MSERR_OK ? AVScreenCaptureParamValidationState::VALIDATION_VALID :
         AVScreenCaptureParamValidationState::VALIDATION_INVALID;
     MEDIA_LOGD("CheckVideoCapParam E width:%{public}d, height:%{public}d, source:%{public}d, state:%{public}d",
@@ -1165,7 +1170,7 @@ int32_t ScreenCaptureServer::CheckCaptureStreamParams()
     // 3. For surface mode, videoCapInfo should be valid
     CheckAudioCapInfo(captureConfig_.audioInfo.micCapInfo);
     CheckAudioCapInfo(captureConfig_.audioInfo.innerCapInfo);
-    CheckVideoCapInfo(captureConfig_.videoInfo.videoCapInfo);
+    CheckVideoCapInfo(captureConfig_.videoInfo.videoCapInfo, captureConfig_.captureMode);
     MEDIA_LOGI("ScreenCaptureServer: %{public}" PRIu64 " CheckCaptureStreamParams start,"
                " videoCapInfo.state:%{public}d, innerCapInfo.state:%{public}d.",
         uniqueId_, captureConfig_.videoInfo.videoCapInfo.state, captureConfig_.audioInfo.innerCapInfo.state);
@@ -1197,7 +1202,7 @@ int32_t ScreenCaptureServer::CheckCaptureFileParams()
     CheckAudioCapInfo(captureConfig_.audioInfo.micCapInfo);
     CheckAudioCapInfo(captureConfig_.audioInfo.innerCapInfo);
     CheckAudioEncInfo(captureConfig_.audioInfo.audioEncInfo);
-    CheckVideoCapInfo(captureConfig_.videoInfo.videoCapInfo);
+    CheckVideoCapInfo(captureConfig_.videoInfo.videoCapInfo, captureConfig_.captureMode);
     if (captureConfig_.videoInfo.videoCapInfo.state != AVScreenCaptureParamValidationState::VALIDATION_IGNORE) {
         CheckVideoEncInfo(captureConfig_.videoInfo.videoEncInfo);
     }
@@ -1694,37 +1699,9 @@ int32_t ScreenCaptureServer::InitAudioCap(AudioCaptureInfo audioInfo)
     return MSERR_OK;
 }
 
-void ScreenCaptureServer::ConvertTaskIdsToMissionIds()
-{
-    std::lock_guard<std::mutex> lock(captureIdsMutex_);
-    missionInfos_.clear();
-    for (int32_t taskId : captureConfig_.videoInfo.videoCapInfo.taskIDs) {
-        if (taskId >= 0) {
-            missionInfos_.push_back({static_cast<uint64_t>(taskId), true});
-        }
-    }
-}
-
-int32_t ScreenCaptureServer::InitVideoCap(VideoCaptureInfo videoInfo)
-{
-    MediaTrace trace("ScreenCaptureServer::InitVideoCap");
-    CHECK_AND_RETURN_RET_LOG(videoInfo.videoFrameOrientation == -1 ||
-        videoInfo.videoFrameOrientation == 0 || videoInfo.videoFrameOrientation == 90 ||
-        videoInfo.videoFrameOrientation == 180 || videoInfo.videoFrameOrientation == 270,
-        MSERR_INVALID_VAL, "frameOrientation invalid");
-    CHECK_AND_RETURN_RET_LOG(videoInfo.videoFrameOrientation == -1 || HasSystemPermission(),
-        MSERR_INVALID_OPERATION, "InitVideoCap is not system app, frameOrientation not permit");
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(IsState(CAP_CONFIG), MSERR_INVALID_OPERATION_CREATE,
-        "InitVideoCap failed, capture is not CREATED, state:%{public}d", captureState_.load());
-
-    int ret = CheckVideoCapInfo(videoInfo);
-    CHECK_AND_RETURN_RET_LOG(ret == MSERR_OK, ret, "InitVideoCap CheckVideoCapInfo failed");
-    captureConfig_.videoInfo.videoCapInfo = videoInfo;
-    ConvertTaskIdsToMissionIds();
-    SetDisplayId(videoInfo.displayId);
-
 #ifdef PC_STANDARD
+void ScreenCaptureServer::DetectPickerModePopUp()
+{
     isPickerModePopUp_ = false;
     if (IsWindowSelectionScene()) {
         std::lock_guard<std::mutex> idLock(captureIdsMutex_);
@@ -1741,6 +1718,40 @@ int32_t ScreenCaptureServer::InitVideoCap(VideoCaptureInfo videoInfo)
     } else if (captureScene_.load() == CaptureScene::SCREEN) {
         isPickerModePopUp_ = true;
     }
+}
+#endif
+
+int32_t ScreenCaptureServer::InitVideoCap(VideoCaptureInfo videoInfo)
+{
+    MediaTrace trace("ScreenCaptureServer::InitVideoCap");
+    CHECK_AND_RETURN_RET_LOG(videoInfo.videoFrameOrientation == -1 ||
+        videoInfo.videoFrameOrientation == 0 || videoInfo.videoFrameOrientation == 90 ||
+        videoInfo.videoFrameOrientation == 180 || videoInfo.videoFrameOrientation == 270,
+        MSERR_INVALID_VAL, "frameOrientation invalid");
+    CHECK_AND_RETURN_RET_LOG(videoInfo.videoFrameOrientation == -1 || HasSystemPermission(),
+        MSERR_INVALID_OPERATION, "InitVideoCap is not system app, frameOrientation not permit");
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(IsState(CAP_CONFIG), MSERR_INVALID_OPERATION_CREATE,
+        "InitVideoCap failed, capture is not CREATED, state:%{public}d", captureState_.load());
+
+    int ret = CheckVideoCapInfo(videoInfo, captureConfig_.captureMode);
+    CHECK_AND_RETURN_RET(ret == MSERR_OK, ret);
+    captureConfig_.videoInfo.videoCapInfo = videoInfo;
+    std::vector<MissionInfo> missions;
+    if (IsWindowSelectionScene()) {
+        for (int32_t taskId : videoInfo.taskIDs) {
+            if (taskId >= 0) {
+                missions.push_back({static_cast<uint64_t>(taskId), true});
+            }
+        }
+    }
+    {
+        std::lock_guard<std::mutex> idLock(captureIdsMutex_);
+        missionInfos_ = std::move(missions);
+    }
+    SetDisplayId(videoInfo.displayId);
+#ifdef PC_STANDARD
+    DetectPickerModePopUp();
 #endif
 
     MEDIA_LOGI("InitVideoCap success width:%{public}d, height:%{public}d, source:%{public}d, state:%{public}d",

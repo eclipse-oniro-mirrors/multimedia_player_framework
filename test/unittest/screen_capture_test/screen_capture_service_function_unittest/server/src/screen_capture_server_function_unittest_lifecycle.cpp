@@ -58,11 +58,14 @@ HWTEST_F(ScreenCaptureServerFunctionTest, IsCaptureScreen_001, TestSize.Level2)
     ASSERT_EQ(screenCaptureServer_->IsCaptureScreen(100), true);
 }
 
+// a display outside the ledger is not captured, unless content-only: the mirror follows the window
 HWTEST_F(ScreenCaptureServerFunctionTest, IsCaptureScreen_002, TestSize.Level2)
 {
     screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({});
     screenCaptureServer_->virtualScreen_->SetSourceDisplayIds({100});
     ASSERT_EQ(screenCaptureServer_->IsCaptureScreen(999), false);
+    screenCaptureServer_->captureScene_.store(ScreenCaptureServer::CaptureScene::WINDOW_CONTENT_ONLY);
+    ASSERT_EQ(screenCaptureServer_->IsCaptureScreen(999), true);
 }
 
 // Non-capture screen + isMirrorChanged=false: server must notify HIDE (value change and
