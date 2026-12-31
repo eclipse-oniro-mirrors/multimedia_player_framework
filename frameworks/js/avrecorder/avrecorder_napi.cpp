@@ -266,10 +266,6 @@ napi_value AVRecorderNapi::JsCreateAVRecorder(napi_env env, napi_callback_info i
     asyncCtx->deferred = CommonNapi::CreatePromise(env, asyncCtx->callbackRef, result);
     asyncCtx->JsResult = std::make_unique<MediaJsResultInstance>(constructor_);
     asyncCtx->ctorFlag = true;
-#ifdef EMULATOR_ENABLED
-    asyncCtx->SignError(MSERR_EXT_API9_EMULATOR_UNSUPPORT,
-        "The capability is not supported on the emulator at this time.");
-#endif
     auto ret = MediaAsyncContext::SendCompleteEvent(env, asyncCtx.get(), napi_eprio_immediate);
     if (ret != napi_status::napi_ok) {
         MEDIA_LOGE("failed to SendEvent, ret = %{public}d", ret);
@@ -2364,6 +2360,11 @@ int32_t AVRecorderNapi::GetSourceType(std::unique_ptr<AVRecorderAsyncContext> &a
             ret == MSERR_UNKNOWN ? MSERR_GET_VIDEO_SOURCE_TYPE_FAILED_5400103 : ret;
     CHECK_AND_RETURN_RET(ret == MSERR_OK, (asyncCtx->AVRecorderSignError(error, operation), ret));
     if (getValue) {
+#ifdef EMULATOR_ENABLED
+        asyncCtx->SignError(MSERR_EXT_API9_EMULATOR_UNSUPPORT,
+            "The capability is not supported on the emulator at this time.");
+        return MSERR_EMULATOR_UNSUPPORT;
+#endif
         config->videoSourceType = static_cast<VideoSourceType>(videoSource);
         config->withVideo = true;
         MEDIA_LOGI("videoSource Type %{public}d!", videoSource);
