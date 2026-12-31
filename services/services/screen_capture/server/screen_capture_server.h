@@ -105,6 +105,9 @@ public:
     int32_t InitAudioCap(AudioCaptureInfo audioInfo) override;
     int32_t InitVideoEncInfo(VideoEncInfo videoEncInfo) override;
     int32_t InitVideoCap(VideoCaptureInfo videoInfo) override;
+#ifdef PC_STANDARD
+    void DetectPickerModePopUp();
+#endif
     int32_t StartScreenCapture(bool isPrivacyAuthorityEnabled) override;
     int32_t StartScreenRecording(bool isPrivacyAuthorityEnabled) override;
     int32_t StartScreenCaptureWithSurface(sptr<Surface> surface, bool isPrivacyAuthorityEnabled) override;
@@ -235,7 +238,6 @@ private:
     int32_t SkipPrivacyModeInner();
     int32_t SetScreenScaleMode();
     void InitAppInfo();
-    void ConvertTaskIdsToMissionIds();
     void SetupCaptureListeners();
     bool StopMicAudio();
     void ReleaseInner();
@@ -251,7 +253,6 @@ private:
         APP,
         EXTENDED,
         WINDOW_CONTENT_ONLY,
-        APP_CONTENT_ONLY,
         REGION,
     };
     bool IsContentOnlyScene() const;
@@ -432,11 +433,11 @@ private:
 
 private:
     static int32_t CheckAudioCapParam(const AudioCaptureInfo &audioCapInfo);
-    static int32_t CheckVideoCapParam(const VideoCaptureInfo &videoCapInfo);
+    static int32_t CheckVideoCapParam(const VideoCaptureInfo &videoCapInfo, CaptureMode captureMode);
     static int32_t CheckAudioEncParam(const AudioEncInfo &audioEncInfo);
     static int32_t CheckVideoEncParam(const VideoEncInfo &videoEncInfo);
     static int32_t CheckAudioCapInfo(AudioCaptureInfo &audioCapInfo);
-    static int32_t CheckVideoCapInfo(VideoCaptureInfo &videoCapInfo);
+    static int32_t CheckVideoCapInfo(VideoCaptureInfo &videoCapInfo, CaptureMode captureMode);
     static int32_t CheckAudioEncInfo(AudioEncInfo &audioEncInfo);
     static int32_t CheckVideoEncInfo(VideoEncInfo &videoEncInfo);
     static int32_t CheckCaptureMode(CaptureMode captureMode);

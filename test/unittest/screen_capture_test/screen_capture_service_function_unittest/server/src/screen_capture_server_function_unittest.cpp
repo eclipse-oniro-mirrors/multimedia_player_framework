@@ -499,7 +499,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CaptureStreamParamsInvalid_003, TestSi
     config_.videoInfo.videoCapInfo.videoFrameWidth = -1;
     config_.videoInfo.videoCapInfo.videoFrameHeight = -1;
     ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_INVALID_VID_FRAME_WIDTH);
-    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(config_.videoInfo.videoCapInfo), MSERR_INVALID_VID_FRAME_WIDTH);
+    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(config_.videoInfo.videoCapInfo,
+        CAPTURE_HOME_SCREEN), MSERR_INVALID_VID_FRAME_WIDTH);
 }
 
 // dataType INVALID
@@ -562,7 +563,8 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CaptureFileParamsInvalid_001, TestSize
     config_.videoInfo.videoCapInfo.videoFrameWidth = -1;
     config_.videoInfo.videoCapInfo.videoFrameHeight = -1;
     ASSERT_EQ(InitFileScreenCaptureServer(), MSERR_INVALID_VID_FRAME_WIDTH);
-    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(config_.videoInfo.videoCapInfo), MSERR_INVALID_VID_FRAME_WIDTH);
+    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(config_.videoInfo.videoCapInfo,
+        CAPTURE_HOME_SCREEN), MSERR_INVALID_VID_FRAME_WIDTH);
 }
 
 // audioSampleRate INVALID
@@ -1453,31 +1455,35 @@ HWTEST_F(ScreenCaptureServerFunctionTest, CheckVideoCapParam_001, TestSize.Level
         .videoFrameHeight = 1080,
         .videoSource = VideoSourceType::VIDEO_SOURCE_SURFACE_RGBA
     };
-    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(videoCapInfo_1), MSERR_INVALID_VID_FRAME_WIDTH);
+    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(videoCapInfo_1,
+        CAPTURE_HOME_SCREEN), MSERR_INVALID_VID_FRAME_WIDTH);
     VideoCaptureInfo videoCapInfo_2 = {
         .videoFrameWidth = 720,
         .videoFrameHeight = -1,
         .videoSource = VideoSourceType::VIDEO_SOURCE_SURFACE_RGBA
     };
-    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(videoCapInfo_2), MSERR_INVALID_VID_FRAME_HEIGHT);
+    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(videoCapInfo_2,
+        CAPTURE_HOME_SCREEN), MSERR_INVALID_VID_FRAME_HEIGHT);
     VideoCaptureInfo videoCapInfo_3 = {
         .videoFrameWidth = screenCaptureServer_->VIDEO_FRAME_WIDTH_MAX + 1,
         .videoFrameHeight = 1080,
         .videoSource = VideoSourceType::VIDEO_SOURCE_SURFACE_RGBA
     };
-    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(videoCapInfo_3), MSERR_INVALID_VID_FRAME_WIDTH);
+    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(videoCapInfo_3,
+        CAPTURE_HOME_SCREEN), MSERR_INVALID_VID_FRAME_WIDTH);
     VideoCaptureInfo videoCapInfo_4 = {
         .videoFrameWidth = 720,
         .videoFrameHeight = screenCaptureServer_->VIDEO_FRAME_HEIGHT_MAX + 1,
         .videoSource = VideoSourceType::VIDEO_SOURCE_SURFACE_RGBA
     };
-    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(videoCapInfo_4), MSERR_INVALID_VID_FRAME_HEIGHT);
+    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(videoCapInfo_4,
+        CAPTURE_HOME_SCREEN), MSERR_INVALID_VID_FRAME_HEIGHT);
     VideoCaptureInfo videoCapInfo_5 = {
         .videoFrameWidth = 720,
         .videoFrameHeight = 1080,
         .videoSource = VideoSourceType::VIDEO_SOURCE_SURFACE_YUV
     };
-    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(videoCapInfo_5), MSERR_INVALID_VAL);
+    ASSERT_EQ(screenCaptureServer_->CheckVideoCapParam(videoCapInfo_5, CAPTURE_HOME_SCREEN), MSERR_INVALID_VAL);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, CheckAudioEncParam_001, TestSize.Level2)

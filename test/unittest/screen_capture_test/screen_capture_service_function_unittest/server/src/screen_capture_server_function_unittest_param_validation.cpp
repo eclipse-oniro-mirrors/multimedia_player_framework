@@ -294,6 +294,45 @@ HWTEST_F(ScreenCaptureServerFunctionTest, InitAudioCap_NotInConfigState_001, Tes
     ASSERT_EQ(screenCaptureServer_->InitAudioCap(audioInfo), MSERR_INVALID_OPERATION_CREATE);
 }
 
+HWTEST_F(ScreenCaptureServerFunctionTest, InitVideoCap_ContentOnlyMultiTask_Rejected_001, TestSize.Level2)
+{
+    SetValidConfig();
+    config_.captureMode = CaptureMode::CAPTURE_SPECIFIED_WINDOW_CONTENT_ONLY;
+    ASSERT_EQ(screenCaptureServer_->SetCaptureMode(config_.captureMode), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->SetDataType(config_.dataType), MSERR_OK);
+    VideoCaptureInfo videoInfo = {
+        .videoFrameWidth = 720,
+        .videoFrameHeight = 1280,
+        .videoSource = VIDEO_SOURCE_SURFACE_RGBA,
+        .state = AVScreenCaptureParamValidationState::VALIDATION_VALID,
+        .taskIDs = {100, 200},
+    };
+    ASSERT_EQ(screenCaptureServer_->InitVideoCap(videoInfo), MSERR_INVALID_VAL);
+    EXPECT_TRUE(screenCaptureServer_->missionInfos_.empty()); // the window ledger is not populated on rejection
+    EXPECT_TRUE(screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.taskIDs.empty()); // parameters not stored
+    // the config is left untouched: the default 0x0 video reads as "video ignored" at start
+    EXPECT_EQ(screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.state,
+        AVScreenCaptureParamValidationState::VALIDATION_IGNORE);
+}
+
+// a non-window scene never keeps a window ledger, even when taskIDs are supplied
+HWTEST_F(ScreenCaptureServerFunctionTest, InitVideoCap_NonWindowScene_EmptyLedger_001, TestSize.Level2)
+{
+    SetValidConfig();
+    config_.captureMode = CaptureMode::CAPTURE_HOME_SCREEN;
+    ASSERT_EQ(screenCaptureServer_->SetCaptureMode(config_.captureMode), MSERR_OK);
+    ASSERT_EQ(screenCaptureServer_->SetDataType(config_.dataType), MSERR_OK);
+    VideoCaptureInfo videoInfo = {
+        .videoFrameWidth = 720,
+        .videoFrameHeight = 1280,
+        .videoSource = VIDEO_SOURCE_SURFACE_RGBA,
+        .state = AVScreenCaptureParamValidationState::VALIDATION_VALID,
+        .taskIDs = {100, 200},
+    };
+    ASSERT_EQ(screenCaptureServer_->InitVideoCap(videoInfo), MSERR_OK);
+    EXPECT_TRUE(screenCaptureServer_->missionInfos_.empty());
+}
+
 HWTEST_F(ScreenCaptureServerFunctionTest, InitVideoCap_NotInConfigState_001, TestSize.Level2)
 {
     SetValidConfig();
@@ -306,25 +345,6 @@ HWTEST_F(ScreenCaptureServerFunctionTest, InitVideoCap_NotInConfigState_001, Tes
         .state = AVScreenCaptureParamValidationState::VALIDATION_VALID,
     };
     ASSERT_EQ(screenCaptureServer_->InitVideoCap(videoInfo), MSERR_INVALID_OPERATION_CREATE);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ConvertTaskIdsToMissionIds_MixedTaskIds_001, TestSize.Level2)
-{
-    SetValidConfig();
-    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
-    screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.taskIDs = {1, -1, 5, -3, 10};
-    screenCaptureServer_->ConvertTaskIdsToMissionIds();
-    ASSERT_EQ(static_cast<int32_t>(screenCaptureServer_->missionInfos_.size()), 3);
-    ASSERT_EQ(static_cast<int32_t>(screenCaptureServer_->missionInfos_.front().missionId), 1);
-}
-
-HWTEST_F(ScreenCaptureServerFunctionTest, ConvertTaskIdsToMissionIds_EmptyTaskIds_001, TestSize.Level2)
-{
-    SetValidConfig();
-    ASSERT_EQ(InitStreamScreenCaptureServer(), MSERR_OK);
-    screenCaptureServer_->captureConfig_.videoInfo.videoCapInfo.taskIDs.clear();
-    screenCaptureServer_->ConvertTaskIdsToMissionIds();
-    ASSERT_EQ(static_cast<int32_t>(screenCaptureServer_->missionInfos_.size()), 0);
 }
 
 HWTEST_F(ScreenCaptureServerFunctionTest, GenerateThreadNameByPrefix_001, TestSize.Level2)
