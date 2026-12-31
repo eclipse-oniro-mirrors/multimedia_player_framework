@@ -65,6 +65,15 @@ int64_t SaturatingAdd(int64_t a, int64_t b)
 }
 constexpr int32_t HTTP_PARTIAL_CONTENT = 206;
 constexpr int32_t HTTP_RANGE_NOT_SATISFIABLE = 416;
+// 重定向状态码 3xx: 蓝区无自动跟随时会直接拿到该响应, 其头/正文都不是最终内容
+constexpr int32_t HTTP_REDIRECT_STATUS_CODE_MIN = 300;
+constexpr int32_t HTTP_REDIRECT_STATUS_CODE_MAX = 399;
+// 错误状态码 4xx/5xx: 响应正文是错误信息而非文件内容, 不可落盘
+constexpr int32_t HTTP_CLIENT_ERROR_STATUS_CODE_MIN = 400;
+bool IsRedirectStatusCode(int32_t statusCode)
+{
+    return statusCode >= HTTP_REDIRECT_STATUS_CODE_MIN && statusCode <= HTTP_REDIRECT_STATUS_CODE_MAX;
+}
 const std::string HTTP_HEADER_CONTENT_LENGTH = "content-length";
 const std::string HTTP_HEADER_CONTENT_RANGE = "content-range";
 }
@@ -212,7 +221,9 @@ size_t NetworkClient::RxHeaderCallback(void* buffer, size_t size, size_t nitems,
 
 void NetworkClient::ParseHttpStatusCode(DownloadContext* ctx, const std::string& headerStr)
 {
-    if (ctx->httpStatusCode.load() != 0) {
+    int32_t currentStatus = ctx->httpStatusCode.load();
+    // 已记录的确定状态码(非 3xx)不再更新; 重定向(3xx)允许被后续响应的状态码覆盖
+    if (currentStatus != 0 && !IsRedirectStatusCode(currentStatus)) {
         return;
     }
     size_t spacePos = headerStr.find(' ');
@@ -221,6 +232,7 @@ void NetworkClient::ParseHttpStatusCode(DownloadContext* ctx, const std::string&
         int32_t statusCode = 0;
         auto [ptr, ec] = std::from_chars(statusCodeStr.data(), statusCodeStr.data() + 3, statusCode);
         if (ec == std::errc{}) {
+            // 解析出状态码则更新: 重定向时以最后一个响应的状态码为准
             ctx->httpStatusCode.store(statusCode);
             MEDIA_LOGI("RxHeaderCallback: HTTP status code = %{public}d", statusCode);
         }
@@ -255,8 +267,8 @@ size_t NetworkClient::RxBodyCallback(void* buffer, size_t size, size_t nitems, v
     }
 
     int32_t httpStatus = ctx->httpStatusCode.load();
-    if (httpStatus >= 400) {
-        MEDIA_LOGW("RxBodyCallback: HTTP error status=%{public}d, skip writing error body", httpStatus);
+    if (httpStatus >= HTTP_CLIENT_ERROR_STATUS_CODE_MIN || IsRedirectStatusCode(httpStatus)) {
+        MEDIA_LOGW("RxBodyCallback: HTTP status=%{public}d, skip writing non-content body", httpStatus);
         return dataLen;
     }
 
