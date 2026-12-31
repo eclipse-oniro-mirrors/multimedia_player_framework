@@ -378,11 +378,21 @@ void DownloadTaskCallback::SubmitRemainingTasks(std::shared_ptr<MediaDownload::D
             continue;
         }
         downloader->SetConfig(config);
+        // 入队失败(如队列满)即整任务失败: 停止后续提交、不 Start，比照 OnFailed 置 ERROR
+        // 并投递 MSG_RELEASE_DOWNLOADER 释放本 downloader、MSG_PROCESS_NEXT_TASK 推进后续任务，
+        // 避免半提交的任务永久滞留 downloaderMap_ / taskQueue_ 且无生命周期出口
         int32_t ret = downloader->AddFileTask(fileInfo.url, fileInfo.filePath, config);
-        if (ret != MSERR_OK) {
+        if (ret != MediaDownload::DOWNLOAD_RET_OK) {
             MEDIA_LOGE("SubmitRemainingTasks: AddFileTask failed for %{private}s, ret=%{public}d",
                 fileInfo.url.c_str(), ret);
             manager->NotifyStatusChangeLocked(taskInfo->taskId, AVDownloadTaskState::ERROR);
+            MediaDownload::Message releaseMsg;
+            releaseMsg.type = MediaDownload::MSG_RELEASE_DOWNLOADER;
+            releaseMsg.downloaderId = downloader->GetDownloaderId();
+            manager->messageQueue_->PostMessage(releaseMsg);
+            MediaDownload::Message nextMsg;
+            nextMsg.type = MediaDownload::MSG_PROCESS_NEXT_TASK;
+            manager->messageQueue_->PostMessage(nextMsg);
             return;
         }
         submitCount++;

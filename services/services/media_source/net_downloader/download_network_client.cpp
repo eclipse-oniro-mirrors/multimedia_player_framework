@@ -221,6 +221,10 @@ size_t NetworkClient::RxHeaderCallback(void* buffer, size_t size, size_t nitems,
 
 void NetworkClient::ParseHttpStatusCode(DownloadContext* ctx, const std::string& headerStr)
 {
+    // 仅状态行(HTTP/开头)允许更新状态码, 普通头行(如 "Content-Length: 0")不得干扰/清零已记录值
+    if (headerStr.compare(0, 5, "HTTP/") != 0) {
+        return;
+    }
     int32_t currentStatus = ctx->httpStatusCode.load();
     // 已记录的确定状态码(非 3xx)不再更新; 重定向(3xx)允许被后续响应的状态码覆盖
     if (currentStatus != 0 && !IsRedirectStatusCode(currentStatus)) {
