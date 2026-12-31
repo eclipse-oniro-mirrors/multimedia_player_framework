@@ -2613,6 +2613,8 @@ VirtualScreenOption ScreenCaptureServer::InitVirtualScreenOption(sptr<OHOS::Surf
         .bundleName_ = appName_,
         .userId_ = appUserId_.load(),
         .hdrMode_ = captureConfig_.strategy.enableHDRCapture ? HDRMode::HDR_STATIC : HDRMode::NONE,
+        .virtualScreenScene_ = Rosen::VirtualScreenScene::SCREEN_RECORD,
+        .virtualScreenVoteMode_ = Rosen::VirtualScreenVoteMode::VOTE_ENABLED,
     };
     auto display = Rosen::DisplayManager::GetInstance().GetDefaultDisplaySync();
     if (display != nullptr) {
