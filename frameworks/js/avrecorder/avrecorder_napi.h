@@ -339,7 +339,8 @@ private:
     static napi_value JsSetWillMuteWhenInterrupted(napi_env env, napi_callback_info info);
 
     static AVRecorderNapi* GetJsInstanceAndArgs(napi_env env, napi_callback_info info,
-        size_t &argCount, napi_value *args);
+        size_t &argCount, napi_value *args, napi_value *jsThisOut = nullptr);
+    static void ExecutePromiseTask(napi_env env, void *data);
     static void ReleaseCompleteCallback(napi_env env, napi_status status, void *data);
     static bool EnqueuePrepareTask(std::unique_ptr<AVRecorderAsyncContext> &asyncCtx);
     static std::shared_ptr<TaskHandler<RetInfo>> GetSetOrientationHintTask(
@@ -491,6 +492,8 @@ struct AVRecorderAsyncContext : public MediaAsyncContext {
         const std::string &recorderState = "", const std::string &add = "");
 
     AVRecorderNapi *napi = nullptr;
+    // Strong reference to the JS object, keeping the native instance alive until ReleaseCompleteCallback is done
+    napi_ref napiRef = nullptr;
     std::shared_ptr<AVRecorderConfig> config_ = nullptr;
     std::string opt_ = "";
     std::shared_ptr<TaskHandler<RetInfo>> task_ = nullptr;
